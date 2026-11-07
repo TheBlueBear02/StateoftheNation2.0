@@ -732,11 +732,41 @@ async function handleCoverage(client: SupabaseClient) {
   return jsonOk({ ok: true, asOf: new Date().toISOString(), offices: officesOut })
 }
 
+
+class CandidateConflictError extends Error {}
+
+const CANDIDATE_CHANGED_MESSAGE = 'המועמד שונה בינתיים — רעננו ונסו שוב'
+
+/**
+ * Publish = claim the candidate, then write the live value.
+ *
+ * The claim is a conditional update on the status we read, so a double
+ * approve (or approve racing a reject) only succeeds once. If writing
+ * `index_data` fails, the claim is rolled back so the candidate is not left
+ * marked published while the dashboard still shows the old value.
+ */
 async function publishCandidate(
   client: SupabaseClient,
   candidate: CandidateRow,
   value: number,
 ) {
+  const now = new Date().toISOString()
+  const { data: claimed, error: claimError } = await client
+    .from('index_data_candidates')
+    .update({
+      status: 'published',
+      value,
+      reviewed_by: 'dashboard-edit',
+      reviewed_at: now,
+    })
+    .eq('id', candidate.id)
+    .eq('status', candidate.status)
+    .select('id')
+  if (claimError) throw new Error(claimError.message)
+  if (!claimed || claimed.length === 0) {
+    throw new CandidateConflictError(CANDIDATE_CHANGED_MESSAGE)
+  }
+
   const { error: upsertError } = await client.from('index_data').upsert(
     {
       index_id: candidate.index_id,
@@ -746,27 +776,37 @@ async function publishCandidate(
     },
     { onConflict: 'index_id,recorded_at' },
   )
-  if (upsertError) throw new Error(upsertError.message)
+  if (upsertError) {
+    const { error: rollbackError } = await client
+      .from('index_data_candidates')
+      .update({
+        status: candidate.status,
+        value: candidate.value,
+        reviewed_by: candidate.reviewed_by,
+        reviewed_at: candidate.reviewed_at,
+      })
+      .eq('id', candidate.id)
+      .eq('status', 'published')
+    if (rollbackError) {
+      throw new Error(
+        `${upsertError.message} (שחזור סטטוס המועמד נכשל: ${rollbackError.message})`,
+      )
+    }
+    throw new Error(upsertError.message)
+  }
 
-  const now = new Date().toISOString()
-  const { error: updateError } = await client
-    .from('index_data_candidates')
-    .update({
-      status: 'published',
-      value,
-      reviewed_by: 'dashboard-edit',
-      reviewed_at: now,
-    })
-    .eq('id', candidate.id)
-  if (updateError) throw new Error(updateError.message)
-
-  await client
+  const { error: supersedeError } = await client
     .from('index_data_candidates')
     .update({ status: 'superseded' })
     .eq('index_id', candidate.index_id)
     .eq('recorded_at', candidate.recorded_at)
     .eq('status', 'pending')
     .neq('id', candidate.id)
+  if (supersedeError) {
+    throw new Error(
+      `הערך פורסם, אך סימון מועמדים ממתינים אחרים כמוחלפים נכשל: ${supersedeError.message}`,
+    )
+  }
 }
 
 /** Point the index's public source link at the source of a value that just went live. */
@@ -834,7 +874,7 @@ async function handleReview(request: NextRequest, client: SupabaseClient) {
   }
 
   if (body.action === 'reject') {
-    const { error: rejectError } = await client
+    const { data: rejected, error: rejectError } = await client
       .from('index_data_candidates')
       .update({
         status: 'rejected',
@@ -842,7 +882,12 @@ async function handleReview(request: NextRequest, client: SupabaseClient) {
         reviewed_at: new Date().toISOString(),
       })
       .eq('id', candidateId)
+      .eq('status', candidate.status)
+      .select('id')
     if (rejectError) return jsonError(rejectError.message, 500)
+    if (!rejected || rejected.length === 0) {
+      return jsonError(CANDIDATE_CHANGED_MESSAGE, 409)
+    }
     return jsonOk({ ok: true, status: 'rejected' })
   }
 
@@ -862,6 +907,9 @@ async function handleReview(request: NextRequest, client: SupabaseClient) {
   try {
     await publishCandidate(client, candidate, nextValue)
   } catch (err) {
+    if (err instanceof CandidateConflictError) {
+      return jsonError(err.message, 409)
+    }
     return jsonError(err instanceof Error ? err.message : 'פרסום נכשל', 500)
   }
 

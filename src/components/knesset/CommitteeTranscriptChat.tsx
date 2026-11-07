@@ -582,6 +582,9 @@ export function CommitteeTranscriptChat({
   const [summaryError, setSummaryError] = useState<string | null>(null)
   const [summaryLoading, setSummaryLoading] = useState(false)
   const [summaryOpen, setSummaryOpen] = useState(false)
+  // Bumped on session change so a summary request for a previous session
+  // can't write its result into the new one.
+  const summaryRequestRef = useRef(0)
   const [shareStatus, setShareStatus] = useState<
     'idle' | 'copied' | 'failed'
   >('idle')
@@ -651,6 +654,7 @@ export function CommitteeTranscriptChat({
 
   useEffect(() => {
     setSearchQuery('')
+    summaryRequestRef.current += 1
     setSummaryText(null)
     setSummaryError(null)
     setSummaryLoading(false)
@@ -735,6 +739,9 @@ export function CommitteeTranscriptChat({
       return
     }
 
+    const requestId = summaryRequestRef.current
+    const isStale = () => summaryRequestRef.current !== requestId
+
     setSummaryLoading(true)
     setSummaryError(null)
     setSummaryOpen(true)
@@ -753,16 +760,18 @@ export function CommitteeTranscriptChat({
         summary?: string
         error?: string
       } | null
+      if (isStale()) return
       if (!response.ok || !data?.ok || !data.summary) {
         throw new Error(data?.error || 'יצירת הסיכום נכשלה')
       }
       setSummaryText(data.summary)
     } catch (error) {
+      if (isStale()) return
       setSummaryError(
         error instanceof Error ? error.message : 'יצירת הסיכום נכשלה',
       )
     } finally {
-      setSummaryLoading(false)
+      if (!isStale()) setSummaryLoading(false)
     }
   }
 
