@@ -1,5 +1,8 @@
 import { resolveFactionColor } from './hemicycle'
-import { classifyGovernmentRole } from './governmentStructure'
+import {
+  classifyGovernmentRole,
+  normalizeGovernmentDutyDesc,
+} from './governmentStructure'
 import {
   supabase,
   supabaseConfigError,
@@ -312,7 +315,7 @@ function appointmentMatchesOffice(
 }
 
 function ministerRank(row: GovernmentAppointmentRow): number {
-  const duty = (row.duty_desc ?? '').trim()
+  const duty = normalizeGovernmentDutyDesc(row.duty_desc)
   if (duty.startsWith('סגן') || duty.startsWith('סגנית')) return 40
   if (duty.includes('ממלא מקום') || duty.includes('מ"מ') || row.is_acting) return 30
   if (duty.startsWith('שר נוסף') || duty.startsWith('שרה נוספת')) return 20
@@ -351,7 +354,7 @@ function pickMinisterForOffice(
     personId: row.person_id,
     fullName: person?.full_name ?? 'שר/ה',
     imageUrl: person?.image_url ?? null,
-    dutyDesc: row.duty_desc,
+    dutyDesc: normalizeGovernmentDutyDesc(row.duty_desc) || row.duty_desc,
     partyName: factionName,
   }
 }

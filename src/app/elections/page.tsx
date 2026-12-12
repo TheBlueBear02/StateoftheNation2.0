@@ -11,7 +11,7 @@ export const revalidate = 60
 export const metadata: Metadata = {
   title: 'בחירות 2026',
   description:
-    'מפלגות מאושרות, מועמדים ומפת מושבים לקראת בחירות 2026 לכנסת.',
+    'מפלגות מאושרות, מועמדים ומפת מושבים מבחירות 2026 לכנסת.',
   alternates: { canonical: '/elections' },
 }
 
@@ -47,7 +47,7 @@ export default async function Page() {
           '@type': 'WebPage',
           name: election?.name ?? 'בחירות 2026',
           description:
-            'מפלגות מאושרות, מועמדים ומפת מושבים לקראת בחירות 2026 לכנסת.',
+            'מפלגות מאושרות, מועמדים ומפת מושבים מבחירות 2026 לכנסת.',
           url: `${siteUrl}/elections`,
           inLanguage: 'he',
           breadcrumb: {

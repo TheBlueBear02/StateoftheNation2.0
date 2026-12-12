@@ -132,7 +132,7 @@ export function ElectionsPage({
               <nav className="elections-page__links" aria-label="קישורים לבחירות">
                 <p className="elections-page__link">
                   <Link href="/elections/polls">
-                    לצפייה בסקרי המנדטים לקראת הבחירות
+                    לצפייה בסקרי המנדטים לבחירות 2026
                   </Link>
                 </p>
                 <p className="elections-page__link">

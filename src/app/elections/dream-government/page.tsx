@@ -4,7 +4,7 @@ import { DreamGovernmentPage } from '@/views/DreamGovernmentPage'
 
 const title = 'ממשלת החלומות'
 const description =
-  'בחרו ראש/ת ממשלה ושרים מבין המועמדים לכנסת ובנו את ממשלת החלומות שלכם לקראת בחירות 2026.'
+  'בחרו ראש/ת ממשלה ושרים מבין מועמדי בחירות 2026 ובנו את ממשלת החלומות שלכם.'
 const ogImageUrl = `${getSiteUrl()}/dream-governemnt-og-image.jpeg`
 
 export const metadata: Metadata = {

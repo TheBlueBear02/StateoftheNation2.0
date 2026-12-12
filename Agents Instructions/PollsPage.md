@@ -130,4 +130,4 @@ All existing elections queries filter `election_parties.party_status = 'confirme
 - **Party seed / duplicate guard:** `seed_parties.py` must not invent parallel rows for Hebrew quote variants. It updates existing parties by normalized `short_name`, preserves elections-import `name`/`short_name`, and merges any leftover dupes (reassigning `poll_results` / `poll_aggregates` / aliases) before inserting.
 ## Licensing
 
-Wikipedia CC BY-SA 4.0 attribution on `/elections/polls` and pipeline docs page.
+Wikipedia CC BY-SA 4.0 attribution on `/elections/polls` and pipeline docs page. The provenance link points at `Opinion_polling_for_the_2026_Israeli_legislative_election`, which remains the correct archive after election day (includes pre-election polls, exit polls, and results). Page metadata uses archival **לבחירות 2026** phrasing (not pre-election **לקראת**).

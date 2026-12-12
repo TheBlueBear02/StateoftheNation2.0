@@ -4,7 +4,7 @@ import { ElectionListsGamePage } from '@/views/ElectionListsGamePage'
 export const metadata: Metadata = {
   title: 'משחק הרשימות',
   description:
-    'דרגו את מועמדי המפלגות וקבלו ציון התאמה אישי לרשימה לקראת בחירות 2026.',
+    'דרגו את מועמדי המפלגות וקבלו ציון התאמה אישי לרשימות בחירות 2026.',
   alternates: { canonical: '/elections/lists' },
 }
 

@@ -59,6 +59,23 @@ function normalizeText(value: string | null | undefined): string {
   return value?.trim().replace(/\s+/g, ' ') ?? ''
 }
 
+/**
+ * Normalize known Knesset OData duty-string typos/variants before classification
+ * and UI display. Keeps the rest of the string intact.
+ */
+export function normalizeGovernmentDutyDesc(
+  dutyDesc: string | null | undefined,
+): string {
+  const duty = normalizeText(dutyDesc)
+
+  if (!duty) {
+    return ''
+  }
+
+  // Government 38 OData typo: "סדן ראש הממשלה" → "סגן ראש הממשלה"
+  return duty.replaceAll('סדן ראש הממשלה', 'סגן ראש הממשלה')
+}
+
 function startsWithAny(value: string, prefixes: string[]): boolean {
   return prefixes.some((prefix) => value.startsWith(prefix))
 }
@@ -108,7 +125,7 @@ export function classifyGovernmentRole(
   dutyDesc: string | null | undefined,
   officeName: string | null | undefined,
 ): GovernmentRoleKind {
-  const duty = normalizeText(dutyDesc)
+  const duty = normalizeGovernmentDutyDesc(dutyDesc)
   const office = normalizeText(officeName)
 
   if (
@@ -123,6 +140,14 @@ export function classifyGovernmentRole(
   }
 
   if (duty.includes('ראש הממשלה החלופי')) {
+    return 'alternatePrimeMinister'
+  }
+
+  // Acting PM title (e.g. Liberman in Government 38) — leadership tier, not a plain minister
+  if (
+    duty.includes('ממלא מקום ראש הממשלה') ||
+    duty.includes('ממלאת מקום ראש הממשלה')
+  ) {
     return 'alternatePrimeMinister'
   }
 
@@ -150,10 +175,19 @@ export function formatGovernmentRoleTitle({
   officeName: string | null | undefined
   isActing: boolean
 }): string {
-  const duty = normalizeText(dutyDesc)
+  const duty = normalizeGovernmentDutyDesc(dutyDesc)
   const title = duty || normalizeText(officeName) || 'שר/ה'
 
-  return isActing && !title.startsWith('מ"מ') ? `מ"מ ${title}` : title
+  if (
+    isActing &&
+    !title.startsWith('מ"מ') &&
+    !title.includes('ממלא מקום') &&
+    !title.includes('ממלאת מקום')
+  ) {
+    return `מ"מ ${title}`
+  }
+
+  return title
 }
 
 function toPyramidMember(
