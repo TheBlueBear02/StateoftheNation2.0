@@ -28,9 +28,13 @@ from knesset_term import (  # noqa: E402
     null_faction_grace_days,
     null_factions_are_warning,
     official_conflicts,
+    official_faction_by_person_knesset,
+    official_factions_for_existing_memberships,
     person_names_match,
     person_party_map,
+    pick_faction_id_from_member_rows,
     plan_official_faction_writes,
+    resolve_mk_odata_faction_ids,
     strip_locked_person_fields,
     plan_provisional_faction_writes,
     select_current_knesset_number,
@@ -259,6 +263,147 @@ class FactionPlanTests(unittest.TestCase):
         self.assertEqual(confirmed[0].faction_id, 3)
         self.assertFalse(confirmed[0].faction_id_manual)
 
+    def test_faction_member_rows_supply_official_faction_for_null_mk_seat(self) -> None:
+        mk = {
+            "PersonToPositionID": 100,
+            "PersonID": 10,
+            "PositionID": 43,
+            "KnessetNum": 26,
+            "FactionID": None,
+        }
+        member = {
+            "PersonToPositionID": 200,
+            "PersonID": 10,
+            "PositionID": 54,
+            "KnessetNum": 26,
+            "FactionID": 1113,
+            "IsCurrent": True,
+            "StartDate": "2026-11-10",
+        }
+        chair = {
+            "PersonToPositionID": 201,
+            "PersonID": 10,
+            "PositionID": 48,
+            "KnessetNum": 26,
+            "FactionID": 1113,
+            "IsCurrent": True,
+            "StartDate": "2026-11-10",
+        }
+        resolved = resolve_mk_odata_faction_ids(
+            [mk],
+            lookup_positions=[mk, member, chair],
+        )
+        self.assertEqual(resolved, {100: 1113})
+        by_person = official_faction_by_person_knesset([mk, member, chair])
+        self.assertEqual(by_person[(10, 26)], 1113)
+
+    def test_mk_seat_faction_id_wins_over_faction_member_row(self) -> None:
+        mk = {
+            "PersonToPositionID": 100,
+            "PersonID": 10,
+            "PositionID": 43,
+            "KnessetNum": 26,
+            "FactionID": 999,
+        }
+        member = {
+            "PersonToPositionID": 200,
+            "PersonID": 10,
+            "PositionID": 54,
+            "KnessetNum": 26,
+            "FactionID": 1113,
+            "IsCurrent": True,
+        }
+        resolved = resolve_mk_odata_faction_ids(
+            [mk],
+            lookup_positions=[mk, member],
+        )
+        self.assertEqual(resolved, {100: 999})
+
+    def test_historical_faction_member_rows_prefer_current_then_latest(self) -> None:
+        historical = {
+            "PersonToPositionID": 1,
+            "PersonID": 10,
+            "PositionID": 54,
+            "KnessetNum": 26,
+            "FactionID": 1000,
+            "IsCurrent": False,
+            "StartDate": "2026-11-10",
+            "FinishDate": "2026-12-01",
+        }
+        current = {
+            "PersonToPositionID": 2,
+            "PersonID": 10,
+            "PositionID": 54,
+            "KnessetNum": 26,
+            "FactionID": 1113,
+            "IsCurrent": True,
+            "StartDate": "2026-12-01",
+            "FinishDate": None,
+        }
+        self.assertEqual(
+            pick_faction_id_from_member_rows([historical, current]),
+            1113,
+        )
+        older = {
+            "PersonToPositionID": 3,
+            "PersonID": 10,
+            "PositionID": 54,
+            "KnessetNum": 26,
+            "FactionID": 1000,
+            "IsCurrent": False,
+            "StartDate": "2026-01-01",
+        }
+        newer = {
+            "PersonToPositionID": 4,
+            "PersonID": 10,
+            "PositionID": 54,
+            "KnessetNum": 26,
+            "FactionID": 1113,
+            "IsCurrent": False,
+            "StartDate": "2026-06-01",
+        }
+        self.assertEqual(pick_faction_id_from_member_rows([older, newer]), 1113)
+
+    def test_incremental_faction_member_update_hits_existing_membership(self) -> None:
+        states = {
+            100: MembershipFactionState(
+                knesset_position_id=100,
+                person_id=501,
+                knesset_id=26,
+                faction_id=7,
+                faction_id_provisional=True,
+                faction_id_manual=False,
+            ),
+            101: MembershipFactionState(
+                knesset_position_id=101,
+                person_id=502,
+                knesset_id=26,
+                faction_id=8,
+                faction_id_provisional=False,
+                faction_id_manual=True,
+            ),
+        }
+        member_map = {(10, 26): 1113, (11, 26): 1116}
+        odata_by_person = {501: 10, 502: 11}
+        odata_by_knesset = {26: 26}
+        resolved = official_factions_for_existing_memberships(
+            states,
+            member_faction_by_person_knesset=member_map,
+            odata_person_by_db_id=odata_by_person,
+            odata_knesset_by_db_id=odata_by_knesset,
+        )
+        self.assertEqual(resolved, {100: 1113, 101: 1116})
+        writes = plan_official_faction_writes(
+            states,
+            {pid: faction_map_id for pid, faction_map_id in ((100, 90), (101, 91))},
+        )
+        by_pos = {write.knesset_position_id: write for write in writes}
+        self.assertEqual(by_pos[100].faction_id, 90)
+        self.assertFalse(by_pos[100].faction_id_provisional)
+        self.assertEqual(by_pos[101].faction_id, 91)
+        self.assertFalse(by_pos[101].faction_id_manual)
+        self.assertTrue(by_pos[101].previous_manual)
+
     def test_locked_person_fields_stay_out_of_the_sync_payload(self) -> None:
         row = {
             "knesset_person_id": 10,
@@ -397,6 +542,51 @@ class ConsistencyTests(unittest.TestCase):
             ["odata_db_government_mismatch"],
         )
         self.assertEqual(report["warnings"][0]["code"], "null_faction_memberships")
+
+    def test_missing_coalition_flags_warn_when_government_active(self) -> None:
+        warned = evaluate_consistency(
+            self._facts(
+                db_active_government=38,
+                odata_current_government=38,
+                active_knesset_coalition_factions=0,
+            )
+        )
+        self.assertTrue(warned["ok"])
+        self.assertEqual(warned["issues"], [])
+        self.assertEqual(warned["warnings"][0]["code"], "missing_coalition_flags")
+        self.assertIn("is_coalition=true", warned["warnings"][0]["message"])
+
+        ok = evaluate_consistency(
+            self._facts(
+                db_active_government=38,
+                odata_current_government=38,
+                active_knesset_coalition_factions=4,
+            )
+        )
+        self.assertTrue(ok["ok"])
+        self.assertEqual(ok["warnings"], [])
+
+        skipped = evaluate_consistency(
+            self._facts(
+                db_active_government=38,
+                odata_current_government=38,
+                active_knesset_coalition_factions=None,
+            )
+        )
+        self.assertEqual(skipped["warnings"], [])
+
+        no_gov = evaluate_consistency(
+            self._facts(
+                db_active_government=None,
+                odata_current_government=None,
+                active_government_open_appointments=None,
+                active_knesset_coalition_factions=0,
+            )
+        )
+        # No active government → coalition check is skipped (government missing
+        # is its own hard failure when OData lookup succeeded with no number).
+        codes = {warning["code"] for warning in no_gov["warnings"]}
+        self.assertNotIn("missing_coalition_flags", codes)
 
     def test_null_faction_grace_days_env(self) -> None:
         previous = os.environ.get("NULL_FACTION_GRACE_DAYS")
