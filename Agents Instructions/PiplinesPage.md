@@ -61,7 +61,7 @@ Schedules today:
 | Pipeline | Schedule label |
 |----------|----------------|
 | Polls | כל יום בחצות · 00:00 שעון ישראל (`0 21 * * *` UTC) |
-| Knesset | כל יום בחצות · 00:00 שעון ישראל (`0 21 * * *` UTC). אחרי הסנכרון: ועדות הכנסת הנוכחית, ואז בדיקת עקביות (`consistency-check` ב-`pipeline_runs`; כישלון מסמן את הריצה) |
+| Knesset | כל יום בחצות · 00:00 שעון ישראל (`0 21 * * *` UTC). אחרי הסנכרון: ועדות הכנסת הנוכחית, ואז בדיקת עקביות (`consistency-check` ב-`pipeline_runs`; כישלון מסמן את הריצה; אזהרת `missing_coalition_flags` כשיש ממשלה פעילה בלי `is_coalition` על סיעות הכנסת הפעילה — לא נכשל) |
 | Office KPIs | כל לילה ב־02:00 שעון ישראל (`0 23 * * *` UTC) |
 | Elections candidates | לא נקבע עדיין |
 
@@ -106,7 +106,7 @@ emit_pipeline_site_update(
 Thin collectors already wired:
 
 - `emit_polls_run_update` — new non-scenario polls since run start → `/elections/polls`
-- `emit_knesset_run_update` — field-level membership/appointment diffs → `/knesset`
+- `emit_knesset_run_update` — field-level membership/appointment diffs → `/knesset` (`snapshot_knesset_positions` paginates past the 1000-row Supabase cap)
 - `emit_committees_run_update` — new committees / sessions / transcripts from `load_knesset_committees.py` → `/knesset/committees`
 - `emit_elections_run_update` — new `election_candidates` since run start → `/elections`
 

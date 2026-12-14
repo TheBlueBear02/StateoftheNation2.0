@@ -438,6 +438,133 @@ def person_party_map(
     return chosen, ambiguous
 
 
+# PositionIDs that carry the official FactionID when the MK seat row does not.
+# Confirmed via KNS_Position and Knesset 26 OData:
+#   48 = יו"ר סיעה
+#   54 = חבר/ת סיעה
+# MK seat rows (43 / 61) often publish FactionID=null; ~120 active 54/48 rows
+# hold the real links and must override provisional / manual faction_id.
+FACTION_MEMBER_POSITION_IDS = frozenset({48, 54})
+
+
+def _as_int(value: object) -> int | None:
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        return int(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return None
+
+
+def _row_start_date(row: dict) -> str:
+    raw = row.get("StartDate")
+    if isinstance(raw, str) and len(raw) >= 10:
+        return raw[:10]
+    return ""
+
+
+def pick_faction_id_from_member_rows(rows: list[dict]) -> int | None:
+    """Choose one OData FactionID from faction-member/chair rows for one person.
+
+    Prefers IsCurrent rows. Among ties: latest StartDate, then higher
+    PersonToPositionID. Historical-only rows still count when nothing is current.
+    """
+    usable = [row for row in rows if _as_int(row.get("FactionID")) is not None]
+    if not usable:
+        return None
+    current = [row for row in usable if _is_current_flag(row.get("IsCurrent"))]
+    pool = current or usable
+    best = max(
+        pool,
+        key=lambda row: (
+            _row_start_date(row),
+            _as_int(row.get("PersonToPositionID")) or 0,
+        ),
+    )
+    return _as_int(best.get("FactionID"))
+
+
+def official_faction_by_person_knesset(
+    positions: list[dict],
+    *,
+    faction_member_position_ids: frozenset[int] = FACTION_MEMBER_POSITION_IDS,
+) -> dict[tuple[int, int], int]:
+    """(PersonID, KnessetNum) → OData FactionID from faction-member/chair rows."""
+    grouped: dict[tuple[int, int], list[dict]] = {}
+    for row in positions:
+        position_type = _as_int(row.get("PositionID"))
+        if position_type not in faction_member_position_ids:
+            continue
+        person_id = _as_int(row.get("PersonID"))
+        knesset_num = _as_int(row.get("KnessetNum"))
+        if person_id is None or knesset_num is None:
+            continue
+        if _as_int(row.get("FactionID")) is None:
+            continue
+        grouped.setdefault((person_id, knesset_num), []).append(row)
+
+    result: dict[tuple[int, int], int] = {}
+    for key, rows in grouped.items():
+        chosen = pick_faction_id_from_member_rows(rows)
+        if chosen is not None:
+            result[key] = chosen
+    return result
+
+
+def resolve_mk_odata_faction_ids(
+    mk_positions: list[dict],
+    *,
+    lookup_positions: list[dict],
+) -> dict[int, int]:
+    """PersonToPositionID (MK seat) → OData FactionID.
+
+    A FactionID on the MK seat row wins when present. Otherwise the
+    faction-member/chair map for the same PersonID+KnessetNum is used.
+    """
+    member_map = official_faction_by_person_knesset(lookup_positions)
+    resolved: dict[int, int] = {}
+    for row in mk_positions:
+        position_id = _as_int(row.get("PersonToPositionID"))
+        if position_id is None:
+            continue
+        raw = _as_int(row.get("FactionID"))
+        if raw is None:
+            person_id = _as_int(row.get("PersonID"))
+            knesset_num = _as_int(row.get("KnessetNum"))
+            if person_id is not None and knesset_num is not None:
+                raw = member_map.get((person_id, knesset_num))
+        if raw is not None:
+            resolved[position_id] = raw
+    return resolved
+
+
+def official_factions_for_existing_memberships(
+    states_by_position: dict[int, MembershipFactionState],
+    *,
+    member_faction_by_person_knesset: dict[tuple[int, int], int],
+    odata_person_by_db_id: dict[int, int],
+    odata_knesset_by_db_id: dict[int, int],
+    skip_position_ids: set[int] | frozenset[int] = frozenset(),
+) -> dict[int, int]:
+    """PersonToPositionID → OData FactionID for memberships not in the MK batch.
+
+    Incremental runs may update PositionID 54/48 without the MK seat row. Match
+    existing memberships by person + knesset and apply the official FactionID.
+    """
+    resolved: dict[int, int] = {}
+    for position_id, state in states_by_position.items():
+        if position_id in skip_position_ids:
+            continue
+        odata_person = odata_person_by_db_id.get(state.person_id)
+        odata_knesset = odata_knesset_by_db_id.get(state.knesset_id)
+        if odata_person is None or odata_knesset is None:
+            continue
+        raw = member_faction_by_person_knesset.get((odata_person, odata_knesset))
+        if raw is not None:
+            resolved[position_id] = raw
+    return resolved
+
+
 def plan_official_faction_writes(
     states_by_position: dict[int, MembershipFactionState],
     official_by_position: dict[int, int],
@@ -599,6 +726,9 @@ class ConsistencyFacts:
     db_active_government: int | None
     active_government_open_appointments: int | None
     current_knesset_start: date | None = None
+    # Factions of the active Knesset with is_coalition=true. None when the
+    # active Knesset row was not resolved (skip the coalition warning).
+    active_knesset_coalition_factions: int | None = None
 
 
 def evaluate_consistency(
@@ -612,6 +742,8 @@ def evaluate_consistency(
 
     `ok` ignores warnings. A null faction_id is a warning during the grace
     window (or while NULL_FACTION_WARN_ONLY is set) and a failure after that.
+    Missing is_coalition flags after an active government exists is a warning
+    only — coalition status is not in OData and must be marked by hand.
     Every other check stays a failure.
     """
     issues: list[dict[str, str]] = []
@@ -759,6 +891,22 @@ def evaluate_consistency(
             ),
         )
 
+    if (
+        facts.db_active_government is not None
+        and current is not None
+        and facts.active_knesset_coalition_factions == 0
+    ):
+        warnings.append(
+            {
+                "code": "missing_coalition_flags",
+                "message": (
+                    f"Active government {facts.db_active_government} exists but "
+                    f"no faction in Knesset {current} has is_coalition=true — "
+                    "mark coalition factions manually after sync"
+                ),
+            }
+        )
+
     return {
         "ok": not issues,
         "issues": issues,
@@ -771,4 +919,5 @@ def evaluate_consistency(
         "odata_current_government": facts.odata_current_government,
         "db_active_government": facts.db_active_government,
         "active_government_open_appointments": facts.active_government_open_appointments,
+        "active_knesset_coalition_factions": facts.active_knesset_coalition_factions,
     }

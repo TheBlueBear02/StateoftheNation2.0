@@ -294,18 +294,40 @@ def emit_polls_run_update(
 
 # ── Knesset collector ─────────────────────────────────────────────────────────
 
-def snapshot_knesset_positions(sb: Client) -> dict[str, dict[str, Any]]:
-    """Read-only snapshot of memberships + appointments for field-level diffs."""
-    snap: dict[str, dict[str, Any]] = {"memberships": {}, "appointments": {}}
-    try:
-        memberships = (
-            sb.table("knesset_memberships")
-            .select(
-                "knesset_position_id, person_id, start_date, end_date, duty_desc"
-            )
+def _fetch_all_rows(sb: Client, table: str, columns: str) -> list[dict[str, Any]]:
+    """Paginate past Supabase's 1000-row default so snapshots are complete."""
+    rows: list[dict[str, Any]] = []
+    page_size = 1000
+    offset = 0
+    while True:
+        batch = (
+            sb.table(table)
+            .select(columns)
+            .range(offset, offset + page_size - 1)
             .execute()
             .data
             or []
+        )
+        rows.extend(batch)
+        if len(batch) < page_size:
+            break
+        offset += page_size
+    return rows
+
+
+def snapshot_knesset_positions(sb: Client) -> dict[str, dict[str, Any]]:
+    """Read-only snapshot of memberships + appointments for field-level diffs.
+
+    Paginates past Supabase's 1000-row default. Without pagination a full
+    Government 38 / multi-term membership table would silently truncate the
+    before/after diff.
+    """
+    snap: dict[str, dict[str, Any]] = {"memberships": {}, "appointments": {}}
+    try:
+        memberships = _fetch_all_rows(
+            sb,
+            "knesset_memberships",
+            "knesset_position_id, person_id, start_date, end_date, duty_desc",
         )
         for row in memberships:
             key = str(row["knesset_position_id"])
@@ -316,15 +338,11 @@ def snapshot_knesset_positions(sb: Client) -> dict[str, dict[str, Any]]:
                 "duty_desc": row.get("duty_desc"),
             }
 
-        appointments = (
-            sb.table("minister_appointments")
-            .select(
-                "knesset_position_id, person_id, office_id, start_date, end_date, "
-                "duty_desc, is_current"
-            )
-            .execute()
-            .data
-            or []
+        appointments = _fetch_all_rows(
+            sb,
+            "minister_appointments",
+            "knesset_position_id, person_id, office_id, start_date, end_date, "
+            "duty_desc, is_current",
         )
         for row in appointments:
             key = str(row["knesset_position_id"])

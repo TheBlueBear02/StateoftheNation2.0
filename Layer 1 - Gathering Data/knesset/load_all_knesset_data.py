@@ -68,7 +68,10 @@ from knesset_term import (  # noqa: E402
     current_knesset_numbers,
     knesset_numbers_to_deactivate,
     official_conflicts,
+    official_faction_by_person_knesset,
+    official_factions_for_existing_memberships,
     plan_official_faction_writes,
+    resolve_mk_odata_faction_ids,
     select_current_knesset_number,
     strip_locked_person_fields,
 )
@@ -131,6 +134,8 @@ log = logging.getLogger(__name__)
 # Confirmed via --discover KNS_Position against the live API:
 #   43 = חבר הכנסת  (male MK)
 #   61 = חברת הכנסת (female MK)
+# Official FactionID for those seats often lives on faction-member rows instead:
+#   48 = יו"ר סיעה · 54 = חבר/ת סיעה  (see FACTION_MEMBER_POSITION_IDS)
 MK_POSITION_IDS = {43, 61}
 
 # Confirmed via --probe against the live API:
@@ -846,6 +851,7 @@ def sync_positions(
     positions: list[dict] | None = None,
     *,
     expect_members: bool = True,
+    faction_lookup_positions: list[dict] | None = None,
 ) -> dict:
     """
     Writes KNS_PersonToPosition to both:
@@ -861,10 +867,18 @@ def sync_positions(
     Memberships and appointments that are not in `positions` are left unchanged,
     including end_date and is_current. An ended position is closed only when
     its own row is in the batch.
+
+    Official FactionID for MK seats is taken from the MK row when present, else
+    from faction-member/chair rows (PositionID 54 / 48) in
+    `faction_lookup_positions` (defaults to `positions`). Incremental callers
+    should pass the IsCurrent-merged feed so faction-member updates still land
+    when the MK seat row is absent from the watermark batch.
     """
     if positions is None:
         log.info("── fetching KNS_PersonToPosition (shared for memberships + appointments) ──")
         positions = fetch_odata("KNS_PersonToPosition")
+    if faction_lookup_positions is None:
+        faction_lookup_positions = positions
     log.info("  total positions: %d", len(positions))
 
     # ── knesset_memberships ──────────────────────────────────────────────────
@@ -882,6 +896,20 @@ def sync_positions(
     elif not mk_positions:
         log.info("  no MK rows in this incremental batch — existing memberships left as they are")
 
+    # OData FactionID on the MK seat, else from faction-member/chair rows.
+    odata_faction_by_mk = resolve_mk_odata_faction_ids(
+        mk_positions,
+        lookup_positions=faction_lookup_positions,
+    )
+    member_faction_by_person = official_faction_by_person_knesset(
+        faction_lookup_positions
+    )
+    if member_faction_by_person:
+        log.info(
+            "  faction-member/chair FactionID links for %d person+knesset pairs",
+            len(member_faction_by_person),
+        )
+
     membership_rows, skipped = [], 0
     # position id → official faction pk, only when OData FactionID resolved.
     official_by_position: dict[int, int] = {}
@@ -891,12 +919,12 @@ def sync_positions(
     for r in mk_positions:
         person_id  = people_map.get(r.get("PersonID"))
         knesset_id = knesset_map.get(r.get("KnessetNum"))
-        raw_faction = r.get("FactionID")
+        position_id = r["PersonToPositionID"]
+        raw_faction = odata_faction_by_mk.get(position_id)
         faction_id = faction_map.get(raw_faction) if raw_faction else None
         if not person_id or not knesset_id:
             skipped += 1
             continue
-        position_id = r["PersonToPositionID"]
         # Base row — never includes faction_id so we never overwrite an existing
         # correct link with a null from OData. faction_id is managed separately below.
         membership_rows.append({
@@ -970,6 +998,40 @@ def sync_positions(
         for position_id, row in existing_state.items()
         if position_id is not None
     }
+
+    # Incremental: faction-member/chair rows may update without the MK seat.
+    # Match existing memberships by person + knesset and apply those FactionIDs.
+    odata_person_by_db = {
+        int(db_id): int(odata_id)
+        for odata_id, db_id in people_map.items()
+        if odata_id is not None and db_id is not None
+    }
+    odata_knesset_by_db = {
+        int(db_id): int(odata_id)
+        for odata_id, db_id in knesset_map.items()
+        if odata_id is not None and db_id is not None
+    }
+    from_existing = official_factions_for_existing_memberships(
+        states_by_position,
+        member_faction_by_person_knesset=member_faction_by_person,
+        odata_person_by_db_id=odata_person_by_db,
+        odata_knesset_by_db_id=odata_knesset_by_db,
+        skip_position_ids=official_position_ids,
+    )
+    for position_id, raw_faction in from_existing.items():
+        official_position_ids.add(position_id)
+        faction_id = faction_map.get(raw_faction)
+        if faction_id is None:
+            log.warning(
+                "  OData FactionID %s from faction-member rows for membership %s "
+                "did not match knesset_factions — leaving the existing link and "
+                "skipping the election fallback",
+                raw_faction,
+                position_id,
+            )
+        else:
+            official_by_position[position_id] = faction_id
+
     official_writes = plan_official_faction_writes(states_by_position, official_by_position)
     conflicts = official_conflicts(official_writes)
     for conflict in conflicts:
@@ -1337,6 +1399,8 @@ def sync_all(sb: Client, run: SyncRun) -> dict:
     feed = positions_government_feed(positions, pos_plan)
     gov_map, gov_stats = sync_governments(sb, positions, knesset_map, feed=feed)
     before = snapshot_knesset_positions(sb)
+    # Incremental IsCurrent merge carries faction-member FactionIDs even when
+    # the MK seat row is absent from the watermark batch.
     position_stats = sync_positions(
         sb,
         people_map,
@@ -1346,6 +1410,7 @@ def sync_all(sb: Client, run: SyncRun) -> dict:
         office_map,
         positions,
         expect_members=pos_plan.mode == "full",
+        faction_lookup_positions=feed.rows,
     )
     run.commit(pos_plan.resource)
     after = snapshot_knesset_positions(sb)
@@ -1469,6 +1534,7 @@ def main():
                     office_map,
                     positions,
                     expect_members=pos_plan.mode == "full",
+                    faction_lookup_positions=feed.rows,
                 )
                 run.commit(office_plan.resource)
                 run.commit(pos_plan.resource)

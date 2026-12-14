@@ -9,12 +9,15 @@ Checks (recorded in pipeline_runs, action=consistency-check):
   - OData current government (GovernmentNum on IsCurrent ministerial positions)
     != governments.is_active
   - the active government has no open minister_appointments (end_date null)
+  - (warning) active government exists but no active-Knesset faction has
+    is_coalition=true — coalition flags are manual, not in OData
 
 A null faction_id is a warning, not a failure, while knessets.start_date is
 less than NULL_FACTION_GRACE_DAYS (default 14) ago, and whenever
 NULL_FACTION_WARN_ONLY is true. The warning is still logged and stored on
-the pipeline_runs row. After the grace it fails the job again. Every other
-check is always a failure.
+the pipeline_runs row. After the grace it fails the job again. Missing
+is_coalition flags are always a non-fatal warning. Every other check is
+always a failure.
 
 Exit 0 when there is no hard issue. Exit 1 on any hard issue or on a crash.
 Provisional election-list faction links are reported but are not a failure.
@@ -225,6 +228,7 @@ def load_facts(sb) -> ConsistencyFacts:
 
     null_factions = 0
     provisional_factions = 0
+    coalition_factions: int | None = None
     if target_id is not None:
         null_factions = _count(
             sb,
@@ -239,6 +243,11 @@ def load_facts(sb) -> ConsistencyFacts:
                     "faction_id_provisional", True
                 ),
             )
+        coalition_factions = _count(
+            sb,
+            "knesset_factions",
+            lambda query: query.eq("knesset_id", target_id).eq("is_coalition", True),
+        )
 
     committee_ids: frozenset[int] | None
     if odata_number is None:
@@ -285,6 +294,7 @@ def load_facts(sb) -> ConsistencyFacts:
         db_active_government=db_government,
         active_government_open_appointments=open_appointments,
         current_knesset_start=knesset_start,
+        active_knesset_coalition_factions=coalition_factions,
     )
 
 
