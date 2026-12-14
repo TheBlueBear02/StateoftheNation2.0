@@ -10,7 +10,7 @@ import { ElectionsPollsPage } from '@/views/ElectionsPollsPage'
 export const metadata: Metadata = {
   title: 'סקרי מנדטים',
   description:
-    'ממוצע משוקלל של סקרי מנדטים לקראת בחירות 2026, מגמות וטבלת סקרים.',
+    'ממוצע משוקלל של סקרי מנדטים לבחירות 2026, מגמות וטבלת סקרים.',
   alternates: { canonical: '/elections/polls' },
 }
 
@@ -60,7 +60,7 @@ export default async function Page() {
           '@type': 'WebPage',
           name: 'סקרי מנדטים לבחירות 2026',
           description:
-            'ממוצע משוקלל של סקרי מנדטים לקראת בחירות 2026, מגמות וטבלת סקרים.',
+            'ממוצע משוקלל של סקרי מנדטים לבחירות 2026, מגמות וטבלת סקרים.',
           url: `${siteUrl}/elections/polls`,
           inLanguage: 'he',
           breadcrumb: {

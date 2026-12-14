@@ -102,14 +102,16 @@ supabase
 ## Derived Client-Side
 
 - `officeName` — prefers `offices.knesset_category_name` (OData mirror), else curated `offices.name`, else `משרד ללא שם`. Sync updates `knesset_category_name` only; curated `name` is preserved.
-- `roleTitle` — `duty_desc`, else office name; prefixes `מ"מ` when `is_acting`
+- `roleTitle` — normalized `duty_desc`, else office name; prefixes `מ"מ` when `is_acting` (skipped when the duty already contains `ממלא/ממלאת מקום`)
+- `normalizeGovernmentDutyDesc` in `src/lib/governmentStructure.ts` fixes known Knesset OData typos before classification and display (Government 38: `סדן ראש הממשלה` → `סגן ראש הממשלה`). The same helper is used by office-dashboard duty labels and Knesset ministerial role badges (`formatMinisterAppointmentRole`).
 - `roleKind` from `src/lib/governmentStructure.ts`:
   - actual `ראש הממשלה` / `ראש הממשלה החלופי`
+  - `ממלא מקום ראש הממשלה` / `ממלאת מקום ראש הממשלה` → `alternatePrimeMinister` (leadership tier; e.g. Liberman in Government 38)
   - `שר/שרה במשרד ראש הממשלה` stays a normal minister, not a Prime Minister role
-  - `סגן ראש הממשלה`, `סגנית ראש הממשלה`, `משנה לראש הממשלה`
+  - `סגן ראש הממשלה`, `סגנית ראש הממשלה`, `משנה לראש הממשלה` (including the normalized `סדן` typo)
   - `סגן שר`, `סגנית שר`
   - all other appointments are treated as ministers
-- `pyramidTiers` — deduped by `person_id`; deputy ministers excluded from the pyramid and shown under offices only; `סגן ראש הממשלה`, alternate PM, and ministers in `משרד ראש הממשלה` remain in the top leadership tier at non-PM avatar size
+- `pyramidTiers` — deduped by `person_id`; deputy ministers excluded from the pyramid and shown under offices only; `סגן ראש הממשלה`, alternate / acting PM (`ממלא מקום`), and ministers in `משרד ראש הממשלה` remain in the top leadership tier at non-PM avatar size
 - `officeGroups` — office cards with `ministers` and `deputies`, PM office first, then Hebrew office-name sort
 - `ministerAndDeputyCount` — unique `person_id` count across the derived snapshot's minister and deputy-minister appointments, so multi-office holders are not double-counted
 
