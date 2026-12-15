@@ -71,4 +71,15 @@ describe('buildGovSummary', () => {
     )
     assert.equal(s.women, 2)
   })
+
+  it('merges one party that appears under two faction records', () => {
+    const a = appt(1, 'minister', 4)
+    const b = { ...appt(2, 'minister', 40), factionName: 'סיעה 4', factionColor: '#999999' }
+    const c = appt(3, 'deputyMinister', 4)
+    const s = buildGovSummary([a, b, c], new Map())
+    assert.deepEqual(
+      s.parties.map((p) => [p.name, p.count, p.color]),
+      [['סיעה 4', 3, '#123456']],
+    )
+  })
 })

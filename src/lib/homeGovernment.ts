@@ -61,6 +61,11 @@ const ROLE_ORDER: Record<GovRoleKind, number> = {
 
 const FALLBACK_COLOR = '#8a8f98'
 
+/** Name key that ignores spacing and the different geresh / quote marks. */
+function partyKey(name: string): string {
+  return name.replace(/["'״׳`’]/g, '').replace(/\s+/g, ' ').trim()
+}
+
 export function buildGovSummary(
   appointments: GovAppointmentInput[],
   genderByPerson: ReadonlyMap<number, string | null>,
@@ -81,22 +86,27 @@ export function buildGovSummary(
     women = people.filter((p) => genderByPerson.get(p.personId) === 'נקבה').length
   }
 
-  const byParty = new Map<string, GovParty>()
+  // Group by party name, not faction id: a minister's latest membership can point at the
+  // same party's faction record from another Knesset (seen with ישראל ביתנו, Dec 2026).
+  // The colour comes from the faction record most of the party's people share.
+  const byParty = new Map<string, GovParty & { colors: Map<string, number> }>()
   for (const p of people) {
-    const id = p.factionId != null ? String(p.factionId) : `name:${p.factionName ?? '—'}`
-    const prev = byParty.get(id)
-    if (prev) {
-      prev.count += 1
-      continue
+    const name = p.factionName?.trim() || ''
+    const id = name ? `party:${partyKey(name)}` : 'name:—'
+    const color = p.factionColor || FALLBACK_COLOR
+    let party = byParty.get(id)
+    if (!party) {
+      party = { id, name: name || 'ללא שיוך', color, count: 0, colors: new Map() }
+      byParty.set(id, party)
     }
-    byParty.set(id, {
-      id,
-      name: p.factionName?.trim() || 'ללא שיוך',
-      color: p.factionColor || FALLBACK_COLOR,
-      count: 1,
-    })
+    party.count += 1
+    party.colors.set(color, (party.colors.get(color) ?? 0) + 1)
   }
-  const parties = [...byParty.values()].sort(
+  const parties: GovParty[] = [...byParty.values()].map(({ colors, ...p }) => ({
+    ...p,
+    color: [...colors.entries()].sort((a, b) => b[1] - a[1])[0]![0],
+  }))
+  parties.sort(
     (a, b) =>
       b.count - a.count ||
       Number(a.id.startsWith('name:')) - Number(b.id.startsWith('name:')) ||
