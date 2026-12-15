@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מצב האומה — פרוטוטיפ r4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#4890fd;--blue-ink:#1d4fb0;--paper:#faf7f0;--ink:#14171c;--ink2:#4a4f58;--ink3:#7a7f88;--rule:#d8d1c0;--pale:#bcd3fb;--pad:clamp(16px,4vw,40px)}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 Heebo,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}.wrap{max-width:1240px;margin:0 auto;padding-inline:var(--pad)}
+.num,.v bdi,.fnum,.b span,.axis,.y{font-family:Heebo,sans-serif;font-weight:500;font-variant-numeric:tabular-nums}
+/* nav */
+header{position:relative;background:var(--paper)}
+.nav{display:flex;align-items:center;gap:26px;height:64px}
+.logo img{display:block;height:38px;width:auto}
+.menu{display:flex;gap:4px;list-style:none;margin:0;padding:0}
+.menu a{display:block;padding:8px 12px;font-size:16px;position:relative}
+.menu a::after{content:"";position:absolute;inset-inline:12px;bottom:3px;height:2px;background:var(--blue);transform:scaleX(0);transition:.2s}
+.menu a:hover::after,.menu a.cur::after{transform:scaleX(1)}.menu a.cur{font-weight:700}
+.stamp{margin-inline-start:auto;text-align:left;font-size:12.5px;line-height:1.35;color:var(--ink2)}
+.stamp b{display:block;color:var(--ink);font-weight:700;font-size:12px}
+.burger{display:none;width:42px;height:42px;border:1.5px solid var(--ink);background:none;border-radius:8px;padding:0;cursor:pointer}
+.burger i,.burger i::before,.burger i::after{display:block;width:18px;height:2px;background:var(--ink);margin:auto;position:relative}
+.burger i::before,.burger i::after{content:"";position:absolute;inset-inline:0;top:-6px}.burger i::after{top:6px}
+.drawer{display:none;border-top:1px solid var(--rule)}.drawer.open{display:block}
+.drawer a{display:block;padding:13px var(--pad);border-bottom:1px solid var(--rule);font-family:Heebo,sans-serif;font-weight:600;font-size:19px}
+/* hero */
+.hero{padding:clamp(34px,5.2vw,72px) 0 0}
+.grid>*{min-width:0}.grid{display:grid;grid-template-columns:minmax(0,4.4fr) minmax(0,7.6fr);gap:clamp(28px,5vw,64px);align-items:start}
+h1{font:600 clamp(36px,3vw,43px)/1.25 Heebo,sans-serif;margin:0 0 18px;letter-spacing:normal}
+.sub{font-size:clamp(16px,1.35vw,18.5px);line-height:1.65;color:var(--ink2);margin:0 0 clamp(34px,4vw,48px);max-width:33em}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:26px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:50px;padding:0 24px;border-radius:6px;font-weight:600;font-size:16px;border:1.5px solid var(--ink);background:transparent;transition:.15s}
+.btn .ar{color:var(--blue);font-size:19px;line-height:1;transition:transform .2s}.btn:hover{background:var(--ink);color:var(--paper)}.btn:hover .ar{transform:translateX(-4px)}
+/* feed */
+.feed{max-width:34em}
+.feed h2{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:13px;font-weight:700}
+.feed h2 small{margin-inline-start:auto;font-weight:400;color:var(--ink3);font-size:11.5px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--blue);animation:p 2.2s infinite}
+@keyframes p{0%{box-shadow:0 0 0 0 rgba(72,144,253,.6)}70%{box-shadow:0 0 0 8px rgba(72,144,253,0)}100%{box-shadow:0 0 0 0 rgba(72,144,253,0)}}
+.feed li{list-style:none;display:grid;grid-template-columns:92px 1fr;gap:10px;padding:7px 0;border-top:1px solid var(--rule);font-size:14px;line-height:1.4}
+.feed ul{margin:0;padding:0}.feed li:first-child{border-top:1px solid var(--ink)}
+.feed time{white-space:nowrap;color:var(--blue-ink);font-weight:600;font-size:12.5px;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:6px}
+.feed li.new time::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--blue);flex:none}
+/* chart */
+.chartbox{padding-top:2px}
+.row1{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin-bottom:12px}@media(min-width:1021px){.row1{flex-wrap:nowrap}.chartbox .row1 .t{flex:1;min-width:0;font-size:15px}.row1 .t small{display:block;margin:0}.chartbox .fnum{margin:0;font-size:27px}.row1{gap:6px 9px}.chip{font-size:12px;padding:2px 8px}.src{font-size:12px}}
+.row1 .t{font-family:Heebo,sans-serif;font-weight:600;font-size:18px;line-height:1.3}
+.row1 .t small{font-family:Heebo;font-weight:600;font-size:12.5px;color:var(--blue-ink);margin-inline-end:8px}
+.fnum{font-size:34px;line-height:1;margin-inline-start:auto;letter-spacing:-.01em}
+.fnum small{margin-inline-start:4px;font-size:12px;font-weight:500;color:var(--ink2);margin-inline-start:5px}
+.chip{font-size:13px;font-weight:600;color:var(--blue-ink);background:#e6efff;padding:2px 9px;border-radius:99px;white-space:nowrap}
+.src{font-size:12.5px;font-weight:600;color:var(--blue-ink);border-bottom:1px solid;white-space:nowrap}
+.plot{direction:ltr;display:grid;grid-template-columns:34px 1fr}
+.y{display:flex;flex-direction:column-reverse;justify-content:space-between;height:clamp(230px,24vw,300px);font-size:11.5px;color:var(--ink3);text-align:right;padding-right:8px}
+.y i{font-style:normal;line-height:0}
+.bars{height:clamp(230px,24vw,300px);display:flex;align-items:flex-end;gap:clamp(3px,.6vw,8px);border-bottom:1px solid var(--ink);background:repeating-linear-gradient(to top,transparent 0,transparent calc(33.333% - 1px),var(--rule) calc(33.333% - 1px),var(--rule) 33.333%)}
+.b{flex:1;height:var(--h);background:var(--pale);position:relative;border-radius:2px 2px 0 0;transform-origin:bottom;animation:g .7s var(--d) cubic-bezier(.2,.8,.2,1) both;transition:background .15s}
+.b:hover{background:var(--ink)}.b.last{background:var(--blue)}
+.b span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:12px;color:var(--ink2);padding-bottom:3px}
+@keyframes g{from{transform:scaleY(0)}}
+.axis{display:flex;gap:clamp(3px,.6vw,8px);font-size:11.5px;color:var(--ink3);margin-top:5px;direction:ltr}.axis i{flex:1;text-align:center;font-style:normal}
+.tl{direction:ltr;display:grid;grid-template-columns:34px 1fr;margin-top:10px}
+.tl .band{display:flex;border-top:1px solid var(--rule);padding-top:6px}
+.m{display:flex;flex-direction:column;align-items:center;gap:3px;border-inline-start:1px solid var(--rule);min-width:0;padding-inline:2px}.m:first-child{border:0}
+.m img{width:30px;height:30px;border-radius:50%;object-fit:cover;background:#ddd;border:1.5px solid var(--paper);outline:1px solid var(--rule)}
+.m b{font:500 11px/1.15 Heebo;color:var(--ink2);white-space:nowrap;text-align:center;font-variant-numeric:tabular-nums}
+/* ledger */
+.ledger{margin-top:clamp(26px,3.6vw,44px);border-top:1px solid var(--rule);display:grid;grid-template-columns:repeat(5,1fr)}
+.cell{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:18px 14px 16px;border-inline-start:1px solid var(--rule);min-width:0;transition:background .2s}
+.cell:first-child{border-inline-start:0}
+.cell::before{content:"";position:absolute;inset-inline:0;top:-2px;height:3px;background:var(--blue);transform:scaleX(0);transform-origin:right;transition:.25s}
+.cell:hover::before,.cell.on::before{transform:scaleX(1)}.cell:hover{background:linear-gradient(#f3efe4,transparent)}
+.o{font-size:12px;color:var(--ink3)}.n{font-weight:700;font-size:15.5px;line-height:1.25;min-height:2.5em;margin-top:2px}
+.v{margin-top:6px;line-height:1.1}.v bdi{display:block;font-size:40px;letter-spacing:-.01em}.v small{display:block;font-size:12.5px;color:var(--ink2);margin-top:3px}
+.c{font-size:13px;font-weight:600;color:var(--blue-ink);margin-top:6px}
+.sp{display:block;width:90%;height:28px;margin-top:8px}.sp path{fill:none;stroke:var(--blue);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.strip{display:none}
+.ex{font-size:11px;color:var(--ink3);text-align:center;padding:8px 0 22px}
+/* tablet / mobile */
+@media(max-width:1020px){.menu{display:none}.burger{display:block}.grid{grid-template-columns:1fr}.ledger{grid-template-columns:repeat(3,1fr)}
+ .cell:nth-child(4){border-inline-start:0;padding-inline-start:0}.cell:nth-child(n+4){border-top:1px solid var(--rule)}.cell:nth-child(3){padding-inline-end:0}.feed{max-width:none}}
+@media(max-width:640px){
+ .nav{gap:10px;height:58px}.logo img{height:30px}.stamp{font-size:10.5px;line-height:1.3}.stamp b{font-size:10.5px}
+ .hero{padding-top:30px}h1{font-size:31px}.hero h1,.hero .sub{text-align:center}.hero .sub{margin-inline:auto}.btn{flex:1 1 100%;height:48px;padding:0 16px}
+ .row1 .t{flex-basis:100%}.fnum{margin-inline-start:0;font-size:32px}.y{font-size:10.5px}.plot,.tl{grid-template-columns:28px 1fr}.y{padding-right:5px}
+ .m img{width:22px;height:22px}.m b{font-size:9.5px}
+ .ledger{display:block;margin-top:24px;border-top:1px solid var(--rule)}
+ .cell{display:grid;grid-template-columns:78px minmax(0,1fr) 58px 64px;grid-template-areas:"v n c s";align-items:center;column-gap:10px;text-align:start;padding:11px 0;border-inline-start:0;border-top:1px solid var(--rule)}
+ .cell:first-child{border-top:0}.cell::before{display:none}
+ .o{display:none}.v{grid-area:v;margin:0}.v bdi{font-size:30px}.v small{font-size:10.5px;margin:0}
+ .n{grid-area:n;min-height:0;margin:0;font-size:14.5px}.c{grid-area:c;margin:0;font-size:13px;text-align:center;white-space:nowrap}.sp{grid-area:s;width:64px;margin:0}
+ .feed{display:none}
+ .strip{display:flex;align-items:stretch;height:46px;background:var(--paper);color:var(--ink);border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);margin:0 calc(var(--pad)*-1) 4px;overflow:hidden;font-size:13px}
+ .tag{flex:none;display:flex;flex-direction:column;justify-content:center;padding:0 12px;border-inline-end:1px solid var(--rule);line-height:1.25}
+ .tag b{display:flex;align-items:center;gap:6px;font-size:12px;white-space:nowrap}.tag small{font-size:10px;color:var(--ink3)}
+ .vp{flex:1;min-width:0;overflow:hidden;display:flex;align-items:center}
+ .track{display:flex;width:max-content;animation:mq 34s linear infinite}
+ .it{white-space:nowrap;padding-inline:16px}.it time{color:var(--blue);font-weight:600;font-variant-numeric:tabular-nums}.it i{font-style:normal;opacity:.45;margin-inline:8px}
+ @keyframes mq{to{transform:translateX(50%)}}
+ @media(prefers-reduced-motion:reduce){.vp{overflow-x:auto}.track{animation:none}}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.prog{display:flex;gap:6px;max-width:280px;margin:0 auto 14px;direction:ltr}
+.prog button{flex:1;height:14px;padding:0;border:0;background:none;cursor:pointer;position:relative}
+.prog button::before{content:"";position:absolute;inset:5.5px 0;border-radius:2px;background:rgba(0,0,0,.14)}
+.prog button::after{content:"";position:absolute;inset:5.5px 0;border-radius:2px;background:rgba(0,0,0,.45);transform-origin:left center;transform:scaleX(0)}
+.prog button.done::after{transform:scaleX(1)}
+.prog button.active::after{animation:pf 4s linear forwards}
+.chartbox.hold .prog button.active::after{animation-play-state:paused}
+@keyframes pf{to{transform:scaleX(1)}}
+.axis{position:relative;height:16px;display:block}.axis i{position:absolute;top:0;transform:translateX(-50%);font-style:normal;white-space:nowrap}
+.bars .ln{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.bars{position:relative}.bars .ln .a{fill:rgba(72,144,253,.16)}.bars .ln .l{fill:none;stroke:var(--blue);stroke-width:2.4;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.bars .dotp{position:absolute;width:10px;height:10px;border-radius:50%;background:var(--ink);border:2px solid var(--paper);transform:translate(-50%,50%)}
+.tl .note{font-size:11.5px;color:var(--ink3);padding-top:8px;border-top:1px solid var(--rule);direction:rtl}
+.tl{min-height:74px}
+@media(max-width:640px){.tl{min-height:62px}}
+.chartbox.sw .bars,.chartbox.sw .row1{animation:fi .35s ease both}
+@keyframes fi{from{opacity:.0}}
+.topbar{height:6px;width:100%;background:#4890fd}
+
+/* knesset */
+.kn{margin-top:clamp(20px,3vw,40px);border-top:1px solid var(--rule)}
+.kn .wrap{padding-block:clamp(34px,4.6vw,64px) clamp(40px,5vw,72px)}
+.kn-grid{display:grid;grid-template-columns:minmax(0,4.4fr) minmax(0,7.6fr);column-gap:clamp(28px,5vw,64px);grid-template-areas:"title arc" "seg arc" "chips arc" "note arc";grid-template-rows:auto auto auto 1fr;align-items:start}
+.kn-title{grid-area:title;display:flex;align-items:baseline;gap:14px;margin:0 0 22px}
+.kn-title h2{font:600 clamp(26px,2.4vw,32px)/1.25 Heebo,sans-serif;margin:0}
+.kn-title a{margin-inline-start:auto;font-size:12.5px;font-weight:600;color:var(--blue-ink);border-bottom:1px solid;white-space:nowrap}
+.seg{grid-area:seg;display:flex;border:1.5px solid var(--ink);border-radius:6px;overflow:hidden;margin:0 0 18px}
+.seg button{flex:1;height:44px;padding:0 8px;border:0;border-inline-start:1.5px solid var(--ink);background:transparent;color:var(--ink);font:600 15px Heebo,sans-serif;cursor:pointer;transition:background .15s,color .15s}
+.seg button:first-child{border-inline-start:0}
+.seg button:hover{background:rgba(20,23,28,.06)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.chips{grid-area:chips;display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.pc{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1.5px solid var(--rule);border-radius:6px;background:transparent;color:var(--ink);font:500 14.5px Heebo,sans-serif;cursor:pointer;transition:opacity .25s,border-color .15s}
+.pc:hover{border-color:var(--ink3)}
+.pc i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.pc b{font-weight:700;font-variant-numeric:tabular-nums}
+.pc[aria-pressed=true]{border-color:var(--ink)}.pc[aria-pressed=true] span{font-weight:700}
+.pc.dim{opacity:.38}
+.seg button:focus-visible,.pc:focus-visible,.kn-title a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.kn-arc{grid-area:arc;margin:0}
+.kn-arc svg{display:block;width:100%;height:auto;max-width:680px;margin-inline:auto;overflow:visible}
+.kn-arc circle{fill:var(--c);transition:opacity .28s}.kn-arc circle.dim{opacity:.13}
+.kn-arc .tot{font:500 62px Heebo,sans-serif;fill:var(--ink);font-variant-numeric:tabular-nums;text-anchor:middle}
+.kn-arc .lab{font:400 15px Heebo,sans-serif;fill:var(--ink2);text-anchor:middle}
+.kn-read{display:flex;align-items:center;justify-content:center;gap:8px;min-height:30px;margin:14px 0 0;font-size:15px;font-weight:600}
+.kn-read i{width:10px;height:10px;border-radius:50%;background:var(--ink);flex:none;transition:background .25s}
+.kn-read i[hidden]{display:none}
+.kn-note{grid-area:note;font-size:11px;line-height:1.5;color:var(--ink3);margin:18px 0 0;max-width:34em}
+@media(max-width:1020px){.kn-grid{grid-template-columns:1fr;grid-template-areas:"title" "arc" "seg" "chips" "note";grid-template-rows:none}.kn-title{margin-bottom:14px}.kn-arc{margin-bottom:20px}}
+@media(max-width:640px){.kn .wrap{padding-block:30px 40px}.chips{gap:6px}.pc{padding:0 9px;gap:6px;font-size:14px}.kn-note{text-align:center;max-width:none}}
+</style></head><body>
+<div class="topbar" aria-hidden="true"></div>
+<header>
+ <div class="wrap"><div class="nav">
+  <a class="logo" href="#" aria-label="מצב האומה"><img src="header-logo.svg" alt="מצב האומה" width="116" height="38"></a>
+  <ul class="menu"><li><a class="cur" href="#">מדדי הממשלה</a></li><li><a href="#">הכנסת</a></li><li><a href="#">ממשלת ישראל</a></li><li><a href="#">בחירות 2026</a></li><li><a href="#">אודות</a></li></ul>
+  <div class="stamp"><span>ה׳ בטבת תשפ״ז | <span dir="ltr">15.12.2026</span></span><b>ממשלת ישראל ה־38 | הכנסת ה־26</b></div>
+  <button class="burger" id="bg" aria-label="תפריט" aria-expanded="false"><i></i></button>
+ </div></div>
+ <nav class="drawer" id="dr"><a href="#">מדדי הממשלה</a><a href="#">הכנסת</a><a href="#">ממשלת ישראל</a><a href="#">בחירות 2026</a><a href="#">אודות</a></nav>
+</header>
+<main class="hero"><div class="wrap">
+ <div class="grid">
+  <div>
+   <h1>פחות סיסמאות,<br>יותר מספרים.</h1>
+   <p class="sub">אנחנו אוספים מידע ממקורות ציבוריים ברחבי הרשת והופכים אותו למאגר נתונים מאומת ומונגש על מנת שניתן יהיה להבין בפשטות, מה באמת מצב האומה.</p>
+   
+   <section class="feed" aria-label="עדכונים אחרונים">
+    <h2><i class="dot"></i>עדכונים אחרונים<small>דוגמאות לטקסט — להמחשה בלבד</small></h2>
+    <ul>
+     <li class="new"><time>לפני 12 דק׳</time><span>נוספה נקודת נתונים חדשה למדד מחירי הדירות</span></li>
+     <li class="new"><time>היום 00:56</time><span>18 ועדות חדשות נוספו בעמוד ועדות הכנסת</span></li>
+     <li><time>14.12</time><span>7 ישיבות חדשות נוספו לעמוד ועדות הכנסת</span></li>
+    </ul>
+   </section>
+   <div class="strip" aria-label="עדכונים אחרונים"><span class="tag"><b><i class="dot"></i>עדכונים אחרונים</b><small>טקסט לדוגמה</small></span><div class="vp"><div class="track"><span class="it"><time>לפני 12 דק׳</time><i>|</i>נוספה נקודת נתונים חדשה למדד מחירי הדירות</span><span class="it"><time>היום 00:56</time><i>|</i>18 ועדות חדשות נוספו בעמוד ועדות הכנסת</span><span class="it"><time>14.12</time><i>|</i>7 ישיבות חדשות נוספו לעמוד ועדות הכנסת</span><span class="it"><time>לפני 12 דק׳</time><i>|</i>נוספה נקודת נתונים חדשה למדד מחירי הדירות</span><span class="it"><time>היום 00:56</time><i>|</i>18 ועדות חדשות נוספו בעמוד ועדות הכנסת</span><span class="it"><time>14.12</time><i>|</i>7 ישיבות חדשות נוספו לעמוד ועדות הכנסת</span><span class="it"><time>לפני 12 דק׳</time><i>|</i>נוספה נקודת נתונים חדשה למדד מחירי הדירות</span><span class="it"><time>היום 00:56</time><i>|</i>18 ועדות חדשות נוספו בעמוד ועדות הכנסת</span><span class="it"><time>14.12</time><i>|</i>7 ישיבות חדשות נוספו לעמוד ועדות הכנסת</span><span class="it"><time>לפני 12 דק׳</time><i>|</i>נוספה נקודת נתונים חדשה למדד מחירי הדירות</span><span class="it"><time>היום 00:56</time><i>|</i>18 ועדות חדשות נוספו בעמוד ועדות הכנסת</span><span class="it"><time>14.12</time><i>|</i>7 ישיבות חדשות נוספו לעמוד ועדות הכנסת</span></div></div></div>
+  </div>
+  <section class="chartbox" aria-label="רצח בחברה הערבית">
+   <div class="prog" id="prog" role="tablist" aria-label="בחירת גרף"></div>
+   <div class="row1">
+    <div class="t"><small id="c-off"></small><span id="c-title"></span></div>
+    <a class="src" id="c-src" href="#" target="_blank" rel="noopener">מקור</a>
+   </div>
+   <div class="plot"><div class="y" id="c-y"></div><div class="bars" id="c-bars"></div></div>
+   <div class="plot"><div></div><div class="axis" id="c-axis"></div></div>
+   <div class="tl" id="tl"><div></div><div class="band" id="band"><div class="m" style="flex:3.4"><img src="img/aharonovitch.jpg" alt="אהרונוביץ'" title="אהרונוביץ'" width="30" height="30"><b class="">2009–2015</b></div><div class="m" style="flex:5"><img src="img/erdan.jpg" alt="ארדן" title="ארדן" width="30" height="30"><b class="">2015–2020</b></div><div class="m" style="flex:1.1"><img src="img/ohana.jpg" alt="אוחנה" title="אוחנה" width="30" height="30"><b class="st">2020<br>2021</b></div><div class="m" style="flex:1.5"><img src="img/barlev.jpg" alt="בר לב" title="בר לב" width="30" height="30"><b class="st">2021<br>2022</b></div><div class="m" style="flex:3"><img src="img/bengvir.jpg" alt="בן גביר" title="בן גביר" width="30" height="30"><b class="">2022–2026</b></div></div></div>
+  </section>
+ </div>
+ <div class="ledger"><a class="cell on" href="#"><span class="o">המשרד לביטחון לאומי</span><span class="n">רצח בחברה הערבית</span><span class="v"><bdi>252</bdi><small>מקרי רצח</small></span><span class="c">↑ +9.6%</span><svg class="sp" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path d="M2.0 24.0 L9.4 25.1 L16.8 26.0 L24.2 25.1 L31.5 25.6 L38.9 23.6 L46.3 22.8 L53.7 21.3 L61.1 19.0 L68.5 17.5 L75.8 18.8 L83.2 4.9 L90.6 6.4 L98.0 4.0" vector-effect="non-scaling-stroke"/></svg></a><a class="cell" href="#"><span class="o">משרד התחבורה</span><span class="n">הרוגים בתאונות דרכים</span><span class="v"><bdi>459</bdi><small>הרוגים</small></span><span class="c">↑ +5.3%</span><svg class="sp" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path d="M2.0 25.1 L10.0 24.0 L18.0 18.9 L26.0 15.9 L34.0 17.6 L42.0 24.4 L50.0 18.9 L58.0 26.0 L66.0 17.6 L74.0 19.4 L82.0 18.0 L90.0 7.3 L98.0 4.0" vector-effect="non-scaling-stroke"/></svg></a><a class="cell" href="#"><span class="o">משרד האוצר</span><span class="n">החוב הממשלתי</span><span class="v"><bdi>1.42</bdi><small>טריליון ₪</small></span><span class="c">↑ +6.5%</span><svg class="sp" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path d="M2.0 26.0 L9.4 25.1 L16.8 24.6 L24.2 24.2 L31.5 23.8 L38.9 23.6 L46.3 22.4 L53.7 21.4 L61.1 16.7 L68.5 14.9 L75.8 15.1 L83.2 12.5 L90.6 6.5 L98.0 4.0" vector-effect="non-scaling-stroke"/></svg></a><a class="cell" href="#"><span class="o">משרד החינוך</span><span class="n">תקציב</span><span class="v"><bdi>90.7</bdi><small>מיליארד ₪</small></span><span class="c">↑ +4.7%</span><svg class="sp" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path d="M2.0 26.0 L8.0 24.9 L14.0 23.9 L20.0 22.6 L26.0 21.5 L32.0 20.7 L38.0 19.5 L44.0 18.5 L50.0 16.8 L56.0 15.9 L62.0 14.8 L68.0 13.7 L74.0 12.8 L80.0 11.3 L86.0 7.3 L92.0 5.5 L98.0 4.0" vector-effect="non-scaling-stroke"/></svg></a><a class="cell" href="#"><span class="o">משרד האוצר</span><span class="n">מחירי הדירות</span><span class="v"><bdi>594.8</bdi></span><span class="c">↑ +0.2%</span><svg class="sp" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path d="M2.0 26.0 L2.8 25.6 L3.6 25.2 L4.4 25.1 L5.2 25.3 L6.0 25.4 L6.8 25.3 L7.6 25.1 L8.5 24.9 L9.3 24.8 L10.1 24.6 L10.9 24.3 L11.7 24.1 L12.5 24.0 L13.3 24.1 L14.1 24.1 L14.9 24.4 L15.7 24.8 L16.5 24.9 L17.3 25.0 L18.1 24.9 L18.9 25.0 L19.7 24.7 L20.6 24.5 L21.4 24.8 L22.2 24.8 L23.0 24.9 L23.8 25.0 L24.6 25.0 L25.4 25.1 L26.2 24.7 L27.0 24.6 L27.8 24.5 L28.6 24.3 L29.4 24.1 L30.2 24.2 L31.0 24.1 L31.8 24.1 L32.7 23.9 L33.5 23.7 L34.3 23.6 L35.1 23.4 L35.9 23.2 L36.7 23.1 L37.5 23.2 L38.3 23.5 L39.1 23.3 L39.9 22.9 L40.7 22.9 L41.5 22.9 L42.3 22.7 L43.1 22.3 L43.9 21.9 L44.8 21.7 L45.6 21.6 L46.4 21.2 L47.2 20.6 L48.0 20.2 L48.8 20.0 L49.6 19.4 L50.4 18.9 L51.2 18.7 L52.0 18.3 L52.8 17.6 L53.6 16.8 L54.4 15.7 L55.2 14.9 L56.1 14.1 L56.9 13.6 L57.7 12.7 L58.5 11.6 L59.3 10.8 L60.1 9.8 L60.9 9.2 L61.7 8.6 L62.5 8.4 L63.3 8.3 L64.1 8.2 L64.9 8.2 L65.7 8.2 L66.5 8.3 L67.3 8.6 L68.2 9.0 L69.0 9.1 L69.8 9.2 L70.6 9.3 L71.4 9.4 L72.2 9.7 L73.0 9.3 L73.8 8.8 L74.6 8.2 L75.4 7.6 L76.2 7.1 L77.0 6.7 L77.8 6.3 L78.6 5.9 L79.4 5.7 L80.3 5.8 L81.1 5.7 L81.9 5.4 L82.7 5.1 L83.5 4.4 L84.3 4.0 L85.1 4.1 L85.9 4.2 L86.7 4.4 L87.5 4.5 L88.3 4.8 L89.1 4.9 L89.9 5.3 L90.7 5.7 L91.5 5.4 L92.4 4.9 L93.2 5.0 L94.0 5.1 L94.8 4.8 L95.6 5.1 L96.4 5.7 L97.2 5.7 L98.0 5.5" vector-effect="non-scaling-stroke"/></svg></a></div>
+ <p class="ex">הערכים בדוגמה זו מוקלדים ידנית — פרוטוטיפ עיצוב</p>
+</div></main>
+<section class="kn" aria-labelledby="kn-h"><div class="wrap"><div class="kn-grid">
+ <div class="kn-title"><h2 id="kn-h">הכנסת ה־26</h2><a href="#">לעמוד הכנסת</a></div>
+ <div class="seg" id="kn-seg" role="group" aria-label="סינון לפי גוש"><button type="button" data-b="all" aria-pressed="true">הכל</button><button type="button" data-b="coal" aria-pressed="false">קואליציה</button><button type="button" data-b="opp" aria-pressed="false">אופוזיציה</button></div>
+ <ul class="chips" id="kn-chips" aria-label="סיעות בכנסת"></ul>
+ <figure class="kn-arc"><svg id="kn-svg" viewBox="0 0 400 208" role="img" aria-label="תרשים 120 מושבי הכנסת ה־26 לפי סיעה"></svg><figcaption class="kn-read" id="kn-read" aria-live="polite"><i id="kn-dot" hidden></i><span id="kn-txt"></span></figcaption></figure>
+ <p class="kn-note">קואליציה לפי הרכב הממשלה ה־38 (10.12.2026). רע״מ תומכת מבחוץ והרשימה המשותפת נמנעה — מוצגות באופוזיציה. נכון ל־15.12.2026.</p>
+</div></div></section>
+<script>
+
+var SL=[{"id":2,"office":"המשרד לביטחון לאומי","title":"מספר מקרי הרצח בחברה הערבית בכל שנה","unit":"מקרי רצח","div":1,"dec":0,"type":"bar","src":"https://abrahaminitiatives.org.il/2025/01/07/%D7%A7%D7%95%D7%A8%D7%91%D7%A0%D7%95%D7%AA-%D7%90%D7%9C%D7%99%D7%9E%D7%95%D7%AA-%D7%95%D7%A4%D7%A9%D7%99%D7%A2%D7%94-%D7%91%D7%97%D7%91%D7%A8%D7%94-%D7%94%D7%A2%D7%A8%D7%91%D7%99%D7%AA-%D7%93%D7%95/","pts":[["2012",68],["2013",58],["2014",50],["2015",58],["2016",54],["2017",72],["2018",79],["2019",93],["2020",114],["2021",128],["2022",116],["2023",244],["2024",230],["2025",252]]},{"id":22,"office":"משרד התחבורה והבטיחות בדרכים","title":"מספר ההרוגים בתאונות דרכים בשנה","unit":"הרוגים","div":1,"dec":0,"type":"bar","src":"https://www.gov.il/he/pages/2024_summary","pts":[["2013",311],["2014",319],["2015",355],["2016",376],["2017",364],["2018",316],["2019",355],["2020",305],["2021",364],["2022",351],["2023",361],["2024",436],["2025",459]]},{"id":41,"office":"משרד האוצר","title":"סך החוב הממשלתי בשקלים בכל שנה","unit":"טריליון ₪","div":1000000000000,"dec":2,"type":"line","src":"https://www.gov.il/he/pages/press_21012025","pts":[["2012",666800000000],["2013",696300000000],["2014",715800000000],["2015",726700000000],["2016",740800000000],["2017",747100000000],["2018",788300000000],["2019",822300000000],["2020",984000000000],["2021",1044000000000],["2022",1037000000000],["2023",1127000000000],["2024",1329300000000],["2025",1416000000000]]},{"id":11,"office":"משרד החינוך","title":"תקציב משרד החינוך בפועל בכל שנה","unit":"מיליארד ₪","div":1000000000,"dec":1,"type":"bar","src":"https://next.obudget.org/i/budget/0020/2025?q=%D7%9E%D7%A9%D7%A8%D7%93%20%D7%94%D7%97%D7%99%D7%A0%D7%95%D7%9A&dd=all","pts":[["2009",30040732590],["2010",33207557192],["2011",35784375204],["2012",39338053598],["2013",42448260452],["2014",44709492453],["2015",47866175202],["2016",50709517534],["2017",55401746028],["2018",57918750207],["2019",60947384862],["2020",64030668117],["2021",66380500348],["2022",70670247585],["2023",81536410981],["2024",86646546328],["2025",90705472024]]},{"id":42,"office":"משרד האוצר","title":"מדד מחירי הדירות בכל חודש","unit":"","div":1,"dec":1,"type":"line","src":"https://www.cbs.gov.il/he/mediarelease/Madad/Pages/2025/%D7%A9%D7%99%D7%A0%D7%95%D7%99-%D7%91%D7%9E%D7%97%D7%99%D7%A8%D7%99-%D7%A9%D7%95%D7%A7-%D7%94%D7%93%D7%99%D7%A8%D7%95%D7%AA-%D7%90%D7%A4%D7%A8%D7%99%D7%9C-2025.aspx","pts":[["01.01.2010",247.1],["01.02.2010",250.5],["01.03.2010",251.1],["01.04.2010",254.6],["01.05.2010",259.5],["01.06.2010",260.3],["01.07.2010",263.7],["01.08.2010",267.2],["01.09.2010",268.1],["01.10.2010",271.2],["01.11.2010",275.3],["01.12.2010",278.7],["01.01.2011",282],["01.02.2011",284.7],["01.03.2011",288.3],["01.04.2011",290],["01.05.2011",291.6],["01.06.2011",293.8],["01.07.2011",294.4],["01.08.2011",293.4],["01.09.2011",290.7],["01.10.2011",289.6],["01.11.2011",290.1],["01.12.2011",289.8],["01.01.2012",290.1],["01.02.2012",290.5],["01.03.2012",293.4],["01.04.2012",294.6],["01.05.2012",294.4],["01.06.2012",296.2],["01.07.2012",298.3],["01.08.2012",300.4],["01.09.2012",302.6],["01.10.2012",305.8],["01.11.2012",309.7],["01.12.2012",315],["01.01.2013",319],["01.02.2013",319.7],["01.03.2013",320],["01.04.2013",319.5],["01.05.2013",322.6],["01.06.2013",326.3],["01.07.2013",328.4],["01.08.2013",330],["01.09.2013",328.5],["01.10.2013",329.9],["01.11.2013",334.9],["01.12.2013",338.1],["01.01.2014",341.5],["01.02.2014",343.6],["01.03.2014",346.6],["01.04.2014",348.1],["01.05.2014",347.6],["01.06.2014",347.8],["01.07.2014",345.4],["01.08.2014",345.2],["01.09.2014",347.9],["01.10.2014",349.3],["01.11.2014",350.3],["01.12.2014",352.5],["01.01.2015",354.8],["01.02.2015",358.3],["01.03.2015",360.6],["01.04.2015",361.5],["01.05.2015",364.5],["01.06.2015",368.3],["01.07.2015",369.2],["01.08.2015",369],["01.09.2015",371.3],["01.10.2015",374.4],["01.11.2015",377.5],["01.12.2015",380.4],["01.01.2016",381.4],["01.02.2016",384],["01.03.2016",389.1],["01.04.2016",390.2],["01.05.2016",391.1],["01.06.2016",393.4],["01.07.2016",396.1],["01.08.2016",399.9],["01.09.2016",404.2],["01.10.2016",404.4],["01.11.2016",402.8],["01.12.2016",402.1],["01.01.2017",402.8],["01.02.2017",404.9],["01.03.2017",406.8],["01.04.2017",407.7],["01.05.2017",409.5],["01.06.2017",412.8],["01.07.2017",414.3],["01.08.2017",415.9],["01.09.2017",414.6],["01.10.2017",414.5],["01.11.2017",411.9],["01.12.2017",407.8],["01.01.2018",406.3],["01.02.2018",405.9],["01.03.2018",406.5],["01.04.2018",406.2],["01.05.2018",409.2],["01.06.2018",410.5],["01.07.2018",408.1],["01.08.2018",407.4],["01.09.2018",406.6],["01.10.2018",405.8],["01.11.2018",405.5],["01.12.2018",404.7],["01.01.2019",408.3],["01.02.2019",409.6],["01.03.2019",410.8],["01.04.2019",412.9],["01.05.2019",414.1],["01.06.2019",413.7],["01.07.2019",414.9],["01.08.2019",414.5],["01.09.2019",416.6],["01.10.2019",418.7],["01.11.2019",419.1],["01.12.2019",421.6],["01.01.2020",423.7],["01.02.2020",424.1],["01.03.2020",423.7],["01.04.2020",420.7],["01.05.2020",422],["01.06.2020",426.2],["01.07.2020",426.2],["01.08.2020",426.6],["01.09.2020",427.9],["01.10.2020",431.8],["01.11.2020",435.7],["01.12.2020",438.3],["01.01.2021",439.2],["01.02.2021",442.7],["01.03.2021",448.5],["01.04.2021",452.1],["01.05.2021",454.4],["01.06.2021",459.9],["01.07.2021",465.4],["01.08.2021",467.3],["01.09.2021",471],["01.10.2021",477.6],["01.11.2021",485.7],["01.12.2021",495.9],["01.01.2022",503.8],["01.02.2022",511.9],["01.03.2022",517],["01.04.2022",525.3],["01.05.2022",536.3],["01.06.2022",543.8],["01.07.2022",553.6],["01.08.2022",559.7],["01.09.2022",565.3],["01.10.2022",567],["01.11.2022",567.6],["01.12.2022",568.7],["01.01.2023",568.7],["01.02.2023",568.7],["01.03.2023",567.6],["01.04.2023",564.8],["01.05.2023",561.4],["01.06.2023",560.3],["01.07.2023",559.2],["01.08.2023",558.6],["01.09.2023",557.5],["01.10.2023",554.7],["01.11.2023",558],["01.12.2023",563],["01.01.2024",569.2],["01.02.2024",574.9],["01.03.2024",579.5],["01.04.2024",583.6],["01.05.2024",587.1],["01.06.2024",591.8],["01.07.2024",593],["01.08.2024",592.4],["01.09.2024",593.6],["01.10.2024",596.6],["01.11.2024",599],["01.12.2024",606.2],["01.01.2025",609.8],["01.02.2025",609.2],["01.03.2025",608],["01.04.2025",606.2],["01.05.2025",605],["01.06.2025",602],["01.07.2025",600.8],["01.08.2025",597.2],["01.09.2025",593],["01.10.2025",596],["01.11.2025",600.8],["01.12.2025",600.2],["01.01.2026",599.6],["01.02.2026",602],["01.03.2026",599.6],["01.04.2026",593],["01.05.2026",593.6],["01.06.2026",594.8]]}];
+var MON=["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
+function F(n,d){return n.toLocaleString("he-IL",{minimumFractionDigits:d,maximumFractionDigits:d})}
+function L(l){var m=/^(\d\d)\.(\d\d)\.(\d{4})$/.exec(l);return m?MON[+m[2]-1]+" "+m[3]:l}
+function Y(l){var m=/(\d{4})$/.exec(l);return m?m[1]:l}
+var box=document.querySelector(".chartbox"),prog=document.getElementById("prog"),band=document.getElementById("band"),bandHTML=band.innerHTML,tl=document.getElementById("tl");
+var cur=-1,btns=[];
+SL.forEach(function(s,i){var b=document.createElement("button");b.setAttribute("role","tab");b.setAttribute("aria-label",s.office+": "+s.title);b.onclick=function(){show(i)};b.addEventListener("animationend",function(){if(i===cur)show((i+1)%SL.length)});prog.appendChild(b);btns.push(b)});
+function nice(x){var p=Math.pow(10,Math.floor(Math.log10(x))),c=[1,1.2,1.5,2,2.5,3,4,5,6,8,10];for(var k=0;k<c.length;k++)if(c[k]*p>=x)return c[k]*p;return 10*p}
+function show(i){
+ cur=i;var s=SL[i],p=s.pts,n=p.length,last=p[n-1],prev=p[n-2],pct=(last[1]-prev[1])/Math.abs(prev[1])*100;
+ btns.forEach(function(b,k){b.className=k<i?"done":k===i?"active":"";b.setAttribute("aria-selected",k===i)});
+ document.getElementById("c-off").textContent=s.office;document.getElementById("c-title").textContent=s.title;
+ var a=document.getElementById("c-src");a.href=s.src;
+ var v=p.map(function(x){return x[1]/s.div}),mx=Math.max.apply(null,v),step=nice(mx/3),top=step*3,dd=step<1?1:0;
+ document.getElementById("c-y").innerHTML=[0,1,2,3].map(function(k){return"<i>"+F(step*k,dd)+"</i>"}).join("");
+ var bars=document.getElementById("c-bars"),ax=document.getElementById("c-axis"),h="",al="";
+ if(s.type==="bar"){
+  var big=v.indexOf(mx);
+  v.forEach(function(x,k){var lab=(k===0||k===n-1||k===big)?F(x,s.dec):"";h+='<div class="b'+(k===n-1?" last":"")+'" style="--h:'+(x/top*100).toFixed(2)+'%;--d:'+k*35+'ms" title="'+Y(p[k][0])+': '+F(x,s.dec)+'"><span>'+lab+'</span></div>'});
+  var every=n>14?4:3;p.forEach(function(x,k){if((n-1-k)%every===0)al+='<i style="left:'+((k+.5)/n*100)+'%">'+Y(x[0])+'</i>'});
+  bars.innerHTML=h;
+ }else{
+  var pts=v.map(function(x,k){return[(k/(n-1))*100,100-x/top*100]}),d=pts.map(function(q,k){return(k?"L":"M")+q[0].toFixed(2)+" "+q[1].toFixed(2)}).join(" ");
+  bars.innerHTML='<svg class="ln" viewBox="0 0 100 100" preserveAspectRatio="none"><path class="a" d="'+d+' L100 100 L0 100Z"/><path class="l" d="'+d+'"/></svg><i class="dotp" style="left:100%;bottom:'+(v[n-1]/top*100)+'%"></i>';
+  var seen={},yrs=[];p.forEach(function(x,k){var y=Y(x[0]);if(!(y in seen)){seen[y]=k;yrs.push([y,k])}});
+  var ev=yrs.length>8?4:3;yrs.forEach(function(q,k){if(k%ev===0)al+='<i style="left:'+(q[1]/(n-1)*100)+'%">'+q[0]+'</i>'});al+='<i style="left:100%;transform:translateX(-100%)">'+Y(last[0])+'</i>';
+ }
+ ax.innerHTML=al;
+ if(i===0){band.innerHTML=bandHTML;band.className="band"}else{band.className="note";band.innerHTML="ציר שרי המשרד זמין כרגע רק לגרף הביטחון הלאומי (פרוטוטיפ)"}
+ box.classList.remove("sw");void box.offsetWidth;box.classList.add("sw");
+}
+box.addEventListener("mouseenter",function(){box.classList.add("hold")});box.addEventListener("mouseleave",function(){box.classList.remove("hold")});
+if(matchMedia("(prefers-reduced-motion: reduce)").matches){var st=document.createElement("style");st.textContent=".prog button.active::after{animation:none;transform:scaleX(.35)}";document.head.appendChild(st);btns.forEach(function(b){b.onanimationend=null})}
+show(0);
+var b=document.getElementById("bg"),d=document.getElementById("dr");
+b.onclick=function(){var o=d.classList.toggle("open");b.setAttribute("aria-expanded",o)};
+</script>
+
+<script>
+(function(){
+var P=[
+{id:"yashar",n:"ישר!",s:21,b:"coal",c:"#103d84"},
+{id:"byachad",n:"ביחד",s:12,b:"coal",c:"#67c719"},
+{id:"dem",n:"הדמוקרטים",s:8,b:"coal",c:"#aa5de9"},
+{id:"yb",n:"ישראל ביתנו",s:7,b:"coal",c:"#6883ab"},
+{id:"utj",n:"יהדות התורה",s:7,b:"coal",c:"#6b6b6b"},
+{id:"likud",n:"הליכוד",s:27,b:"opp",c:"#6198ea"},
+{id:"jl",n:"הרשימה המשותפת",s:11,b:"opp",c:"#e95d5d"},
+{id:"raam",n:"רע״מ",s:8,b:"opp",c:"#297d12"},
+{id:"otz",n:"עוצמה יהודית",s:7,b:"opp",c:"#e68933"},
+{id:"shas",n:"ש״ס",s:6,b:"opp",c:"#3a3a3a"},
+{id:"rzp",n:"הציונות הדתית",s:5,b:"opp",c:"#b8e95d"},
+{id:"zehut",n:"זהות",s:1,b:"opp",c:"#8a8f98"}];
+var BN={all:"כל הסיעות",coal:"קואליציה",opp:"אופוזיציה"};
+var svg=document.getElementById("kn-svg"),chips=document.getElementById("kn-chips"),seg=document.getElementById("kn-seg"),txt=document.getElementById("kn-txt"),dot=document.getElementById("kn-dot");
+var CX=200,CY=198,R0=102,R1=188,ROWS=5,TOT=P.reduce(function(a,p){return a+p.s},0);
+var rr=[],sum=0,k,i,j;for(k=0;k<ROWS;k++){rr.push(R0+(R1-R0)*k/(ROWS-1));sum+=rr[k]}
+var cnt=rr.map(function(r){return Math.round(TOT*r/sum)}),diff=TOT-cnt.reduce(function(a,b){return a+b},0);cnt[ROWS-1]+=diff;
+var seats=[];rr.forEach(function(r,k){for(j=0;j<cnt[k];j++){var th=Math.PI*j/(cnt[k]-1);seats.push({a:th,r:r,x:CX+r*Math.cos(th),y:CY-r*Math.sin(th)})}});
+seats.sort(function(p,q){return p.a-q.a||p.r-q.r});
+var h="",n=0;P.forEach(function(p){for(i=0;i<p.s;i++){var s=seats[n++];h+='<circle data-p="'+p.id+'" cx="'+s.x.toFixed(1)+'" cy="'+s.y.toFixed(1)+'" r="8" style="--c:'+p.c+'" aria-hidden="true"/>'}});
+h+='<text class="tot" x="'+CX+'" y="'+(CY-34)+'">'+TOT+'</text><text class="lab" x="'+CX+'" y="'+(CY-8)+'">חברי כנסת</text>';
+svg.innerHTML=h;
+var cs="";P.forEach(function(p){cs+='<li><button type="button" class="pc" data-p="'+p.id+'" aria-pressed="false" aria-label="'+p.n+', '+p.s+' מושבים" style="--c:'+p.c+'"><i></i><span>'+p.n+'</span><b>'+p.s+'</b></button></li>'});
+chips.innerHTML=cs;
+var bloc="all",party=null;
+function tot(f){return P.filter(f).reduce(function(a,p){return a+p.s},0)}
+function render(){
+ var act=function(p){return party?p.id===party:bloc==="all"||p.b===bloc};
+ var on={};P.forEach(function(p){on[p.id]=act(p)});
+ svg.querySelectorAll("circle").forEach(function(c){c.classList.toggle("dim",!on[c.getAttribute("data-p")])});
+ chips.querySelectorAll(".pc").forEach(function(b){var id=b.getAttribute("data-p");b.setAttribute("aria-pressed",party===id);b.classList.toggle("dim",!on[id])});
+ seg.querySelectorAll("button").forEach(function(b){b.setAttribute("aria-pressed",!party&&b.getAttribute("data-b")===bloc)});
+ var name,num,col=null;
+ if(party){var p=P.filter(function(x){return x.id===party})[0];name=p.n;num=p.s;col=p.c}else{name=BN[bloc];num=tot(function(p){return act(p)})}
+ txt.textContent=name+" · "+num+" מושבים";dot.hidden=!col;if(col)dot.style.background=col;
+}
+seg.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;bloc=b.getAttribute("data-b");party=null;render()});
+chips.addEventListener("click",function(e){var b=e.target.closest(".pc");if(!b)return;var id=b.getAttribute("data-p");party=party===id?null:id;if(party)bloc="all";render()});
+render();
+})();
+</script>
+</body></html>

@@ -1,0 +1,110 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>בדיקת גרפים במובייל</title><link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&display=swap" rel="stylesheet"><style>
+:root{--blue:#4890fd;--blue-ink:#1d4fb0;--paper:#faf7f0;--ink:#14171c;--ink2:#4a4f58;--ink3:#7a7f88;--rule:#d8d1c0;--pale:#bcd3fb}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 Heebo,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.topbar{height:6px;background:var(--blue)}
+main{max-width:430px;margin:0 auto;padding:16px 16px 60px}
+h1{font:600 24px/1.25 Heebo;margin:8px 0 4px}.lead{color:var(--ink2);font-size:14px;margin:0 0 20px}
+.v{border-top:2px solid var(--ink);padding-top:12px;margin-top:28px}
+.v h2{font:600 18px/1.3 Heebo;margin:0}.v h2 b{color:var(--blue-ink)}
+.v p.d{font-size:13px;color:var(--ink2);margin:2px 0 12px}
+.box{border-top:1px solid var(--rule);padding:12px 0 16px}
+.bh{display:flex;align-items:flex-start;gap:8px;margin-bottom:6px}
+.bh .t{flex:1;font:600 15px/1.3 Heebo}.bh .t small{display:block;font:600 12px Heebo;color:var(--blue-ink)}
+.ex{flex:none;width:44px;height:44px;border:1.5px solid var(--ink);background:none;border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.ex svg{width:20px;height:20px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ro{min-height:52px;display:flex;align-items:center;gap:6px;font-size:14px;color:var(--ink2);border-bottom:1px solid var(--rule);margin-bottom:6px}
+.ro b{font:500 22px Heebo;color:var(--ink);font-variant-numeric:tabular-nums}.ro .cg{color:var(--blue-ink);font-weight:600;font-size:13px}.ro .sp{flex:1}.rv{display:flex;flex-direction:column;align-items:center;line-height:1.25;text-align:center}.rs{font-size:12.5px;color:var(--ink2)}
+.ro button{width:44px;height:44px;border:1px solid var(--rule);background:#fff7;border-radius:6px;font-size:20px;cursor:pointer;color:var(--ink)}
+.ch{position:relative;direction:ltr;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.ch svg{display:block;overflow:visible}.ch text{font-family:Heebo;font-size:11px;fill:var(--ink3);font-variant-numeric:tabular-nums}.ch text.val{fill:var(--ink2);font-size:11px}
+.chips{display:flex;gap:8px;margin-top:10px}.chips button{flex:1;height:44px;border:1.5px solid var(--ink);background:none;border-radius:6px;font:600 14px Heebo;cursor:pointer;color:var(--ink)}.chips button.on{background:var(--ink);color:var(--paper)}
+.modal{position:fixed;inset:0;background:var(--paper);z-index:100;display:none;flex-direction:column;padding:0 16px 12px;overflow:auto}.modal.open{display:flex}
+.mh{display:flex;align-items:flex-start;gap:8px;padding:10px 0 6px;position:sticky;top:0;background:var(--paper);z-index:2}
+.mh .t{flex:1;font:600 17px/1.3 Heebo}.mh .t small{display:block;font:600 12px Heebo;color:var(--blue-ink)}
+.mh button{flex:none;width:44px;height:44px;border:1.5px solid var(--ink);background:none;border-radius:6px;font-size:22px;cursor:pointer;color:var(--ink)}
+.sheetbg{position:fixed;inset:0;background:rgba(20,23,28,.4);z-index:90;display:none}.sheetbg.open{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;height:72vh;background:var(--paper);z-index:100;border-radius:14px 14px 0 0;border-top:2px solid var(--ink);transform:translateY(105%);transition:transform .3s;padding:0 16px 12px;display:flex;flex-direction:column}
+.sheet.open{transform:none}.grab{height:28px;display:flex;align-items:center;justify-content:center;touch-action:none}.grab i{width:44px;height:5px;border-radius:3px;background:var(--rule)}
+.sx{overflow-x:auto;flex:1;direction:ltr;-webkit-overflow-scrolling:touch}
+details{margin-top:12px;font-size:14px}summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:6px 4px;border-top:1px solid var(--rule);text-align:start;font-size:13px}
+.note{font-size:12px;color:var(--ink3);margin:6px 0 0}
+body.lock{overflow:hidden}
+</style></head><body><div class="topbar"></div><main><h1>בדיקת מנגנוני גרפים במובייל</h1><p class="lead">דף בדיקה סטטי — נתונים אמיתיים (רצח בחברה הערבית 2012–2025, מחירי הדירות 2010–2026). ציר הזמן משמאל לימין, כמו באתר.</p><section class="v" id="a"><h2><b>A</b> · כפתור הרחבה → מסך מלא</h2><p class="d">הגרף הרגיל נשאר כמו בדסקטופ; כפתור 44×44 פותח מסך מלא עם כל התוויות.</p><div class="box" id="a1"></div><div class="box" id="a2"></div></section><section class="v" id="b"><h2><b>B</b> · גרף מותאם-מובייל בתוך הדף</h2><p class="d">פחות תוויות, גרף גבוה, מגע/גרירה לסימון נקודה, שורת קריאה קבועה, חיצים וטווח זמן.</p><div class="box" id="b1"></div><div class="box" id="b2"></div></section><section class="v" id="c"><h2><b>C</b> · B בתוך הדף + A לפירוט מלא</h2><p class="d">הגרף המותאם בתוך הדף, וכפתור הרחבה למסך מלא עם סימון, טווח וטבלת נתונים.</p><div class="box" id="c1"></div><div class="box" id="c2"></div></section><section class="v" id="d"><h2><b>D</b> · גיליון תחתון (Bottom sheet) עם גלילה אופקית</h2><p class="d">כפתור פותח גיליון; הגרף רחב וגוללים הצידה.</p><div class="box" id="d1"></div><div class="box" id="d2"></div></section></main><div id="modal" class="modal" role="dialog" aria-modal="true"></div><div id="sbg" class="sheetbg"></div><div id="sheet" class="sheet" role="dialog" aria-modal="true"></div><script>
+var MON=["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
+function F(n,d){return n.toLocaleString("he-IL",{minimumFractionDigits:d,maximumFractionDigits:d})}
+var MUR=[68,58,50,58,54,72,79,93,114,128,116,244,230,252].map(function(v,i){return{l:String(2012+i),y:String(2012+i),v:v}});
+var HOUSE=[["01.01.2010",247.1],["01.02.2010",250.5],["01.03.2010",251.1],["01.04.2010",254.6],["01.05.2010",259.5],["01.06.2010",260.3],["01.07.2010",263.7],["01.08.2010",267.2],["01.09.2010",268.1],["01.10.2010",271.2],["01.11.2010",275.3],["01.12.2010",278.7],["01.01.2011",282],["01.02.2011",284.7],["01.03.2011",288.3],["01.04.2011",290],["01.05.2011",291.6],["01.06.2011",293.8],["01.07.2011",294.4],["01.08.2011",293.4],["01.09.2011",290.7],["01.10.2011",289.6],["01.11.2011",290.1],["01.12.2011",289.8],["01.01.2012",290.1],["01.02.2012",290.5],["01.03.2012",293.4],["01.04.2012",294.6],["01.05.2012",294.4],["01.06.2012",296.2],["01.07.2012",298.3],["01.08.2012",300.4],["01.09.2012",302.6],["01.10.2012",305.8],["01.11.2012",309.7],["01.12.2012",315],["01.01.2013",319],["01.02.2013",319.7],["01.03.2013",320],["01.04.2013",319.5],["01.05.2013",322.6],["01.06.2013",326.3],["01.07.2013",328.4],["01.08.2013",330],["01.09.2013",328.5],["01.10.2013",329.9],["01.11.2013",334.9],["01.12.2013",338.1],["01.01.2014",341.5],["01.02.2014",343.6],["01.03.2014",346.6],["01.04.2014",348.1],["01.05.2014",347.6],["01.06.2014",347.8],["01.07.2014",345.4],["01.08.2014",345.2],["01.09.2014",347.9],["01.10.2014",349.3],["01.11.2014",350.3],["01.12.2014",352.5],["01.01.2015",354.8],["01.02.2015",358.3],["01.03.2015",360.6],["01.04.2015",361.5],["01.05.2015",364.5],["01.06.2015",368.3],["01.07.2015",369.2],["01.08.2015",369],["01.09.2015",371.3],["01.10.2015",374.4],["01.11.2015",377.5],["01.12.2015",380.4],["01.01.2016",381.4],["01.02.2016",384],["01.03.2016",389.1],["01.04.2016",390.2],["01.05.2016",391.1],["01.06.2016",393.4],["01.07.2016",396.1],["01.08.2016",399.9],["01.09.2016",404.2],["01.10.2016",404.4],["01.11.2016",402.8],["01.12.2016",402.1],["01.01.2017",402.8],["01.02.2017",404.9],["01.03.2017",406.8],["01.04.2017",407.7],["01.05.2017",409.5],["01.06.2017",412.8],["01.07.2017",414.3],["01.08.2017",415.9],["01.09.2017",414.6],["01.10.2017",414.5],["01.11.2017",411.9],["01.12.2017",407.8],["01.01.2018",406.3],["01.02.2018",405.9],["01.03.2018",406.5],["01.04.2018",406.2],["01.05.2018",409.2],["01.06.2018",410.5],["01.07.2018",408.1],["01.08.2018",407.4],["01.09.2018",406.6],["01.10.2018",405.8],["01.11.2018",405.5],["01.12.2018",404.7],["01.01.2019",408.3],["01.02.2019",409.6],["01.03.2019",410.8],["01.04.2019",412.9],["01.05.2019",414.1],["01.06.2019",413.7],["01.07.2019",414.9],["01.08.2019",414.5],["01.09.2019",416.6],["01.10.2019",418.7],["01.11.2019",419.1],["01.12.2019",421.6],["01.01.2020",423.7],["01.02.2020",424.1],["01.03.2020",423.7],["01.04.2020",420.7],["01.05.2020",422],["01.06.2020",426.2],["01.07.2020",426.2],["01.08.2020",426.6],["01.09.2020",427.9],["01.10.2020",431.8],["01.11.2020",435.7],["01.12.2020",438.3],["01.01.2021",439.2],["01.02.2021",442.7],["01.03.2021",448.5],["01.04.2021",452.1],["01.05.2021",454.4],["01.06.2021",459.9],["01.07.2021",465.4],["01.08.2021",467.3],["01.09.2021",471],["01.10.2021",477.6],["01.11.2021",485.7],["01.12.2021",495.9],["01.01.2022",503.8],["01.02.2022",511.9],["01.03.2022",517],["01.04.2022",525.3],["01.05.2022",536.3],["01.06.2022",543.8],["01.07.2022",553.6],["01.08.2022",559.7],["01.09.2022",565.3],["01.10.2022",567],["01.11.2022",567.6],["01.12.2022",568.7],["01.01.2023",568.7],["01.02.2023",568.7],["01.03.2023",567.6],["01.04.2023",564.8],["01.05.2023",561.4],["01.06.2023",560.3],["01.07.2023",559.2],["01.08.2023",558.6],["01.09.2023",557.5],["01.10.2023",554.7],["01.11.2023",558],["01.12.2023",563],["01.01.2024",569.2],["01.02.2024",574.9],["01.03.2024",579.5],["01.04.2024",583.6],["01.05.2024",587.1],["01.06.2024",591.8],["01.07.2024",593],["01.08.2024",592.4],["01.09.2024",593.6],["01.10.2024",596.6],["01.11.2024",599],["01.12.2024",606.2],["01.01.2025",609.8],["01.02.2025",609.2],["01.03.2025",608],["01.04.2025",606.2],["01.05.2025",605],["01.06.2025",602],["01.07.2025",600.8],["01.08.2025",597.2],["01.09.2025",593],["01.10.2025",596],["01.11.2025",600.8],["01.12.2025",600.2],["01.01.2026",599.6],["01.02.2026",602],["01.03.2026",599.6],["01.04.2026",593],["01.05.2026",593.6],["01.06.2026",594.8]].map(function(a){var m=/^(\d\d)\.(\d\d)\.(\d{4})$/.exec(a[0]);return{l:MON[+m[2]-1]+" "+m[3],y:m[3],v:a[1],mo:+m[2]}});
+var CH={mur:{pts:MUR,type:"bar",unit:"מקרי רצח",dec:0,office:"המשרד לביטחון לאומי",title:"מספר מקרי הרצח בחברה הערבית בכל שנה",rg:[5,10,14]},
+        house:{pts:HOUSE,type:"line",unit:"",dec:1,office:"משרד האוצר",title:"מדד מחירי הדירות בכל חודש",rg:[60,120,198]}};
+var ICON='<svg viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
+function nice(x){var p=Math.pow(10,Math.floor(Math.log10(x))),c=[1,1.2,1.5,2,2.5,3,4,5,6,8,10];for(var k=0;k<c.length;k++)if(c[k]*p>=x)return c[k]*p;return 10*p}
+// draw(el, key, o): o={mode,h,w,n(range),sel,vals(all bar labels),every}
+function draw(el,key,o){
+ var ch=CH[key],all=ch.pts,pts=o.n&&o.n<all.length?all.slice(-o.n):all,n=pts.length;
+ var W=o.w||el.clientWidth,H=o.h,ml=34,mr=8,mt=22,mb=24,iw=W-ml-mr,ih=H-mt-mb;
+ var mx=Math.max.apply(null,pts.map(function(p){return p.v})),step=nice(mx/3),top=step*3,dd=step<1?1:0;
+ function Y(v){return mt+ih-v/top*ih}
+ var s='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+ch.title+'">';
+ for(var g=0;g<=3;g++){var yy=Y(step*g);s+='<line x1="'+ml+'" x2="'+(W-mr)+'" y1="'+yy+'" y2="'+yy+'" stroke="#d8d1c0" stroke-dasharray="'+(g?"2 4":"0")+'"/><text x="'+(ml-6)+'" y="'+(yy+4)+'" text-anchor="end">'+F(step*g,dd)+'</text>'}
+ var sel=o.sel==null?-1:o.sel,mi=0;pts.forEach(function(p,i){if(p.v>pts[mi].v)mi=i});
+ var lab=[];
+ if(ch.type==="bar"){
+  var slot=iw/n,bw=Math.max(3,slot*.68),minLab=o.mode==="full"?26:(o.mode==="mobile"?40:44),ev=Math.max(1,Math.ceil(minLab/slot));
+  pts.forEach(function(p,i){var cx=ml+(i+.5)*slot,y=Y(p.v),on=sel>=0?i===sel:i===n-1;
+   s+='<rect x="'+(cx-bw/2)+'" y="'+y+'" width="'+bw+'" height="'+(mt+ih-y)+'" rx="2" fill="'+(on?"#4890fd":"#bcd3fb")+'"/>';
+   var showV=o.vals?true:(o.mode==="basic"?(i===0||i===n-1||i===mi):(i===sel||i===n-1&&sel<0));
+   if(showV)s+='<text class="val" x="'+cx+'" y="'+(y-4)+'" text-anchor="middle"'+(on?' style="fill:#14171c;font-weight:600"':'')+'>'+F(p.v,ch.dec)+'</text>';
+   if((n-1-i)%ev===0)s+='<text x="'+cx+'" y="'+(H-6)+'" text-anchor="middle">'+p.y+'</text>'});
+ }else{
+  var X=function(i){return ml+i/(n-1)*iw},d=pts.map(function(p,i){return(i?"L":"M")+X(i).toFixed(1)+" "+Y(p.v).toFixed(1)}).join(" ");
+  s+='<path d="'+d+' L'+X(n-1)+' '+(mt+ih)+' L'+X(0)+' '+(mt+ih)+'Z" fill="rgba(72,144,253,.14)"/><path d="'+d+'" fill="none" stroke="#4890fd" stroke-width="2.4" stroke-linejoin="round"/>';
+  var si=sel>=0?sel:n-1;
+  if(sel>=0)s+='<line x1="'+X(si)+'" x2="'+X(si)+'" y1="'+mt+'" y2="'+(mt+ih)+'" stroke="#14171c" stroke-width="1"/>';
+  s+='<circle cx="'+X(si)+'" cy="'+Y(pts[si].v)+'" r="'+(sel>=0?6:5)+'" fill="#14171c" stroke="#faf7f0" stroke-width="2"/>';
+  if(o.mode==="basic"||o.mode==="full"){[0,mi,n-1].forEach(function(i){if(i===mi&&Math.abs(X(mi)-X(n-1))<60)return;s+='<text class="val" x="'+X(i)+'" y="'+(Y(pts[i].v)-9)+'" text-anchor="'+(i===0?"start":i===n-1?"end":"middle")+'">'+F(pts[i].v,ch.dec)+'</text>'})}
+  var minLab=o.mode==="full"?34:44,seen={},k=0,last=-1e9;
+  pts.forEach(function(p,i){if(p.mo===1||p.mo==null){var x=X(i);if(!seen[p.y]&&x-last>=minLab+8&&x<W-mr-14){seen[p.y]=1;last=x;s+='<text x="'+x+'" y="'+(H-6)+'" text-anchor="middle">'+p.y+'</text>'}}});
+ }
+ s+='</svg>';el.innerHTML=s;
+}
+function chg(pts,i){if(i<1)return"";var c=(pts[i].v-pts[i-1].v)/Math.abs(pts[i-1].v)*100;return'<span class="cg"><bdi dir="ltr">'+(c>=0?"↑ +":"↓ −")+F(Math.abs(c),1)+'%</bdi> לעומת '+pts[i-1].l+'</span>'}
+// mount(root,key,cfg): cfg={mode,h,readout,ranges,vals,expand:"A"|"C"|"D",stepper}
+function mount(root,key,cfg){
+ var ch=CH[key],st={n:ch.rg[2],sel:null};
+ root.innerHTML='<div class="bh"><div class="t"><small>'+ch.office+'</small>'+ch.title+'</div>'+(cfg.expand?'<button class="ex" aria-label="הגדלת הגרף">'+ICON+'</button>':'')+'</div>'+(cfg.readout?'<div class="ro"></div>':'')+'<div class="ch"></div>'+(cfg.ranges?'<div class="chips"><button data-i="0">5 '+(ch.type==="bar"?"שנים":"שנים")+'</button><button data-i="1">10 שנים</button><button data-i="2" class="on">הכל</button></div>':'');
+ var cc=root.querySelector(".ch"),ro=root.querySelector(".ro");
+ function cur(){var a=ch.pts;return st.n<a.length?a.slice(-st.n):a}
+ function render(){var pts=cur();if(st.sel==null||st.sel>=pts.length)st.sel=pts.length-1;draw(cc,key,{mode:cfg.mode,h:cfg.h,n:st.n,sel:cfg.readout?st.sel:null,vals:cfg.vals});
+  if(ro){var p=pts[st.sel];ro.innerHTML=(cfg.stepper?'<button data-s="1" aria-label="הבא"><span dir="ltr">›</span></button>':'')+'<span class="sp"></span><span class="rv"><span><b>'+F(p.v,ch.dec)+'</b> '+ch.unit+'</span><span class="rs">'+p.l+' '+chg(pts,st.sel)+'</span></span><span class="sp"></span>'+(cfg.stepper?'<button data-s="-1" aria-label="הקודם"><span dir="ltr">‹</span></button>':'')}}
+ function idx(e){var r=cc.getBoundingClientRect(),pts=cur(),n=pts.length,x=e.clientX-r.left,ml=34,iw=r.width-ml-8;
+  var i=ch.type==="bar"?Math.floor((x-ml)/iw*n):Math.round((x-ml)/iw*(n-1));return Math.max(0,Math.min(n-1,i))}
+ if(cfg.readout){var down=false;cc.onpointerdown=function(e){down=true;try{cc.setPointerCapture(e.pointerId)}catch(_){}st.sel=idx(e);render()};cc.onpointermove=function(e){if(down){st.sel=idx(e);render()}};cc.onpointerup=cc.onpointercancel=function(){down=false};
+  if(ro)ro.onclick=function(e){var b=e.target.closest("button");if(!b)return;var d=+b.dataset.s,n=cur().length;st.sel=Math.max(0,Math.min(n-1,st.sel+d));render()}}
+ if(cfg.ranges)root.querySelector(".chips").onclick=function(e){var b=e.target.closest("button");if(!b)return;st.n=ch.rg[+b.dataset.i];st.sel=null;root.querySelectorAll(".chips button").forEach(function(x){x.classList.toggle("on",x===b)});render()};
+ var eb=root.querySelector(".ex");if(eb)eb.onclick=function(){cfg.expand==="D"?openSheet(key):openModal(key,cfg.expand)};
+ render();root._r=render;return root}
+var modal=document.getElementById("modal"),sheet=document.getElementById("sheet"),sbg=document.getElementById("sbg");
+function openModal(key,kind){var ch=CH[key];
+ modal.innerHTML='<div class="mh"><div class="t"><small>'+ch.office+'</small>'+ch.title+'</div><button aria-label="סגירה" id="mx">×</button></div><div id="mbody"></div>';
+ modal.classList.add("open");document.body.classList.add("lock");
+ var land=innerWidth>innerHeight,h=Math.max(190,Math.min(innerHeight-(kind==="C"?(land?150:370):(land?96:170)),520));
+ var body=document.getElementById("mbody");
+ if(kind==="A"){mount(body,key,{mode:"full",h:h,vals:ch.type==="bar"});body.querySelector(".bh").remove()}
+ else{mount(body,key,{mode:"full",h:h,readout:true,stepper:true,ranges:true,vals:false});body.querySelector(".bh").remove();
+  var rows=ch.pts.slice(-(ch.type==="bar"?14:24)).reverse().map(function(p){return"<tr><td>"+p.l+"</td><td>"+F(p.v,ch.dec)+"</td></tr>"}).join("");
+  body.insertAdjacentHTML("beforeend",'<details><summary>טבלת נתונים</summary><table>'+rows+'</table></details>')}
+ document.getElementById("mx").onclick=closeAll;document.getElementById("mx").focus()}
+function openSheet(key){var ch=CH[key],n=ch.pts.length,w=ch.type==="bar"?Math.max(innerWidth-32,n*44+42):Math.max(innerWidth-32,720);
+ sheet.innerHTML='<div class="grab" id="grab"><i></i></div><div class="mh" style="position:static"><div class="t"><small>'+ch.office+'</small>'+ch.title+'</div><button aria-label="סגירה" id="sx">×</button></div><div class="sx"><div class="ch" id="swide" style="width:'+w+'px;touch-action:pan-x"></div></div><p class="note">גללו הצידה כדי לראות את כל התקופה</p>';
+ sbg.classList.add("open");sheet.classList.add("open");draw(document.getElementById("swide"),key,{mode:"full",h:Math.round(innerHeight*.72-190),w:w,vals:ch.type==="bar"});
+ var wrap=sheet.querySelector(".sx");wrap.scrollLeft=wrap.scrollWidth;
+ document.getElementById("sx").onclick=closeAll;
+ var g=document.getElementById("grab"),y0=null;g.onpointerdown=function(e){y0=e.clientY;g.setPointerCapture(e.pointerId)};g.onpointermove=function(e){if(y0!=null&&e.clientY-y0>0)sheet.style.transform="translateY("+(e.clientY-y0)+"px)"};g.onpointerup=function(e){if(y0!=null&&e.clientY-y0>80)closeAll();sheet.style.transform="";y0=null}}
+function closeAll(){modal.classList.remove("open");sheet.classList.remove("open");sbg.classList.remove("open");document.body.classList.remove("lock")}
+sbg.onclick=closeAll;addEventListener("keydown",function(e){if(e.key==="Escape")closeAll()});
+mount(document.getElementById("a1"),"mur",{mode:"basic",h:200,expand:"A"});mount(document.getElementById("a2"),"house",{mode:"basic",h:200,expand:"A"});
+mount(document.getElementById("b1"),"mur",{mode:"mobile",h:240,readout:true,stepper:true,ranges:true});mount(document.getElementById("b2"),"house",{mode:"mobile",h:240,readout:true,stepper:true,ranges:true});
+mount(document.getElementById("c1"),"mur",{mode:"mobile",h:200,readout:true,ranges:false,expand:"C"});mount(document.getElementById("c2"),"house",{mode:"mobile",h:200,readout:true,ranges:false,expand:"C"});
+mount(document.getElementById("d1"),"mur",{mode:"basic",h:200,expand:"D"});mount(document.getElementById("d2"),"house",{mode:"basic",h:200,expand:"D"});
+</script></body></html>
