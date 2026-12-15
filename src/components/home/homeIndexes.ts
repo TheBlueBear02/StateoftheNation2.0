@@ -1,0 +1,155 @@
+import { formatNumber, isSubYearly, percentChange, periodLabel, yearOf } from '../charts/chartMath'
+import type { TimeSeriesPoint } from '../charts/TimeSeriesChart'
+import type { OfficeDashboardIndex } from '../../lib/fetchOfficeDashboard'
+import type { HotOfficeIndexSlide } from '../../lib/hotOfficeIndexes'
+
+/**
+ * Presentation for the homepage index charts, boxes and fast facts.
+ * The `indexes` table has no unit / scale column, so the unit words and the
+ * divisor live here, keyed by `indexes.id`. Indexes without an entry fall back
+ * to an automatic scale (מיליון / מיליארד / טריליון) and no unit word.
+ */
+export type IndexDisplay = {
+  /** Unit after the number, e.g. `מקרי רצח`, `טריליון ₪`. */
+  unit: string
+  /** Raw value ÷ divisor = displayed value. */
+  divisor: number
+  decimals: number
+  /** One sentence for the fast-facts band (value already formatted). */
+  fact?: (value: string, period: string) => string
+}
+
+export const HOME_INDEX_DISPLAY: Record<number, IndexDisplay> = {
+  2: {
+    unit: 'מקרי רצח',
+    divisor: 1,
+    decimals: 0,
+    fact: (v, p) => `בשנת ${p} היו ${v} מקרי רצח בחברה הערבית.`,
+  },
+  22: {
+    unit: 'הרוגים',
+    divisor: 1,
+    decimals: 0,
+    fact: (v, p) => `בשנת ${p} נהרגו ${v} בני אדם בתאונות דרכים.`,
+  },
+  41: {
+    unit: 'טריליון ₪',
+    divisor: 1e12,
+    decimals: 2,
+    fact: (v, p) => `החוב הממשלתי ב־${p} עמד על ${v} טריליון ₪.`,
+  },
+  11: {
+    unit: 'מיליארד ₪',
+    divisor: 1e9,
+    decimals: 1,
+    fact: (v, p) => `תקציב משרד החינוך בפועל ב־${p} היה ${v} מיליארד ₪.`,
+  },
+  42: {
+    unit: '',
+    divisor: 1,
+    decimals: 1,
+    fact: (v, p) => `מדד מחירי הדירות ב${p} עמד על ${v}.`,
+  },
+}
+
+function autoDisplay(index: OfficeDashboardIndex): IndexDisplay {
+  const values = index.points.map((p) => Math.abs(p.value))
+  const max = values.length ? Math.max(...values) : 0
+  if (max >= 1e12) return { unit: 'טריליון', divisor: 1e12, decimals: 2 }
+  if (max >= 1e9) return { unit: 'מיליארד', divisor: 1e9, decimals: 1 }
+  if (max >= 1e6) return { unit: 'מיליון', divisor: 1e6, decimals: 1 }
+  const hasFraction = index.points.some((p) => !Number.isInteger(p.value))
+  return { unit: '', divisor: 1, decimals: hasFraction ? 1 : 0 }
+}
+
+export function indexDisplay(index: OfficeDashboardIndex): IndexDisplay {
+  return HOME_INDEX_DISPLAY[index.id] ?? autoDisplay(index)
+}
+
+export type HomeSeries = {
+  key: number
+  officeId: number
+  indexId: number
+  office: string
+  /** Short name (boxes) and long title (chart). */
+  name: string
+  title: string
+  kind: 'bar' | 'line'
+  source: string | null
+  display: IndexDisplay
+  /** Display values (already divided). */
+  values: number[]
+  /** Raw DB labels, e.g. `2025` or `01.06.2026`. */
+  labels: string[]
+  /** ISO dates of each point. */
+  dates: string[]
+  points: TimeSeriesPoint[]
+  monthly: boolean
+  href: string
+}
+
+export function dashboardHref(officeId: number, indexId: number): string {
+  return `/government/dashboard?office=${officeId}&index=${indexId}`
+}
+
+export function buildHomeSeries(slide: HotOfficeIndexSlide): HomeSeries {
+  const { office, index } = slide
+  const display = indexDisplay(index)
+  const labels = index.points.map((p) => p.label)
+  const monthly = isSubYearly(labels)
+  const values = index.points.map((p) => p.value / display.divisor)
+  const n = labels.length
+  const points: TimeSeriesPoint[] = labels.map((label, i) => {
+    let axisLabel: string | null = yearOf(label)
+    if (monthly) {
+      const isYearStart = i === 0 || yearOf(labels[i - 1]!) !== yearOf(label)
+      axisLabel = isYearStart || i === n - 1 ? yearOf(label) : null
+    }
+    return { axisLabel, value: values[i]! }
+  })
+  // Bars cannot be drawn for 1000+ points; very long series read better as lines.
+  const kind: 'bar' | 'line' =
+    index.chartType === 'bar' && n <= 60 ? 'bar' : 'line'
+  return {
+    key: index.id,
+    officeId: office.id,
+    indexId: index.id,
+    office: office.name,
+    name: index.name,
+    title: index.info?.trim() || index.name,
+    kind,
+    source: index.source,
+    display,
+    values,
+    labels,
+    dates: index.points.map((p) => p.recordedAt),
+    points,
+    monthly,
+    href: dashboardHref(office.id, index.id),
+  }
+}
+
+export function formatValue(series: HomeSeries, value: number | null | undefined): string {
+  return formatNumber(value, series.display.decimals)
+}
+
+export function pointPeriod(series: HomeSeries, i: number): string {
+  const raw = series.labels[i] ?? ''
+  return series.monthly ? periodLabel(raw) : raw
+}
+
+export function changeAt(series: HomeSeries, i: number, floor = 0): number | null {
+  if (i <= floor) return null
+  return percentChange(series.values[i - 1], series.values[i])
+}
+
+/** Fast-fact sentence for the latest point. */
+export function latestFact(series: HomeSeries): string | null {
+  const n = series.values.length
+  if (n === 0) return null
+  const value = formatValue(series, series.values[n - 1])
+  const period = pointPeriod(series, n - 1)
+  if (series.display.fact) return series.display.fact(value, period)
+  const unit = series.display.unit ? ` ${series.display.unit}` : ''
+  return `${series.name} (${period}): ${value}${unit}.`
+}

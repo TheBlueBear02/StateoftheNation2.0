@@ -1,0 +1,59 @@
+'use client'
+
+import Link from 'next/link'
+import { formatSigned } from '../charts/chartMath'
+import { changeAt, formatValue, type HomeSeries } from './homeIndexes'
+
+/** Sparkline path in a 100×30 box (last 14 points). */
+function sparkPath(values: number[]): string {
+  const v = values.slice(-14)
+  if (v.length < 2) return ''
+  const lo = Math.min(...v)
+  const hi = Math.max(...v)
+  const span = hi - lo || 1
+  return v
+    .map((y, i) => {
+      const x = 2 + (96 * i) / (v.length - 1)
+      const yy = 26 - (22 * (y - lo)) / span
+      return `${i ? 'L' : 'M'}${x.toFixed(1)} ${yy.toFixed(1)}`
+    })
+    .join(' ')
+}
+
+/** Five government index boxes (latest value, change vs previous period, sparkline). */
+export function IndexLedger({ series, active }: { series: HomeSeries[]; active: number }) {
+  if (series.length === 0) return null
+  return (
+    <div className="hm-ledger">
+      {series.map((s, i) => {
+        const last = s.values.length - 1
+        const change = changeAt(s, last)
+        return (
+          <Link
+            key={s.key}
+            className={i === active ? 'hm-cell is-on' : 'hm-cell'}
+            href={s.href}
+            aria-label={`${s.office}: ${s.name} — ${formatValue(s, s.values[last])} ${s.display.unit}`}
+          >
+            <span className="hm-cell__o">{s.office}</span>
+            <span className="hm-cell__n">{s.name}</span>
+            <span className="hm-cell__v">
+              <bdi>{formatValue(s, s.values[last])}</bdi>
+              <small>{s.display.unit || ' '}</small>
+            </span>
+            <span className="hm-cell__c">
+              {change != null ? (
+                <>
+                  {change > 0 ? '↑' : change < 0 ? '↓' : ''} <bdi dir="ltr">{formatSigned(change, 1)}%</bdi>
+                </>
+              ) : null}
+            </span>
+            <svg className="hm-cell__sp" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true">
+              <path d={sparkPath(s.values)} vectorEffect="non-scaling-stroke" />
+            </svg>
+          </Link>
+        )
+      })}
+    </div>
+  )
+}

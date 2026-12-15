@@ -1,0 +1,173 @@
+'use client'
+
+import { useEffect, useMemo, useState } from 'react'
+import { SiteFooter } from '../SiteFooter'
+import { useCurrentTermLabel } from '../../hooks/useCurrentTermLabel'
+import { useGovernmentList } from '../../hooks/useGovernmentList'
+import { useGovernmentMinisters } from '../../hooks/useGovernmentMinisters'
+import { useKnessetCommittees } from '../../hooks/useKnessetCommittees'
+import { useKnessetList } from '../../hooks/useKnessetList'
+import { useKnessetMembers } from '../../hooks/useKnessetMembers'
+import { useOfficeDashboard } from '../../hooks/useOfficeDashboard'
+import { useSiteUpdates } from '../../hooks/useSiteUpdates'
+import { buildSeatParties } from '../../lib/homeKnesset'
+import { HOT_INDEX_COUNT, pickHotOfficeIndexes } from '../../lib/hotOfficeIndexes'
+import { CommitteesSection } from './CommitteesSection'
+import { FastFacts, type FastFact } from './FastFacts'
+import { HeroIndexChart, type HeroSlide } from './HeroIndexChart'
+import { HomeHeader } from './HomeHeader'
+import { HomeUpdates } from './HomeUpdates'
+import { IndexLedger } from './IndexLedger'
+import { KnessetSeats } from './KnessetSeats'
+import { buildHomeSeries, latestFact } from './homeIndexes'
+import './home.css'
+
+function todayLabel(): string {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Jerusalem',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).formatToParts(new Date())
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? ''
+  return `${get('day')}.${get('month')}.${get('year')}`
+}
+
+/** Redesigned homepage (prototype r7, white version). */
+export function HomePage() {
+  const termLabel = useCurrentTermLabel()
+  const { items: updates } = useSiteUpdates()
+  const { offices, loading: indexesLoading } = useOfficeDashboard()
+  const { knessets } = useKnessetList()
+  const { governments } = useGovernmentList()
+  const activeKnesset = useMemo(
+    () => knessets.find((k) => k.isActive) ?? null,
+    [knessets],
+  )
+  const activeGovernment = useMemo(
+    () => governments.find((g) => g.isActive) ?? null,
+    [governments],
+  )
+  const { members, loading: membersLoading } = useKnessetMembers(activeKnesset)
+  const { appointments } = useGovernmentMinisters(activeGovernment)
+  const { committees } = useKnessetCommittees(activeKnesset?.id ?? null, activeKnesset != null)
+
+  const [active, setActive] = useState(0)
+  const [today, setToday] = useState('')
+  useEffect(() => setToday(todayLabel()), [])
+
+  const slides: HeroSlide[] = useMemo(
+    () =>
+      pickHotOfficeIndexes(offices, HOT_INDEX_COUNT)
+        .filter((s) => s.index.points.length > 0)
+        .map((s) => ({ series: buildHomeSeries(s), eras: s.office.ministerHistory })),
+    [offices],
+  )
+  const series = useMemo(() => slides.map((s) => s.series), [slides])
+
+  const ministerFactionIds = useMemo(
+    () =>
+      new Set(
+        appointments
+          .map((a) => a.factionId)
+          .filter((id): id is number => id != null),
+      ),
+    [appointments],
+  )
+  const { parties, source } = useMemo(
+    () => buildSeatParties(members, ministerFactionIds),
+    [members, ministerFactionIds],
+  )
+  const coalitionSeats = parties
+    .filter((p) => p.bloc === 'coal')
+    .reduce((sum, p) => sum + p.seats, 0)
+
+  const facts: FastFact[] = useMemo(() => {
+    const list: FastFact[] = []
+    for (const s of series) {
+      const text = latestFact(s)
+      if (text) list.push({ key: `i${s.key}`, text, href: s.href })
+    }
+    if (source !== 'none' && coalitionSeats > 0) {
+      const gov =
+        activeGovernment?.governmentNumber != null
+          ? `של הממשלה ה־${activeGovernment.governmentNumber} `
+          : ''
+      list.push({
+        key: 'coalition',
+        text: `לקואליציה ${gov}יש ${coalitionSeats} מושבים בכנסת.`,
+        href: '/knesset',
+      })
+    }
+    return list
+  }, [activeGovernment?.governmentNumber, coalitionSeats, series, source])
+
+  const safeActive = slides.length > 0 ? active % slides.length : 0
+
+  return (
+    <div className="hm" dir="rtl">
+      <div className="hm-topbar" aria-hidden="true" />
+      <HomeHeader termLabel={termLabel} />
+      <main>
+        <div className="hm-hero">
+          <svg className="hm-deco hm-d-area" viewBox="0 0 1440 560" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <clipPath id="hm-da">
+                <path d="M0 560V512C150 506 290 470 440 402C540 356 610 288 710 236C790 196 880 186 990 186H1110C1190 186 1250 232 1320 306C1362 350 1405 412 1440 456V560Z" />
+              </clipPath>
+            </defs>
+            <path
+              d="M0 560V512C150 506 290 470 440 402C540 356 610 288 710 236C790 196 880 186 990 186H1110C1190 186 1250 232 1320 306C1362 350 1405 412 1440 456V560Z"
+              fill="#f2f3f5"
+            />
+            <g clipPath="url(#hm-da)" stroke="#e6e8eb" strokeWidth={1} strokeDasharray="3 6" vectorEffect="non-scaling-stroke">
+              <path d="M300 0V560M420 0V560M540 0V560M660 0V560M780 0V560M900 0V560M1020 0V560M1140 0V560M1260 0V560M1380 0V560" fill="none" />
+            </g>
+          </svg>
+          <img className="hm-deco hm-d-dots" src="/home/deco-dots.svg" alt="" aria-hidden="true" width={150} height={100} />
+          <div className="hm-wrap">
+            <div className="hm-grid">
+              <div>
+                <h1 className="hm-h1">
+                  פחות סיסמאות,
+                  <br />
+                  יותר נתונים.
+                </h1>
+                <p className="hm-sub">
+                  אנחנו אוספים מידע ממקורות ציבוריים ברחבי הרשת והופכים אותו למאגר נתונים מאומת ומונגש על מנת
+                  שניתן יהיה להבין בפשטות, מה באמת <span className="hm-nm">מצב האומה</span>.
+                </p>
+                <HomeUpdates items={updates} />
+              </div>
+              {slides.length > 0 ? (
+                <HeroIndexChart slides={slides} active={safeActive} onActiveChange={setActive} />
+              ) : (
+                <div className="hm-chartbox hm-chartbox--empty" aria-busy={indexesLoading} />
+              )}
+            </div>
+            <IndexLedger series={series} active={safeActive} />
+          </div>
+        </div>
+
+        <FastFacts facts={facts} />
+
+        <KnessetSeats
+          knessetNumber={activeKnesset?.knessetNumber ?? null}
+          parties={parties}
+          source={source}
+          governmentNumber={activeGovernment?.governmentNumber ?? null}
+          governmentStart={activeGovernment?.startDate ?? null}
+          todayLabel={today}
+          loading={membersLoading}
+        />
+
+        <CommitteesSection
+          committees={committees}
+          knessetNumber={activeKnesset?.knessetNumber ?? null}
+          todayLabel={today}
+        />
+      </main>
+      <SiteFooter />
+    </div>
+  )
+}
