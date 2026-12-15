@@ -224,10 +224,8 @@
 .hm-kn-arc svg { display: block; width: 100%; height: auto; max-width: 680px; margin-inline: auto; overflow: visible; }
 .hm-kn-arc circle { transition: opacity 0.28s; }
 .hm-kn-arc circle.is-dim { opacity: 0.13; }
-.hm-kn-tot { font: 500 62px var(--font-heebo), Heebo, sans-serif; fill: var(--ink); font-variant-numeric: tabular-nums; text-anchor: middle; }
-.hm-kn-lab { font: 400 15px var(--font-heebo), Heebo, sans-serif; fill: var(--ink2); text-anchor: middle; }
-.hm-kn-read { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 30px; margin: 14px 0 0; font-size: 15px; font-weight: 600; }
-.hm-kn-read i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.hm-kn-tot { font: 500 44px var(--font-heebo), Heebo, sans-serif; fill: var(--ink); font-variant-numeric: tabular-nums; text-anchor: middle; }
+.hm-kn-lab { font: 400 13px var(--font-heebo), Heebo, sans-serif; fill: var(--ink2); text-anchor: middle; }
 .hm-kn-note { grid-area: note; font-size: 11px; line-height: 1.5; color: var(--ink3); margin: 18px 0 0; max-width: 34em; }
 
 /* ---------- committees ---------- */

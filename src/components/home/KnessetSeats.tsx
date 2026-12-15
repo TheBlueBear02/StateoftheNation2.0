@@ -47,11 +47,6 @@ export function KnessetSeats({
   const hasBlocs = source !== 'none'
 
   const isOn = (p: SeatParty) => (party ? p.id === party : bloc === 'all' || p.bloc === bloc)
-  const selected = party ? parties.find((p) => p.id === party) ?? null : null
-  const readName = selected ? selected.name : BLOC_NAME[bloc]
-  const readNum = selected
-    ? selected.seats
-    : parties.filter(isOn).reduce((sum, p) => sum + p.seats, 0)
 
   const circles: ReactNode[] = []
   if (total === 0) {
@@ -159,7 +154,7 @@ export function KnessetSeats({
               {circles}
               {total > 0 ? (
                 <>
-                  <text className="hm-kn-tot" x={ARC_CENTER.x} y={ARC_CENTER.y - 34}>
+                  <text className="hm-kn-tot" x={ARC_CENTER.x} y={ARC_CENTER.y - 30}>
                     {total}
                   </text>
                   <text className="hm-kn-lab" x={ARC_CENTER.x} y={ARC_CENTER.y - 8}>
@@ -168,14 +163,6 @@ export function KnessetSeats({
                 </>
               ) : null}
             </svg>
-            {total > 0 ? (
-              <figcaption className="hm-kn-read" aria-live="polite">
-                {selected ? <i style={{ background: selected.color }} aria-hidden="true" /> : null}
-                <span>
-                  {readName} · {readNum} מושבים
-                </span>
-              </figcaption>
-            ) : null}
           </figure>
           <p className="hm-kn-note">{note}</p>
         </div>
