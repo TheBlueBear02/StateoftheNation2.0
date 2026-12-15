@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { formatSigned } from '../charts/chartMath'
-import { changeAt, formatValue, type HomeSeries } from './homeIndexes'
+import { changeAt, formatValue, pointPeriod, type HomeSeries } from './homeIndexes'
 
 /** Sparkline path in a 100×30 box (last 14 points). */
 function sparkPath(values: number[]): string {
@@ -33,7 +33,7 @@ export function IndexLedger({ series, active }: { series: HomeSeries[]; active: 
             key={s.key}
             className={i === active ? 'hm-cell is-on' : 'hm-cell'}
             href={s.href}
-            aria-label={`${s.office}: ${s.name} — ${formatValue(s, s.values[last])} ${s.display.unit}`}
+            aria-label={`${s.office}: ${s.name} — ${formatValue(s, s.values[last])} ${s.display.unit}, ${pointPeriod(s, last)}`}
           >
             <span className="hm-cell__o">{s.office}</span>
             <span className="hm-cell__n">{s.name}</span>
@@ -51,6 +51,7 @@ export function IndexLedger({ series, active }: { series: HomeSeries[]; active: 
             <svg className="hm-cell__sp" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true">
               <path d={sparkPath(s.values)} vectorEffect="non-scaling-stroke" />
             </svg>
+            <span className="hm-cell__y">{pointPeriod(s, last)}</span>
           </Link>
         )
       })}

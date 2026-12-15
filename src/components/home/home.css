@@ -157,6 +157,7 @@
 .hm-cell__c { font-size: 13px; font-weight: 600; color: var(--blue-ink); margin-top: 6px; min-height: 1.5em; }
 .hm-cell__sp { display: block; width: 90%; height: 28px; margin-top: 8px; }
 .hm-cell__sp path { fill: none; stroke: var(--blue); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.hm-cell__y { font-size: 12px; color: var(--ink3); margin-top: 6px; font-variant-numeric: tabular-nums; }
 .hm-ledger + * { margin-top: 0; }
 .hm-cell--all { justify-content: center; }
 .hm-cell--all:hover { background: none; }
@@ -364,7 +365,7 @@
 
   .hm-ledger { display: block; margin-top: 24px; }
   .hm-cell {
-    display: grid; grid-template-columns: 78px minmax(0, 1fr) 58px 64px; grid-template-areas: 'v n c s'; align-items: center;
+    display: grid; grid-template-columns: 78px minmax(0, 1fr) 58px 64px; grid-template-areas: 'v n c s' 'v y c s'; align-items: center;
     column-gap: 10px; text-align: start; padding: 11px 0; border-inline-start: 0; border-top: 1px solid var(--rule);
   }
   .hm-cell:first-child { border-top: 0; }
@@ -378,6 +379,7 @@
   .hm-cell__n { grid-area: n; min-height: 0; margin: 0; font-size: 14.5px; }
   .hm-cell__c { grid-area: c; margin: 0; font-size: 13px; text-align: center; white-space: nowrap; min-height: 0; }
   .hm-cell__sp { grid-area: s; width: 64px; margin: 0; }
+  .hm-cell__y { grid-area: y; margin: 0; font-size: 11.5px; }
   .hm-skel__block { width: 64px; height: 28px; margin: 0; }
   .hm-cell .hm-skel__line--sm { margin: 0; }
 
