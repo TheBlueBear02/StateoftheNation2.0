@@ -99,7 +99,11 @@ export function KnessetSeats({
               ))}
             </div>
           ) : null}
-          <ul className="hm-chips" aria-label="סיעות בכנסת">
+          <ul
+            className="hm-chips"
+            aria-label="סיעות בכנסת"
+            style={{ ['--cols' as string]: Math.max(1, Math.ceil(parties.length / 4)) }}
+          >
             {parties.map((p) => (
               <li key={p.id}>
                 <button
