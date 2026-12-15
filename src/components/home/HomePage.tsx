@@ -165,7 +165,6 @@ export function HomePage() {
 
         <GovernmentSection
           governmentNumber={activeGovernment?.governmentNumber ?? null}
-          startDate={activeGovernment?.startDate ?? null}
           officeCount={officeCount}
           summary={govSummary}
           loading={governmentLoading || activeGovernment == null}

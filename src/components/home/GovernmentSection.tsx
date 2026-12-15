@@ -7,11 +7,6 @@ import { useMediaQuery } from './useMediaQuery'
 
 const CARD_MS = 4500
 
-function dmy(iso: string | null): string | null {
-  const m = iso ? /^(\d{4})-(\d{2})-(\d{2})/.exec(iso) : null
-  return m ? `${m[3]}.${m[2]}.${m[1]}` : null
-}
-
 type SquareTone = 'line' | 'grey' | 'blue' | 'pale'
 
 /** Small square tally (one square per unit); squares run from the start (right) edge. */
@@ -120,7 +115,6 @@ function MemberCard({ members }: { members: GovSummary['members'] }) {
 
 export type GovernmentSectionProps = {
   governmentNumber: number | null
-  startDate: string | null
   officeCount: number
   summary: GovSummary
   loading: boolean
@@ -129,16 +123,11 @@ export type GovernmentSectionProps = {
 /** Homepage government section: party split, size tallies and a member card. */
 export function GovernmentSection({
   governmentNumber,
-  startDate,
   officeCount,
   summary,
   loading,
 }: GovernmentSectionProps) {
   const { ministers, deputies, total, women, parties, members } = summary
-  const started = dmy(startDate)
-  const sub = [governmentNumber != null ? `הממשלה ה־${governmentNumber}` : null, started ? `הוקמה ב־${started}` : null]
-    .filter(Boolean)
-    .join(' · ')
   const empty = !loading && total === 0
   const womenPct = women != null && total > 0 ? Math.round((women / total) * 100) : null
 
@@ -147,8 +136,7 @@ export function GovernmentSection({
       <div className="hm-gv-deco" aria-hidden="true" />
       <div className="hm-wrap">
         <div className="hm-sec-title hm-gv-title">
-          <h2 id="hm-gv-h">הממשלה</h2>
-          {sub ? <span className="hm-gv-sub">{sub}</span> : null}
+          <h2 id="hm-gv-h">{governmentNumber != null ? `הממשלה ה־${governmentNumber}` : 'הממשלה'}</h2>
           <Link href="/government">לעמוד הממשלה</Link>
         </div>
         {empty ? null : (
