@@ -21,6 +21,8 @@ export type GovAppointmentInput = {
   factionId: number | null
   factionName: string | null
   factionColor: string | null
+  officeId: number | null
+  officeName: string
 }
 
 export type GovMember = {
@@ -47,6 +49,8 @@ export type GovSummary = {
   /** Women among `total`; null when gender data is missing. */
   women: number | null
   parties: GovParty[]
+  /** One colour per office (its minister's party, else its deputy's), grouped by party order. */
+  officeColors: string[]
   /** Card order: prime minister first, then by role, then by name. */
   members: GovMember[]
 }
@@ -113,6 +117,24 @@ export function buildGovSummary(
       a.name.localeCompare(b.name, 'he'),
   )
 
+  // Offices keyed like buildGovernmentOfficeGroups so the count matches the offices tally.
+  const holder = new Map<string, GovAppointmentInput>()
+  for (const a of appointments) {
+    const key = `${a.officeId ?? 'none'}-${a.officeName}`
+    const prev = holder.get(key)
+    if (!prev || ROLE_ORDER[a.roleKind] < ROLE_ORDER[prev.roleKind]) holder.set(key, a)
+  }
+  const partyIdOf = (a: GovAppointmentInput) => {
+    const name = a.factionName?.trim() || ''
+    return name ? `party:${partyKey(name)}` : 'name:—'
+  }
+  const rank = new Map(parties.map((p, i) => [p.id, i]))
+  const colorOf = new Map(parties.map((p) => [p.id, p.color]))
+  const officeColors = [...holder.values()]
+    .map((a) => partyIdOf(a))
+    .sort((x, y) => (rank.get(x) ?? 99) - (rank.get(y) ?? 99))
+    .map((id) => colorOf.get(id) ?? FALLBACK_COLOR)
+
   const members: GovMember[] = people
     .sort(
       (a, b) =>
@@ -127,5 +149,5 @@ export function buildGovSummary(
       partyName: p.factionName?.trim() || null,
     }))
 
-  return { ministers, deputies, total: people.length, women, parties, members }
+  return { ministers, deputies, total: people.length, women, parties, officeColors, members }
 }

@@ -17,6 +17,8 @@ function appt(
     factionId,
     factionName: factionId != null ? `סיעה ${factionId}` : null,
     factionColor: factionId != null ? '#123456' : null,
+    officeId: personId,
+    officeName: `משרד ${personId}`,
   }
 }
 
@@ -81,5 +83,14 @@ describe('buildGovSummary', () => {
       s.parties.map((p) => [p.name, p.count, p.color]),
       [['סיעה 4', 3, '#123456']],
     )
+  })
+
+  it('colours one square per office by its minister\'s party', () => {
+    const pm = { ...appt(1, 'primeMinister', 1), officeId: 10, officeName: 'רה״מ' }
+    const dep = { ...appt(2, 'deputyMinister', 2), officeId: 10, officeName: 'רה״מ' }
+    const other = { ...appt(3, 'minister', 3, 'שר'), factionColor: '#abcdef' }
+    const s = buildGovSummary([pm, dep, other], new Map())
+    assert.equal(s.officeColors.length, 2)
+    assert.deepEqual(s.officeColors.sort(), ['#123456', '#abcdef'].sort())
   })
 })
