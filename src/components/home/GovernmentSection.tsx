@@ -134,7 +134,7 @@ export function GovernmentSection({
   summary,
   loading,
 }: GovernmentSectionProps) {
-  const { ministers, deputies, total, women, parties, officeColors, members } = summary
+  const { ministers, deputies, total, women, parties, members } = summary
   const started = dmy(startDate)
   const sub = [governmentNumber != null ? `הממשלה ה־${governmentNumber}` : null, started ? `הוקמה ב־${started}` : null]
     .filter(Boolean)
@@ -188,8 +188,8 @@ export function GovernmentSection({
                 ) : null}
                 <Stat value={parties.length} label="מפלגות">
                   <Squares
-                    cells={officeColors.map((c) => ({ tone: c }))}
-                    label={`${officeColors.length} משרדים לפי מפלגת השר: ${parties.map((p) => p.name).join(', ')}`}
+                    cells={parties.flatMap((p) => Array.from({ length: p.count }, () => ({ tone: p.color })))}
+                    label={`${total} שרים וסגני שרים לפי מפלגה: ${parties.map((p) => `${p.name} ${p.count}`).join(', ')}`}
                   />
                 </Stat>
               </div>
