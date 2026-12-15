@@ -182,17 +182,14 @@
 .hm-ff__st { position: absolute; top: 0; bottom: 0; inset-inline-start: calc(var(--pad) + 68px); inset-inline-end: var(--pad); }
 .hm-ff__it { position: absolute; inset-inline: 0; margin: 0; font: 500 var(--fs)/1.22 var(--font-heebo), Heebo, sans-serif; max-width: 17em; }
 .hm-ff__p, .hm-ff__n { color: rgba(0, 0, 0, 0.32); }
-/* Previous/next facts sit at the section edges and fade out towards them. */
+/* Previous/next facts are cut by the section edges (half of one line shows). */
 .hm-ff__p {
-  top: calc(var(--fs) * -1.2); height: 2.44em; display: flex; align-items: flex-end;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 30%, #000 100%); mask-image: linear-gradient(to bottom, transparent 30%, #000 100%);
-}
-.hm-ff__n {
-  -webkit-mask-image: linear-gradient(to top, transparent 0%, #000 75%); mask-image: linear-gradient(to top, transparent 0%, #000 75%);
+  /* bottom edge ~0.8em into the section: only the lower half of its last line shows */
+  top: calc(var(--fs) * (0.8 - 2.44)); height: 2.44em; display: flex; align-items: flex-end;
 }
 .hm-ff__c { top: calc(var(--fs) * 3.4 + var(--sh)); }
 .hm-ff__c p { margin: 0; font: inherit; }
-.hm-ff__n { top: calc(var(--fs) * 10.5); }
+.hm-ff__n { top: calc(var(--fs) * (11.6 - 0.8)); }
 .hm-btn {
   display: inline-flex; align-items: center; justify-content: center; height: 44px; margin-top: 30px; padding: 0 22px;
   border: 1px solid var(--ink); border-radius: 6px; font-size: 15px; font-weight: 600; color: var(--ink); line-height: 1; transition: background 0.15s, color 0.15s;
@@ -344,9 +341,9 @@
   .hm-ff { --fs: 40px; height: calc(var(--fs) * 14); }
   .hm-ff__lab { top: calc(var(--fs) * 1.9 + var(--sh)); }
   .hm-ff__ar { top: calc(var(--fs) * 3.1 + 4px + var(--sh)); }
-  .hm-ff__p { top: calc(var(--fs) * -2.45); height: 3.75em; }
+  .hm-ff__p { top: calc(var(--fs) * (0.8 - 3.75)); height: 3.75em; }
   .hm-ff__c { top: calc(var(--fs) * 3.1 + var(--sh)); }
-  .hm-ff__n { top: calc(var(--fs) * 12.8); }
+  .hm-ff__n { top: calc(var(--fs) * (14 - 0.8)); }
   .hm-btn { margin-top: 22px; }
   .hm-kn-grid { grid-template-columns: 1fr; grid-template-areas: 'title' 'arc' 'seg' 'chips' 'note'; grid-template-rows: none; }
   .hm-kn-title { margin-bottom: 14px; }
