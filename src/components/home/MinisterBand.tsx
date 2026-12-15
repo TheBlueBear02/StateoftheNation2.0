@@ -10,6 +10,8 @@ type Segment = {
   key: string
   fullName: string
   imageUrl: string | null
+  color: string | null
+  party: string | null
   days: number
   startYear: number
   endYear: number
@@ -68,6 +70,8 @@ function buildMinisterSegments(
       key: String(era.personId),
       fullName: era.fullName,
       imageUrl: era.imageUrl,
+      color: era.factionColor,
+      party: era.factionName,
       days: (to - from) / DAY,
       startYear: new Date(s).getUTCFullYear(),
       endYear,
@@ -121,9 +125,9 @@ export function MinisterBand({
               <div
                 key={`${s.key}-${s.startYear}`}
                 className="hm-band__m"
-                style={{ flex: s.days }}
+                style={{ flex: s.days, ['--pc' as string]: s.color ?? 'var(--rule)' }}
                 role="listitem"
-                title={`${s.fullName} · ${years}`}
+                title={`${s.fullName}${s.party ? ` (${s.party})` : ''} · ${years}`}
               >
                 {showPhoto ? (
                   s.imageUrl ? (

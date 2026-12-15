@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useEffect, useState } from 'react'
 import type { NewsStripItem } from '../../hooks/useSiteUpdates'
 
 /** True for a `HH:mm` stamp (today) — drawn with the "new" dot like the prototype. */
@@ -14,9 +15,21 @@ function whenText(item: NewsStripItem): string {
 }
 
 /** Latest updates: list under the subtitle on desktop, ticker strip on phones. Real `site_updates` rows. */
+const FEED_SIZE = 5
+const ARRIVE_MS = 3000
+
 export function HomeUpdates({ items }: { items: NewsStripItem[] }) {
-  if (items.length === 0) return null
-  const feed = items.slice(0, 3)
+  // The newest update is held back and slides in 3s after the data arrives.
+  const [arrived, setArrived] = useState(false)
+  const hasItems = items.length > 0
+  useEffect(() => {
+    if (!hasItems) return
+    const t = window.setTimeout(() => setArrived(true), ARRIVE_MS)
+    return () => window.clearTimeout(t)
+  }, [hasItems])
+
+  if (!hasItems) return null
+  const feed = arrived || items.length < 2 ? items.slice(0, FEED_SIZE) : items.slice(1, FEED_SIZE + 1)
   const ticker = [...items, ...items]
 
   return (
@@ -26,9 +39,15 @@ export function HomeUpdates({ items }: { items: NewsStripItem[] }) {
           <i className="hm-dot" aria-hidden="true" />
           עדכונים אחרונים
         </h2>
-        <ul>
-          {feed.map((item) => (
-            <li key={item.key} className={isToday(item) ? 'is-new' : undefined}>
+        <ul aria-live="polite">
+          {feed.map((item, i) => (
+            <li
+              key={item.key}
+              className={
+                [isToday(item) ? 'is-new' : '', arrived && i === 0 ? 'is-arriving' : ''].filter(Boolean).join(' ') ||
+                undefined
+              }
+            >
               <time>{whenText(item)}</time>
               <Link href={item.href}>{item.headline}</Link>
             </li>

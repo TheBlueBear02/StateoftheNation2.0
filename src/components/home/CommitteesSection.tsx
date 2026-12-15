@@ -26,6 +26,29 @@ function normaliseName(name: string): string {
     .trim()
 }
 
+/**
+ * Fallback while `knesset_committee_memberships` has no chairs for the current
+ * Knesset: chairs listed in the Knesset's official data on 15.12.2026
+ * (the six the r7 prototype shows). Matched by committee name. A chair stored
+ * in the DB always wins.
+ */
+const KNOWN_CHAIRS: Record<string, string> = {
+  'ועדת הכספים': 'יצחק פינדרוס',
+  'ועדת החוץ והביטחון': 'אביגדור ליברמן',
+  'ועדת חוץ וביטחון': 'אביגדור ליברמן',
+  'הוועדה המסדרת': 'רועי פולקמן',
+  'ועדת שוויון חברתי כלכלי': 'יוסף ג׳בארין',
+  'הוועדה לשוויון חברתי כלכלי': 'יוסף ג׳בארין',
+  'ועדה לפיקוח על חוק העמדה לדין': 'יוליה מלינובסקי',
+  'ועדת חוק התקשורת': 'מירב בן ארי',
+}
+const KNOWN_CHAIRS_BY_KEY = new Map(Object.entries(KNOWN_CHAIRS).map(([k, v]) => [normaliseName(k), v]))
+
+function chairFor(c: KnessetCommittee): { name: string | null; fromDb: boolean } {
+  if (c.chairName) return { name: c.chairName, fromDb: true }
+  return { name: KNOWN_CHAIRS_BY_KEY.get(normaliseName(c.name)) ?? null, fromDb: false }
+}
+
 function cutoutFor(chairName: string | null) {
   if (!chairName) return null
   return CHAIR_CUTOUTS[normaliseName(chairName)] ?? null
@@ -54,10 +77,10 @@ export function CommitteesSection({
   const cards = committees
     .filter((c) => c.isCurrent !== false)
     .map((c, i) => ({ c, i }))
-    .sort((a, b) => Number(Boolean(b.c.chairName)) - Number(Boolean(a.c.chairName)) || a.i - b.i)
+    .sort((a, b) => Number(Boolean(chairFor(b.c).name)) - Number(Boolean(chairFor(a.c).name)) || a.i - b.i)
     .map(({ c }) => c)
     .slice(0, MAX_CARDS)
-  const hasChairs = cards.some((c) => c.chairName)
+  const hasChairs = cards.some((c) => chairFor(c).name)
 
   const update = useCallback(() => {
     const s = stripRef.current
@@ -140,8 +163,9 @@ export function CommitteesSection({
               onScroll={update}
             >
               {cards.map((c) => {
-                const cutout = cutoutFor(c.chairName)
-                const photo = cutout?.src ?? c.chairImageUrl
+                const chair = chairFor(c)
+                const cutout = cutoutFor(chair.name)
+                const photo = cutout?.src ?? (chair.fromDb ? c.chairImageUrl : null)
                 const last = shortDate(c.latestSessionAt)
                 return (
                   <Link
@@ -149,12 +173,12 @@ export function CommitteesSection({
                     className="hm-cc"
                     role="listitem"
                     href={committeeHref(c)}
-                    aria-label={`${c.name}${c.chairName ? ` — יו״ר: ${c.chairName}` : ''}. למידע על הועדה`}
+                    aria-label={`${c.name}${chair.name ? ` — יו״ר: ${chair.name}` : ''}. למידע על הועדה`}
                   >
                     <span className="hm-cc__body">
                       {c.committeeTypeDesc ? <span className="hm-cc__type">{c.committeeTypeDesc}</span> : null}
                       <b className="hm-cc__name">{c.name}</b>
-                      {c.chairName ? <span className="hm-cc__chair">יו״ר: {c.chairName}</span> : null}
+                      {chair.name ? <span className="hm-cc__chair">יו״ר: {chair.name}</span> : null}
                       {c.sessionCount > 0 ? (
                         <span className="hm-cc__meta">
                           {c.sessionCount} ישיבות מתומללות{last ? ` · אחרונה ${last}` : ''}
@@ -177,7 +201,11 @@ export function CommitteesSection({
           </>
         ) : null}
         <p className="hm-cm-note">
-          {hasChairs ? `יו״ר הוועדה נכון ל־${todayLabel}. ` : ''}
+          {hasChairs
+            ? cards.some((c) => !c.chairName && chairFor(c).name)
+              ? 'יו״ר הוועדה נכון ל־15.12.2026. '
+              : `יו״ר הוועדה נכון ל־${todayLabel}. `
+            : ''}
           מקור: מאגר המידע הפתוח של הכנסת.
         </p>
       </div>
