@@ -42,7 +42,8 @@ export function KnessetSeats({
   const [bloc, setBloc] = useState<Bloc>('all')
   const [party, setParty] = useState<string | null>(null)
   const total = parties.reduce((sum, p) => sum + p.seats, 0)
-  const seats = useMemo(() => layoutArcSeats(total), [total])
+  // While members load, draw a grey 120-seat placeholder so the section keeps its size.
+  const seats = useMemo(() => layoutArcSeats(total || 120), [total])
   const hasBlocs = source !== 'none'
 
   const isOn = (p: SeatParty) => (party ? p.id === party : bloc === 'all' || p.bloc === bloc)
@@ -53,6 +54,11 @@ export function KnessetSeats({
     : parties.filter(isOn).reduce((sum, p) => sum + p.seats, 0)
 
   const circles: ReactNode[] = []
+  if (total === 0) {
+    seats.forEach((seat, i) =>
+      circles.push(<circle key={`ph-${i}`} cx={seat.x.toFixed(1)} cy={seat.y.toFixed(1)} r={8} fill="#eceef1" />),
+    )
+  }
   let k = 0
   for (const p of parties) {
     const on = isOn(p)

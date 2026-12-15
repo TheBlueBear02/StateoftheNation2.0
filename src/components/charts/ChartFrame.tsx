@@ -52,11 +52,20 @@ export function ChartReadout({
   )
 }
 
-export function ChartExpandButton({ title, onClick }: { title: string; onClick: () => void }) {
+export function ChartExpandButton({
+  title,
+  onClick,
+  subtle = false,
+}: {
+  title: string
+  onClick: () => void
+  /** Small grey variant (keeps a 44px hit area). */
+  subtle?: boolean
+}) {
   return (
     <button
       type="button"
-      className="chp-iconbtn chf-expand"
+      className={subtle ? 'chp-iconbtn chf-expand chf-expand--subtle' : 'chp-iconbtn chf-expand'}
       aria-haspopup="dialog"
       aria-label={`הרחב גרף: ${title}`}
       title="הרחבה"
@@ -109,6 +118,10 @@ export type ChartFrameProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
   className?: string
+  /** Show the readout row under the inline chart header (the popup always has it). */
+  inlineReadout?: boolean
+  /** Small grey expand button. */
+  subtleExpand?: boolean
 }
 
 /**
@@ -130,14 +143,16 @@ export function ChartFrame({
   open,
   onOpenChange,
   className,
+  inlineReadout = true,
+  subtleExpand = false,
 }: ChartFrameProps) {
   return (
     <div className={className ? `chf ${className}` : 'chf'}>
       <div className="chf-head">
         {header}
-        <ChartExpandButton title={title} onClick={() => onOpenChange(true)} />
+        <ChartExpandButton title={title} subtle={subtleExpand} onClick={() => onOpenChange(true)} />
       </div>
-      {readout('inline')}
+      {inlineReadout ? readout('inline') : null}
       {chart('inline')}
       {footer}
       {controls ? controls('inline') : null}

@@ -18,6 +18,7 @@ import { HeroIndexChart, type HeroSlide } from './HeroIndexChart'
 import { HomeHeader } from './HomeHeader'
 import { HomeUpdates } from './HomeUpdates'
 import { IndexLedger } from './IndexLedger'
+import { HeroChartSkeleton, IndexLedgerSkeleton } from './HomeSkeletons'
 import { KnessetSeats } from './KnessetSeats'
 import { buildHomeSeries, latestFact } from './homeIndexes'
 import './home.css'
@@ -78,9 +79,6 @@ export function HomePage() {
     () => buildSeatParties(members, ministerFactionIds),
     [members, ministerFactionIds],
   )
-  const coalitionSeats = parties
-    .filter((p) => p.bloc === 'coal')
-    .reduce((sum, p) => sum + p.seats, 0)
 
   const facts: FastFact[] = useMemo(() => {
     const list: FastFact[] = []
@@ -88,19 +86,32 @@ export function HomePage() {
       const text = latestFact(s)
       if (text) list.push({ key: `i${s.key}`, text, href: s.href })
     }
-    if (source !== 'none' && coalitionSeats > 0) {
-      const gov =
-        activeGovernment?.governmentNumber != null
-          ? `של הממשלה ה־${activeGovernment.governmentNumber} `
-          : ''
+    const gov = activeGovernment?.governmentNumber
+    const ministers = new Set(
+      appointments.filter((x) => x.roleKind !== 'deputyMinister').map((x) => x.personId),
+    ).size
+    if (gov != null && ministers > 0) {
+      list.push({ key: 'ministers', text: `בממשלה ה־${gov} מכהנים ${ministers} שרים.`, href: '/government' })
+    }
+    const kn = activeKnesset?.knessetNumber
+    const currentCommittees = committees.filter((c) => c.isCurrent !== false).length
+    if (kn != null && currentCommittees > 0) {
       list.push({
-        key: 'coalition',
-        text: `לקואליציה ${gov}יש ${coalitionSeats} מושבים בכנסת.`,
+        key: 'committees',
+        text: `בכנסת ה־${kn} פועלות ${currentCommittees} ועדות.`,
+        href: '/knesset/committees',
+      })
+    }
+    const largest = [...parties].sort((x, y) => y.seats - x.seats)[0]
+    if (kn != null && largest && parties.length > 1) {
+      list.push({
+        key: 'largest',
+        text: `הסיעה הגדולה בכנסת ה־${kn} היא ${largest.name}, עם ${largest.seats} מושבים.`,
         href: '/knesset',
       })
     }
     return list
-  }, [activeGovernment?.governmentNumber, coalitionSeats, series, source])
+  }, [activeGovernment?.governmentNumber, activeKnesset?.knessetNumber, appointments, committees, parties, series])
 
   const safeActive = slides.length > 0 ? active % slides.length : 0
 
@@ -118,9 +129,9 @@ export function HomePage() {
             </defs>
             <path
               d="M0 560V512C150 506 290 470 440 402C540 356 610 288 710 236C790 196 880 186 990 186H1110C1190 186 1250 232 1320 306C1362 350 1405 412 1440 456V560Z"
-              fill="#f2f3f5"
+              fill="#f7f8f9"
             />
-            <g clipPath="url(#hm-da)" stroke="#e6e8eb" strokeWidth={1} strokeDasharray="3 6" vectorEffect="non-scaling-stroke">
+            <g clipPath="url(#hm-da)" stroke="#eef0f2" strokeWidth={1} strokeDasharray="3 6" vectorEffect="non-scaling-stroke">
               <path d="M300 0V560M420 0V560M540 0V560M660 0V560M780 0V560M900 0V560M1020 0V560M1140 0V560M1260 0V560M1380 0V560" fill="none" />
             </g>
           </svg>
@@ -141,11 +152,15 @@ export function HomePage() {
               </div>
               {slides.length > 0 ? (
                 <HeroIndexChart slides={slides} active={safeActive} onActiveChange={setActive} />
-              ) : (
-                <div className="hm-chartbox hm-chartbox--empty" aria-busy={indexesLoading} />
-              )}
+              ) : indexesLoading ? (
+                <HeroChartSkeleton />
+              ) : null}
             </div>
-            <IndexLedger series={series} active={safeActive} />
+            {series.length > 0 ? (
+              <IndexLedger series={series} active={safeActive} />
+            ) : indexesLoading ? (
+              <IndexLedgerSkeleton />
+            ) : null}
           </div>
         </div>
 

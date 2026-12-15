@@ -25,6 +25,10 @@
 @media (min-width: 900px) { .tsc { height: 300px; } }
 
 /* ---- inline frame ---- */
+.chp-iconbtn.chf-expand--subtle { position: relative; width: 32px; height: 32px; border: 1px solid #c9ccd2; color: #7a7f88; border-radius: 6px; }
+.chp-iconbtn.chf-expand--subtle::after { content: ''; position: absolute; inset: -6px; }
+.chp-iconbtn.chf-expand--subtle svg { width: 16px; height: 16px; }
+.chp-iconbtn.chf-expand--subtle:hover { background: #f2f3f5; color: #14171c; border-color: #7a7f88; }
 .chf-head { display: flex; align-items: flex-start; gap: 8px; }
 .chp-iconbtn {
   flex: none;

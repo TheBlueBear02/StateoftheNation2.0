@@ -113,38 +113,26 @@ export function MinisterBand({
         <div className="hm-band__row">
           {segments.map((s) => {
             const px = (s.days / total) * plot
-            const stacked = px < 64
-            const years = s.startYear === s.endYear ? `${s.startYear}` : null
+            const years = s.startYear === s.endYear ? `${s.startYear}` : `${s.startYear}–${s.endYear}`
+            // Years only when they fit on one row; the photo needs ~32px.
+            const showYears = px >= years.length * 6.6 + 8
+            const showPhoto = px >= 32
             return (
               <div
                 key={`${s.key}-${s.startYear}`}
                 className="hm-band__m"
                 style={{ flex: s.days }}
                 role="listitem"
-                title={`${s.fullName} · ${s.startYear}–${s.endYear}`}
+                title={`${s.fullName} · ${years}`}
               >
-                {px >= 24 ? (
+                {showPhoto ? (
                   s.imageUrl ? (
-                    <img src={s.imageUrl} alt="" width={30} height={30} loading="lazy" />
+                    <img src={s.imageUrl} alt="" width={36} height={36} loading="lazy" />
                   ) : (
                     <span className="hm-band__ph" aria-hidden="true" />
                   )
                 ) : null}
-                {px >= 24 ? (
-                  <b>
-                    {years ? (
-                      years
-                    ) : stacked ? (
-                      <>
-                        {s.startYear}
-                        <br />
-                        {s.endYear}
-                      </>
-                    ) : (
-                      `${s.startYear}–${s.endYear}`
-                    )}
-                  </b>
-                ) : null}
+                {showYears ? <b>{years}</b> : null}
                 <span className="hm-sr">{s.fullName}</span>
               </div>
             )

@@ -204,6 +204,8 @@ export function HeroIndexChart({
       <ChartFrame
         key={series.key}
         className="hm-chf"
+        inlineReadout={false}
+        subtleExpand
         title={series.title}
         subtitle={series.office}
         open={open}

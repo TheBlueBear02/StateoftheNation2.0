@@ -15,8 +15,8 @@ export type IndexDisplay = {
   /** Raw value ÷ divisor = displayed value. */
   divisor: number
   decimals: number
-  /** One sentence for the fast-facts band (value already formatted). */
-  fact?: (value: string, period: string) => string
+  /** One sentence for the fast-facts band (value already formatted); null = no fact. */
+  fact?: ((value: string, period: string) => string) | null
 }
 
 export const HOME_INDEX_DISPLAY: Record<number, IndexDisplay> = {
@@ -48,7 +48,7 @@ export const HOME_INDEX_DISPLAY: Record<number, IndexDisplay> = {
     unit: '',
     divisor: 1,
     decimals: 1,
-    fact: (v, p) => `מדד מחירי הדירות ב${p} עמד על ${v}.`,
+    fact: null,
   },
 }
 
@@ -146,7 +146,7 @@ export function changeAt(series: HomeSeries, i: number, floor = 0): number | nul
 /** Fast-fact sentence for the latest point. */
 export function latestFact(series: HomeSeries): string | null {
   const n = series.values.length
-  if (n === 0) return null
+  if (n === 0 || series.display.fact === null) return null
   const value = formatValue(series, series.values[n - 1])
   const period = pointPeriod(series, n - 1)
   if (series.display.fact) return series.display.fact(value, period)

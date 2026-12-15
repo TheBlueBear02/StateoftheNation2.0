@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { KnessetCommittee } from '../../lib/committeeTypes'
 import { CommitteeVotesPlaceholder } from './CommitteeVotesPlaceholder'
 
@@ -9,13 +9,13 @@ import { CommitteeVotesPlaceholder } from './CommitteeVotesPlaceholder'
  * Cut-out chair portraits from the r7 prototype, used only when the DB says
  * this person chairs the committee. Keyed by normalised full name.
  */
-const CHAIR_CUTOUTS: Record<string, { src: string; style: CSSProperties; credit?: string }> = {
-  'יצחק פינדרוס': { src: '/home/chairs/chair-pindrus.png', style: { '--ph': '205px', '--pb': '-52px', '--px': '-2px' } as CSSProperties },
-  'אביגדור ליברמן': { src: '/home/chairs/chair-lieberman.png', style: { '--ph': '205px', '--pb': '-52px', '--px': '-6px' } as CSSProperties },
-  'רועי פולקמן': { src: '/home/chairs/chair-polkman.png', style: { '--ph': '150px', '--pb': '0px', '--px': '4px' } as CSSProperties },
-  'יוסף גבארין': { src: '/home/chairs/chair-jabareen.png', style: { '--ph': '168px', '--pb': '-2px', '--px': '-30px' } as CSSProperties, credit: 'צילום: אמיר דיב' },
-  'יוליה מלינובסקי': { src: '/home/chairs/chair-malinovsky.png', style: { '--ph': '205px', '--pb': '-52px', '--px': '-2px' } as CSSProperties },
-  'מירב בן ארי': { src: '/home/chairs/chair-benari.png', style: { '--ph': '205px', '--pb': '-52px', '--px': '-4px' } as CSSProperties },
+const CHAIR_CUTOUTS: Record<string, { src: string; credit?: string }> = {
+  'יצחק פינדרוס': { src: '/home/chairs/chair-pindrus.png' },
+  'אביגדור ליברמן': { src: '/home/chairs/chair-lieberman.png' },
+  'רועי פולקמן': { src: '/home/chairs/chair-polkman.png' },
+  'יוסף גבארין': { src: '/home/chairs/chair-jabareen.png', credit: 'צילום: אמיר דיב' },
+  'יוליה מלינובסקי': { src: '/home/chairs/chair-malinovsky.png' },
+  'מירב בן ארי': { src: '/home/chairs/chair-benari.png' },
 }
 
 function normaliseName(name: string): string {
@@ -32,6 +32,11 @@ function cutoutFor(chairName: string | null) {
 }
 
 const MAX_CARDS = 10
+
+function shortDate(iso: string | null): string | null {
+  const m = iso ? /^(\d{4})-(\d{2})-(\d{2})/.exec(iso) : null
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : null
+}
 
 export function CommitteesSection({
   committees,
@@ -136,26 +141,34 @@ export function CommitteesSection({
             >
               {cards.map((c) => {
                 const cutout = cutoutFor(c.chairName)
+                const photo = cutout?.src ?? c.chairImageUrl
+                const last = shortDate(c.latestSessionAt)
                 return (
                   <Link
                     key={c.id}
                     className="hm-cc"
                     role="listitem"
                     href={committeeHref(c)}
-                    style={cutout?.style}
                     aria-label={`${c.name}${c.chairName ? ` — יו״ר: ${c.chairName}` : ''}. למידע על הועדה`}
                   >
-                    {cutout ? (
-                      <img className="hm-cc__cut" src={cutout.src} alt="" loading="lazy" />
-                    ) : c.chairImageUrl ? (
-                      <img className="hm-cc__face" src={c.chairImageUrl} alt="" loading="lazy" />
-                    ) : null}
-                    <span className={cutout || c.chairImageUrl ? 'hm-cc__t' : 'hm-cc__t is-wide'}>
-                      <b>{c.name}</b>
-                      <span className="hm-cc__b">
+                    <span className="hm-cc__body">
+                      {c.committeeTypeDesc ? <span className="hm-cc__type">{c.committeeTypeDesc}</span> : null}
+                      <b className="hm-cc__name">{c.name}</b>
+                      {c.chairName ? <span className="hm-cc__chair">יו״ר: {c.chairName}</span> : null}
+                      {c.sessionCount > 0 ? (
+                        <span className="hm-cc__meta">
+                          {c.sessionCount} ישיבות מתומללות{last ? ` · אחרונה ${last}` : ''}
+                        </span>
+                      ) : null}
+                      <span className="hm-cc__go">
                         למידע על הועדה <span aria-hidden="true">←</span>
                       </span>
                     </span>
+                    {photo ? (
+                      <span className={cutout ? 'hm-cc__face is-cut' : 'hm-cc__face'} aria-hidden="true">
+                        <img src={photo} alt="" loading="lazy" />
+                      </span>
+                    ) : null}
                     {cutout?.credit ? <small>{cutout.credit}</small> : null}
                   </Link>
                 )
