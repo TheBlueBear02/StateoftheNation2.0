@@ -51,6 +51,21 @@ const RULE = '#e2e4e8'
  * Plain-SVG bar/line chart sized from its container (ResizeObserver), with
  * tap/drag/hover/keyboard scrubbing. Font sizes are real pixels (no viewBox scaling).
  */
+/** Bar from `base` to `y`, rounded only at its free end (square on the axis). */
+function barPath(x: number, w: number, y: number, base: number): string {
+  const h = Math.abs(base - y)
+  if (h === 0) return ''
+  const r = Math.min(2, w / 2, h)
+  const up = y <= base
+  const tip = up ? base - h : base + h
+  const dir = up ? 1 : -1
+  return (
+    `M${x} ${base}V${tip + dir * r}` +
+    `Q${x} ${tip} ${x + r} ${tip}H${x + w - r}` +
+    `Q${x + w} ${tip} ${x + w} ${tip + dir * r}V${base}Z`
+  )
+}
+
 export function TimeSeriesChart({
   kind,
   points,
@@ -118,8 +133,8 @@ export function TimeSeriesChart({
             x2={W - insets.right}
             y1={y}
             y2={y}
-            stroke={k === 0 ? INK : RULE}
-            strokeWidth={k === 0 ? 1 : 0.8}
+            stroke={k === 0 ? 'none' : RULE}
+            strokeWidth={0.8}
           />
           <text x={insets.left - 6} y={y + 4} textAnchor="end">
             {formatNumber(t, tickDec)}
@@ -147,14 +162,7 @@ export function TimeSeriesChart({
           (valueLabels === 'sparse' && (i === start || i === maxIdx))
         return (
           <g key={i}>
-            <rect
-              x={x - bw / 2}
-              y={Math.min(y, base)}
-              width={bw}
-              height={Math.max(0, Math.abs(base - y))}
-              rx={2}
-              fill={on ? BLUE : PALE}
-            />
+            <path d={barPath(x - bw / 2, bw, y, base)} fill={on ? BLUE : PALE} />
             {labelled ? (
               <text x={x} y={Math.min(y, base) - 5} textAnchor="middle" className={on ? 'tsc-sv' : 'tsc-vl'}>
                 {formatNumber(p.value, decimals)}
@@ -170,6 +178,25 @@ export function TimeSeriesChart({
       }
       const baseY = yAt(scale.min)
       const sx = xAt(sel)
+      // Value labels on key points (selected, high, low, latest, first), then evenly spaced ones.
+      // Lower-priority labels that would sit too close to a kept one are dropped.
+      let hi = start
+      let lo = start
+      for (let i = start; i < end; i++) {
+        if (points[i]!.value > points[hi]!.value) hi = i
+        if (points[i]!.value < points[lo]!.value) lo = i
+      }
+      const minGap = 46
+      const pointLabels: number[] = []
+      const spacing = n > 1 ? plotW / (n - 1) : plotW
+      const every = Math.max(1, Math.ceil(90 / spacing))
+      const evenly: number[] = []
+      for (let i = end - 1; i >= start; i -= every) evenly.push(i)
+      for (const i of [sel, hi, lo, end - 1, start, ...evenly]) {
+        if (pointLabels.includes(i)) continue
+        if (pointLabels.some((j) => Math.abs(xAt(j) - xAt(i)) < minGap)) continue
+        pointLabels.push(i)
+      }
       marks = (
         <>
           {area ? (
@@ -180,7 +207,26 @@ export function TimeSeriesChart({
           ) : null}
           <path d={d} fill="none" stroke={BLUE} strokeWidth={2.4} strokeLinejoin="round" strokeLinecap="round" />
           <line x1={sx} x2={sx} y1={insets.top} y2={H - insets.bottom} stroke={INK} strokeWidth={1} strokeDasharray="3 3" />
+          {pointLabels.map((i) => (
+            <circle key={`p${i}`} cx={xAt(i)} cy={yAt(points[i]!.value)} r={3} fill={BLUE} stroke="#fff" strokeWidth={1.5} />
+          ))}
           <circle cx={sx} cy={yAt(points[sel]!.value)} r={5.5} fill={INK} stroke="#fff" strokeWidth={2} />
+          {pointLabels.map((i) => {
+            const py = yAt(points[i]!.value)
+            const below = py - 12 < insets.top
+            const x = Math.min(Math.max(xAt(i), insets.left + 16), W - insets.right - 16)
+            return (
+              <text
+                key={`l${i}`}
+                x={x}
+                y={below ? py + 18 : py - 10}
+                textAnchor="middle"
+                className={i === sel ? 'tsc-sv' : 'tsc-vl'}
+              >
+                {formatNumber(points[i]!.value, decimals)}
+              </text>
+            )
+          })}
         </>
       )
     }
@@ -205,6 +251,15 @@ export function TimeSeriesChart({
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
         {grid}
         {marks}
+        {/* x axis line, drawn over the marks so bars sit on it */}
+        <line
+          x1={insets.left}
+          x2={W - insets.right}
+          y1={yAt(scale.ticks[0] ?? scale.min)}
+          y2={yAt(scale.ticks[0] ?? scale.min)}
+          stroke={INK}
+          strokeWidth={1}
+        />
         {axis}
       </svg>
     )

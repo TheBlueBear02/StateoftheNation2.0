@@ -185,7 +185,7 @@ export function CommitteesSection({
                         </span>
                       ) : null}
                       <span className="hm-cc__go">
-                        למידע על הועדה <span aria-hidden="true">←</span>
+                        למידע על הועדה
                       </span>
                     </span>
                     {photo ? (

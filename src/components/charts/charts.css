@@ -9,7 +9,7 @@
   -webkit-user-select: none;
   height: 230px;
   outline-offset: -2px;
-  cursor: crosshair;
+  cursor: default;
 }
 .tsc:focus-visible { outline: 3px solid #4890fd; }
 .tsc svg { display: block; overflow: visible; max-width: 100%; }

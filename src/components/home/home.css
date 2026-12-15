@@ -30,14 +30,14 @@
 .hm-header { position: relative; background: var(--paper); z-index: 5; }
 .hm-nav { display: flex; align-items: center; gap: 26px; height: 64px; }
 .hm-logo img { display: block; height: 38px; width: auto; }
-.hm-menu { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.hm-menu { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; position: relative; top: 10px; }
 .hm-menu a { display: block; padding: 8px 12px; font-size: 16px; position: relative; }
 .hm-menu a::after {
   content: ''; position: absolute; inset-inline: 12px; bottom: 3px; height: 2px; background: var(--blue);
   transform: scaleX(0); transition: transform 0.2s;
 }
 .hm-menu a:hover::after { transform: scaleX(1); }
-.hm-stamp { margin-inline-start: auto; text-align: left; font-size: 12.5px; line-height: 1.35; color: var(--ink2); }
+.hm-stamp { margin-inline-start: auto; position: relative; top: 10px; text-align: left; font-size: 12.5px; line-height: 1.35; color: var(--ink2); }
 .hm-stamp time, .hm-stamp > span { display: block; }
 .hm-stamp b { display: block; color: var(--ink); font-weight: 700; font-size: 12px; }
 .hm-burger { display: none; width: 42px; height: 42px; border: 1.5px solid var(--ink); background: none; border-radius: 8px; padding: 0; cursor: pointer; }
@@ -171,7 +171,7 @@
 .hm-ff :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .hm-ff__st { position: absolute; top: 0; bottom: 0; inset-inline-start: calc(var(--pad) + 68px); inset-inline-end: var(--pad); }
 .hm-ff__it { position: absolute; inset-inline: 0; margin: 0; font: 500 var(--fs)/1.22 var(--font-heebo), Heebo, sans-serif; max-width: 17em; }
-.hm-ff__p, .hm-ff__n { color: rgba(0, 0, 0, 0.42); }
+.hm-ff__p, .hm-ff__n { color: rgba(0, 0, 0, 0.28); }
 .hm-ff__p { top: calc(var(--fs) * -1.07); height: 2.44em; display: flex; align-items: flex-end; }
 .hm-ff__c { top: calc(var(--fs) * 3.4); }
 .hm-ff__c p { margin: 0; font: inherit; }
@@ -310,6 +310,7 @@
 /* ---------- tablet ---------- */
 @media (max-width: 1020px) {
   .hm-menu { display: none; }
+  .hm-stamp { top: 0; }
   .hm-burger { display: block; }
   .hm-grid { grid-template-columns: 1fr; }
   .hm-ledger { grid-template-columns: repeat(3, 1fr); }
