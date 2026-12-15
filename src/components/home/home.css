@@ -200,6 +200,56 @@
 @keyframes hm-ffu { from { transform: translateY(calc(var(--fs) * 1.1)); opacity: 0.2; } }
 @keyframes hm-ffd { from { transform: translateY(calc(var(--fs) * -1.1)); opacity: 0.2; } }
 
+/* ---------- government ---------- */
+.hm-gv { position: relative; overflow: hidden; border-top: 1px solid var(--rule); }
+.hm-gv .hm-wrap { position: relative; z-index: 1; padding-block: 64px 72px; }
+.hm-gv-deco {
+  position: absolute; top: 0; left: 0; width: 410px; height: 92px; pointer-events: none;
+  background-image: linear-gradient(to right, #eceef0 1px, transparent 1px); background-size: 80px 100%; background-position: 50px 0;
+  border-bottom: 1px solid #eceef0;
+}
+.hm-sec-title.hm-gv-title { margin-bottom: 36px; align-items: baseline; }
+.hm-gv-sub { font-size: 13.5px; color: var(--ink3); }
+.hm-gv-grid { display: grid; grid-template-columns: minmax(0, 1fr) 420px; column-gap: clamp(32px, 4.4vw, 64px); align-items: start; }
+.hm-gv-main { min-width: 0; }
+.hm-gv-bar { display: flex; gap: 3px; margin: 0; padding: 0 0 36px; list-style: none; border-bottom: 1px solid var(--rule); }
+.hm-gv-bar li { flex-basis: 0; min-width: 0; display: flex; flex-direction: column; }
+.hm-gv-bar i { display: block; height: 12px; background: var(--c); margin-bottom: 10px; }
+.hm-gv-bar span { font-size: 14px; font-weight: 700; line-height: 1.2; padding-inline-end: 4px; }
+.hm-gv-bar b { font-size: 20px; font-weight: 500; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.hm-gv-stats { display: grid; border-bottom: 1px solid var(--rule); }
+.hm-gv-stats--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.hm-gv-stats--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hm-gv-stat { padding: 34px 18px 34px 18px; min-height: 204px; border-inline-start: 1px solid var(--rule); min-width: 0; }
+.hm-gv-stat:first-child { border-inline-start: 0; }
+.hm-gv-stat__v { display: flex; align-items: center; gap: 16px; }
+.hm-gv-stat__v b { font-size: 64px; font-weight: 500; line-height: 1; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.hm-gv-stat__v em { font-style: normal; font-size: 20px; font-weight: 700; color: var(--blue-ink); }
+.hm-gv-stat__l { font-size: 16px; font-weight: 700; margin-top: 14px; }
+.hm-gv-sq { display: grid; grid-template-columns: repeat(13, 8px); gap: 2px; margin-top: 18px; justify-content: start; }
+.hm-gv-sq i { width: 8px; height: 8px; display: block; background: #c5c9cf; }
+.hm-gv-sq i.is-line { background: transparent; box-shadow: inset 0 0 0 1px #b5bac2; }
+.hm-gv-sq i.is-grey { background: #c5c9cf; }
+.hm-gv-sq i.is-pale { background: #e1e4e8; }
+.hm-gv-sq i.is-blue { background: #5b9bff; }
+.hm-gv-card {
+  position: relative; margin: 0; aspect-ratio: 4 / 5; border-radius: 8px; overflow: hidden; color: #fff;
+  background: linear-gradient(180deg, #c3c6cb 0%, #a3a7ad 32%, #3a3d43 72%, #121417 100%);
+}
+.hm-gv-card.is-empty { background: #eef0f2; }
+.hm-gv-card__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; animation: hm-fi 0.45s ease both; }
+.hm-gv-card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, rgba(10, 12, 15, 0.55) 72%, rgba(10, 12, 15, 0.92) 100%); pointer-events: none; }
+.hm-gv-card__bars { position: absolute; z-index: 2; top: 6px; inset-inline: 14px; display: flex; gap: 4px; }
+.hm-gv-card__bars button { flex: 1; min-width: 0; height: 16px; padding: 0; border: 0; background: none; cursor: pointer; display: flex; align-items: center; }
+.hm-gv-card__bars span { display: block; width: 100%; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.4); transition: background 0.2s; }
+.hm-gv-card__bars button:hover span { background: rgba(255, 255, 255, 0.75); }
+.hm-gv-card__bars button.is-on span { background: #fff; }
+.hm-gv-card__cap { position: absolute; z-index: 2; inset-inline: 22px; bottom: 24px; display: flex; flex-direction: column; gap: 4px; }
+.hm-gv-card__party { font-size: 13.5px; color: rgba(255, 255, 255, 0.82); }
+.hm-gv-card__cap strong { font-size: 32px; font-weight: 700; line-height: 1.15; }
+.hm-gv-card__role { font-size: 17px; color: rgba(255, 255, 255, 0.9); margin-top: 6px; }
+.hm-gv.is-loading .hm-gv-main { min-height: 524px; }
+
 /* ---------- shared section title ---------- */
 .hm-sec-title { display: flex; align-items: baseline; gap: 14px; margin: 0; }
 .hm-sec-title h2 { font: 600 clamp(26px, 2.4vw, 32px)/1.25 var(--font-heebo), Heebo, sans-serif; margin: 0; }
@@ -329,6 +379,8 @@
 
 /* ---------- tablet ---------- */
 @media (max-width: 1020px) {
+  .hm-gv-grid { grid-template-columns: 1fr; row-gap: 40px; }
+  .hm-gv-card { max-width: 520px; width: 100%; }
   .hm-menu { display: none; }
   .hm-stamp, .hm-logo { top: 0; }
   .hm-burger { display: block; }
@@ -356,6 +408,27 @@
 
 /* ---------- phone ---------- */
 @media (max-width: 640px) {
+  .hm-gv .hm-wrap { padding-block: 28px 48px; }
+  .hm-gv-deco { width: 100%; height: 91px; }
+  .hm-sec-title.hm-gv-title { display: grid; grid-template-columns: 1fr auto; grid-template-areas: 'h a' 's s'; align-items: center; row-gap: 4px; margin-bottom: 32px; }
+  .hm-gv-title h2 { grid-area: h; }
+  .hm-gv-title a { grid-area: a; }
+  .hm-gv-sub { grid-area: s; font-size: 12.5px; }
+  .hm-gv-bar { padding-bottom: 26px; }
+  .hm-gv-bar i { height: 10px; margin-bottom: 8px; }
+  .hm-gv-bar span { font-size: 11px; padding-inline-end: 2px; }
+  .hm-gv-bar b { font-size: 15px; }
+  .hm-gv-stat { padding: 20px 12px 20px 10px; min-height: 0; }
+  .hm-gv-stat__v { gap: 10px; }
+  .hm-gv-stat__v b { font-size: 44px; }
+  .hm-gv-stat__v em { font-size: 16px; }
+  .hm-gv-stat__l { font-size: 14px; margin-top: 10px; }
+  .hm-gv-sq { grid-template-columns: repeat(9, 8px); margin-top: 16px; }
+  .hm-gv-stats--2 .hm-gv-stat:first-child .hm-gv-sq { grid-template-columns: repeat(13, 8px); }
+  .hm-gv-card { max-width: none; aspect-ratio: 1 / 1; }
+  .hm-gv-card__cap strong { font-size: 26px; }
+  .hm-gv-card__role { font-size: 15px; }
+  .hm-gv.is-loading .hm-gv-main { min-height: 420px; }
   .hm-nav { gap: 10px; height: 58px; }
   .hm-logo img { height: 30px; }
   .hm-stamp { font-size: 10.5px; line-height: 1.3; }

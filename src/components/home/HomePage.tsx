@@ -20,6 +20,9 @@ import { HomeUpdates } from './HomeUpdates'
 import { IndexLedger } from './IndexLedger'
 import { HeroChartSkeleton, IndexLedgerSkeleton } from './HomeSkeletons'
 import { KnessetSeats } from './KnessetSeats'
+import { GovernmentSection } from './GovernmentSection'
+import { usePeopleGender } from './usePeopleGender'
+import { buildGovSummary } from '../../lib/homeGovernment'
 import { buildHomeSeries, latestFact } from './homeIndexes'
 import './home.css'
 
@@ -39,7 +42,14 @@ export function HomePage() {
     [governments],
   )
   const { members, loading: membersLoading } = useKnessetMembers(activeKnesset)
-  const { appointments } = useGovernmentMinisters(activeGovernment)
+  const {
+    appointments,
+    officeCount,
+    loading: governmentLoading,
+  } = useGovernmentMinisters(activeGovernment)
+  const govPersonIds = useMemo(() => [...new Set(appointments.map((a) => a.personId))], [appointments])
+  const genders = usePeopleGender(govPersonIds)
+  const govSummary = useMemo(() => buildGovSummary(appointments, genders), [appointments, genders])
   const { committees } = useKnessetCommittees(activeKnesset?.id ?? null, activeKnesset != null)
 
   const [active, setActive] = useState(0)
@@ -152,6 +162,14 @@ export function HomePage() {
         </div>
 
         <FastFacts facts={facts} />
+
+        <GovernmentSection
+          governmentNumber={activeGovernment?.governmentNumber ?? null}
+          startDate={activeGovernment?.startDate ?? null}
+          officeCount={officeCount}
+          summary={govSummary}
+          loading={governmentLoading || activeGovernment == null}
+        />
 
         <KnessetSeats
           knessetNumber={activeKnesset?.knessetNumber ?? null}
