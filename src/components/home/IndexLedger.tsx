@@ -20,12 +20,12 @@ function sparkPath(values: number[]): string {
     .join(' ')
 }
 
-/** Five government index boxes (latest value, change vs previous period, sparkline). */
+/** Four government index boxes (latest value, change vs previous period, sparkline) and a link to all indexes. */
 export function IndexLedger({ series, active }: { series: HomeSeries[]; active: number }) {
   if (series.length === 0) return null
   return (
     <div className="hm-ledger">
-      {series.map((s, i) => {
+      {series.slice(0, 4).map((s, i) => {
         const last = s.values.length - 1
         const change = changeAt(s, last)
         return (
@@ -54,6 +54,9 @@ export function IndexLedger({ series, active }: { series: HomeSeries[]; active: 
           </Link>
         )
       })}
+      <Link className="hm-cell hm-cell--all" href="/government/dashboard">
+        <span className="hm-cell__btn">לכל מדדי הממשלה</span>
+      </Link>
     </div>
   )
 }

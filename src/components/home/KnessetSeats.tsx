@@ -17,16 +17,7 @@ export type KnessetSeatsProps = {
   knessetNumber: number | null
   parties: SeatParty[]
   source: CoalitionSource
-  governmentNumber: number | null
-  governmentStart: string | null
-  todayLabel: string
   loading: boolean
-}
-
-function dmy(iso: string | null): string | null {
-  if (!iso) return null
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso)
-  return m ? `${m[3]}.${m[2]}.${m[1]}` : null
 }
 
 /** Knesset 120-seat arc with all / coalition / opposition / party filters (prototype r7). */
@@ -34,9 +25,6 @@ export function KnessetSeats({
   knessetNumber,
   parties,
   source,
-  governmentNumber,
-  governmentStart,
-  todayLabel,
   loading,
 }: KnessetSeatsProps) {
   const [bloc, setBloc] = useState<Bloc>('all')
@@ -72,17 +60,6 @@ export function KnessetSeats({
       )
     }
   }
-
-  let note: string
-  if (source === 'government' && governmentNumber != null) {
-    const start = dmy(governmentStart)
-    note = `קואליציה לפי הרכב הממשלה ה־${governmentNumber}${start ? ` (${start})` : ''}.`
-  } else if (source === 'db') {
-    note = 'קואליציה ואופוזיציה לפי סימון הסיעות במאגר.'
-  } else {
-    note = 'אין עדיין נתוני קואליציה לכנסת זו.'
-  }
-  note += ` נכון ל־${todayLabel}.`
 
   return (
     <section className="hm-kn" aria-labelledby="hm-kn-h">
@@ -164,7 +141,6 @@ export function KnessetSeats({
               ) : null}
             </svg>
           </figure>
-          <p className="hm-kn-note">{note}</p>
         </div>
       </div>
     </section>

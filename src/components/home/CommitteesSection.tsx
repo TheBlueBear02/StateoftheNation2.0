@@ -64,11 +64,9 @@ function shortDate(iso: string | null): string | null {
 export function CommitteesSection({
   committees,
   knessetNumber,
-  todayLabel,
 }: {
   committees: KnessetCommittee[]
   knessetNumber: number | null
-  todayLabel: string
 }) {
   const stripRef = useRef<HTMLDivElement | null>(null)
   const [atStart, setAtStart] = useState(true)
@@ -200,14 +198,6 @@ export function CommitteesSection({
             </div>
           </>
         ) : null}
-        <p className="hm-cm-note">
-          {hasChairs
-            ? cards.some((c) => !c.chairName && chairFor(c).name)
-              ? 'יו״ר הוועדה נכון ל־15.12.2026. '
-              : `יו״ר הוועדה נכון ל־${todayLabel}. `
-            : ''}
-          מקור: מאגר המידע הפתוח של הכנסת.
-        </p>
       </div>
     </section>
   )

@@ -29,6 +29,7 @@
 /* ---------- navbar ---------- */
 .hm-header { position: relative; background: var(--paper); z-index: 5; }
 .hm-nav { display: flex; align-items: center; gap: 26px; height: 64px; }
+.hm-logo { position: relative; top: 5px; }
 .hm-logo img { display: block; height: 38px; width: auto; }
 .hm-menu { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; position: relative; top: 10px; }
 .hm-menu a { display: block; padding: 8px 12px; font-size: 16px; position: relative; }
@@ -73,8 +74,8 @@
 .hm-feed li:first-child { border-top: 1px solid var(--ink); }
 .hm-feed li a:hover { text-decoration: underline; }
 .hm-feed time { white-space: nowrap; color: var(--blue-ink); font-weight: 600; font-size: 12.5px; font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 6px; }
-.hm-feed li:nth-child(4) { opacity: 0.55; }
-.hm-feed li:nth-child(5) { opacity: 0.25; }
+.hm-feed li:nth-child(3) { opacity: 0.55; }
+.hm-feed li:nth-child(4) { opacity: 0.25; }
 .hm-feed li { transition: opacity 0.4s; }
 .hm-feed li.is-arriving { animation: hm-arrive 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .hm-feed li.is-arriving time, .hm-feed li.is-arriving a { animation: hm-flash 2.4s ease-out both; }
@@ -157,6 +158,14 @@
 .hm-cell__sp { display: block; width: 90%; height: 28px; margin-top: 8px; }
 .hm-cell__sp path { fill: none; stroke: var(--blue); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
 .hm-ledger + * { margin-top: 0; }
+.hm-cell--all { justify-content: center; }
+.hm-cell--all:hover { background: none; }
+.hm-cell--all::before { display: none; }
+.hm-cell__btn {
+  display: inline-flex; align-items: center; justify-content: center; padding: 12px 20px; border-radius: 8px;
+  background: var(--blue); color: #fff; font-weight: 600; font-size: 15.5px; line-height: 1.3; transition: background 0.15s;
+}
+.hm-cell--all:hover .hm-cell__btn { background: var(--blue-ink); }
 .hm-hero { padding-bottom: 22px; }
 
 /* ---------- fast facts ---------- */
@@ -310,7 +319,7 @@
 /* ---------- tablet ---------- */
 @media (max-width: 1020px) {
   .hm-menu { display: none; }
-  .hm-stamp { top: 0; }
+  .hm-stamp, .hm-logo { top: 0; }
   .hm-burger { display: block; }
   .hm-grid { grid-template-columns: 1fr; }
   .hm-ledger { grid-template-columns: repeat(3, 1fr); }
@@ -359,6 +368,8 @@
     column-gap: 10px; text-align: start; padding: 11px 0; border-inline-start: 0; border-top: 1px solid var(--rule);
   }
   .hm-cell:first-child { border-top: 0; }
+  .hm-cell--all { display: flex; padding: 14px 0 4px; }
+  .hm-cell--all .hm-cell__btn { width: 100%; }
   .hm-cell::before { display: none; }
   .hm-cell__o { display: none; }
   .hm-cell__v { grid-area: v; margin: 0; }
@@ -378,7 +389,7 @@
   .hm-strip__tag { flex: none; display: flex; flex-direction: column; justify-content: center; padding: 0 12px; border-inline-end: 1px solid var(--rule); line-height: 1.25; }
   .hm-strip__tag b { display: flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap; }
   .hm-strip__vp { flex: 1; min-width: 0; overflow: hidden; display: flex; align-items: center; }
-  .hm-strip__track { display: flex; width: max-content; animation: hm-mq 34s linear infinite; }
+  .hm-strip__track { display: flex; width: max-content; animation: hm-mq 56s linear infinite; }
   .hm-strip__it { white-space: nowrap; padding-inline: 16px; }
   .hm-strip__it time { color: var(--blue-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
   .hm-strip__it i { font-style: normal; opacity: 0.45; margin-inline: 8px; }

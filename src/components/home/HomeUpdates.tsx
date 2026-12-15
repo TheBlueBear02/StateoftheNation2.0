@@ -11,11 +11,11 @@ function isToday(item: NewsStripItem): boolean {
 
 function whenText(item: NewsStripItem): string {
   if (!item.whenLabel) return ''
-  return isToday(item) ? `היום ${item.whenLabel}` : item.whenLabel
+  return item.whenLabel
 }
 
 /** Latest updates: list under the subtitle on desktop, ticker strip on phones. Real `site_updates` rows. */
-const FEED_SIZE = 5
+const FEED_SIZE = 4
 const ARRIVE_MS = 3000
 
 export function HomeUpdates({ items }: { items: NewsStripItem[] }) {

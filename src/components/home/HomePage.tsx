@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { SiteFooter } from '../SiteFooter'
 import { useCurrentTermLabel } from '../../hooks/useCurrentTermLabel'
 import { useGovernmentList } from '../../hooks/useGovernmentList'
@@ -23,17 +23,6 @@ import { KnessetSeats } from './KnessetSeats'
 import { buildHomeSeries, latestFact } from './homeIndexes'
 import './home.css'
 
-function todayLabel(): string {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Jerusalem',
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  }).formatToParts(new Date())
-  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? ''
-  return `${get('day')}.${get('month')}.${get('year')}`
-}
-
 /** Redesigned homepage (prototype r7, white version). */
 export function HomePage() {
   const termLabel = useCurrentTermLabel()
@@ -54,8 +43,6 @@ export function HomePage() {
   const { committees } = useKnessetCommittees(activeKnesset?.id ?? null, activeKnesset != null)
 
   const [active, setActive] = useState(0)
-  const [today, setToday] = useState('')
-  useEffect(() => setToday(todayLabel()), [])
 
   const slides: HeroSlide[] = useMemo(
     () =>
@@ -170,16 +157,12 @@ export function HomePage() {
           knessetNumber={activeKnesset?.knessetNumber ?? null}
           parties={parties}
           source={source}
-          governmentNumber={activeGovernment?.governmentNumber ?? null}
-          governmentStart={activeGovernment?.startDate ?? null}
-          todayLabel={today}
           loading={membersLoading}
         />
 
         <CommitteesSection
           committees={committees}
           knessetNumber={activeKnesset?.knessetNumber ?? null}
-          todayLabel={today}
         />
       </main>
       <SiteFooter />
