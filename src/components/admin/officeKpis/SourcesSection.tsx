@@ -10,6 +10,7 @@ import {
 } from '../../../lib/officeKpiPipeline'
 import { hostOf, sourcesFor, type SourceKind } from '../../../lib/officeKpiSources'
 import { formatDate, timeAgo } from '../adminFormat'
+import { fileInUse } from './fileInUse'
 
 /**
  * True once the nightly pipeline prefers the newest uploaded file over what it
@@ -128,8 +129,7 @@ function Files({ docKey, frequency }: { docKey: string; frequency: string | null
     void load()
   }, [load])
 
-  const newestUpload = docs?.find((d) => d.uploaded)?.id ?? null
-  const inUse = PIPELINE_READS_UPLOADS && newestUpload != null ? newestUpload : (docs?.[0]?.id ?? null)
+  const inUse = docs ? fileInUse(docs, frequency, PIPELINE_READS_UPLOADS) : null
   const shown = docs ? (all ? docs : docs.slice(0, 5)) : []
 
   return (

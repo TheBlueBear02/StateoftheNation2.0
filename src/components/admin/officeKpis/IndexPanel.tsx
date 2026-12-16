@@ -172,7 +172,9 @@ function CandidateReview({
           </footer>
         </blockquote>
       ) : null}
-      {candidate.sourceUrl ? (
+      {candidate.sourceUrl?.startsWith('upload://') ? (
+        <p className="ad-cand__m">מתוך קובץ שהועלה: {candidate.sourceUrl.slice('upload://'.length)}</p>
+      ) : candidate.sourceUrl ? (
         <a className="ad-link" href={candidate.sourceUrl} target="_blank" rel="noreferrer">
           פתיחת המקור לבדיקה
         </a>
