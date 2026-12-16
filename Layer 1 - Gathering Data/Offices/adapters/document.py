@@ -176,9 +176,13 @@ class DocumentAdapter:
         upload = pick_yearly_upload(rows)
         if upload is not None:
             log.info("document[%s]: using uploaded file %s (edition %s)", doc_key, upload["url"], upload["edition"])
-            cached = self._load_upload(doc_key, upload)
-            since = min(t.since for t in tasks)
-            return self._extract(spec, cached, entries, since=since, today=today)
+            try:
+                cached = self._load_upload(doc_key, upload)
+            except Exception as exc:  # noqa: BLE001 — a broken upload must not block the online source
+                log.warning("document[%s]: uploaded file unavailable, searching online: %s", doc_key, exc)
+            else:
+                since = min(t.since for t in tasks)
+                return self._extract(spec, cached, entries, since=since, today=today)
         return self._fetch_single_edition(spec, tasks, entries, today)
 
     def _stored_documents(self, doc_key: str) -> list[dict]:

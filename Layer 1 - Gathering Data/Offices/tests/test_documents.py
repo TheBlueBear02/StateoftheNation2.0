@@ -527,3 +527,18 @@ def test_document_adapter_reads_uploaded_file_before_discovery(tmp_path, monkeyp
     obs = adapter.fetch([FetchTask(ENTRIES[20], since=date(2020, 1, 1))], today=date(2026, 12, 16))
     assert store.downloaded == [f"police_yearbook/2024/{sha}.pdf"]
     assert [(o.key, o.value) for o in obs] == [(20, 123)]
+
+
+def test_document_adapter_falls_back_to_discovery_when_upload_download_fails(monkeypatch):
+    import adapters.document as docmod
+
+    class Broken(_UploadStore):
+        def download_document(self, path):
+            raise RuntimeError("storage down")
+
+    called = []
+    monkeypatch.delenv("OFFICE_KPI_DOC_FIXTURES", raising=False)
+    monkeypatch.setattr(docmod.DocumentAdapter, "_fetch_single_edition", lambda self, *a: called.append(1) or [])
+    adapter = DocumentAdapter(store=Broken([_row(7, "upload://a.pdf", "2024", "2026-12-16")], b""), docs=DOCS)
+    assert adapter.fetch([FetchTask(ENTRIES[20], since=date(2020, 1, 1))], today=date(2026, 12, 16)) == []
+    assert called == [1]
