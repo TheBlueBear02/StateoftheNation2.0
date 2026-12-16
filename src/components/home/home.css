@@ -364,8 +364,8 @@
 .hm-cm-top { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: clamp(28px, 5vw, 64px); align-items: stretch; margin-bottom: clamp(28px, 3.6vw, 44px); }
 .hm-cm-side { min-width: 0; }
 .hm-cm-side .hm-sec-title { margin-bottom: 24px; }
-.hm-cm-lead { display: block; margin: 0; min-height: 0; position: relative; }
-.hm-cm-lead img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; border: 1px solid var(--rule); border-radius: 4px; background: #fff; }
+.hm-cm-lead { display: block; margin: 0; align-self: start; }
+.hm-cm-lead img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 4px; background: #fff; }
 
 .hm-cv h3 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px; font-size: 13px; font-weight: 700; line-height: 1.5; }
 .hm-cv h3 small { margin-inline-start: auto; font-weight: 400; color: var(--ink3); font-size: 11.5px; }
@@ -481,7 +481,7 @@
   .hm-kn-arc { margin-bottom: 20px; }
   .hm-cm-top { grid-template-columns: 1fr; row-gap: 20px; }
   .hm-cm-lead { justify-self: stretch; }
-  .hm-cm-lead img { position: static; width: 100%; height: auto; max-width: 480px; margin-inline: auto; }
+  .hm-cm-lead img { max-width: 480px; margin-inline: auto; }
   .hm-d-table, .hm-cm-bar { display: none; }
 }
 

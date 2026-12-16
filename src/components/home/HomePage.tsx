@@ -137,10 +137,10 @@ export function HomePage() {
             <div className="hm-grid">
               <div>
                 <h1 className="hm-h1">
-                  נותנים לנתונים לדבר<span className="hm-h1__dot">.</span>
+                  תנו לנתונים לדבר<span className="hm-h1__dot">.</span>
                 </h1>
                 <p className="hm-sub">
-                  אוספים ומנגישים מידע ממגוון מקורות ציבוריים במקום אחד על מנת שיהיה קל להבין מה באמת{' '}
+                  האתר מציג מידע ממגוון מקורות ציבוריים בצורה פשוטה ונוחה על מנת שנדע מה באמת{' '}
                   <span className="hm-nm">מצב האומה</span>
                 </p>
                 <HomeUpdates items={updates} />
