@@ -49,7 +49,7 @@ function AdminGate({ children }: { children: ReactNode }) {
       </p>
     )
   }
-  if (!checked) return null
+  if (!checked) return <p className="ad-empty">טוען…</p>
   if (unlocked) return <>{children}</>
 
   return (
