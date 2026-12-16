@@ -16,7 +16,7 @@ import { CommitteesSection } from './CommitteesSection'
 import { FastFacts, type FastFact } from './FastFacts'
 import { HeroIndexChart, type HeroSlide } from './HeroIndexChart'
 import { HomeHeader } from './HomeHeader'
-import { HomeUpdates } from './HomeUpdates'
+import { HomeUpdates, HomeUpdatesStrip } from './HomeUpdates'
 import { IndexLedger } from './IndexLedger'
 import { HeroChartSkeleton, IndexLedgerSkeleton } from './HomeSkeletons'
 import { KnessetSeats } from './KnessetSeats'
@@ -137,13 +137,11 @@ export function HomePage() {
             <div className="hm-grid">
               <div>
                 <h1 className="hm-h1">
-                  פחות סיסמאות,
-                  <br />
-                  יותר נתונים.
+                  נותנים לנתונים לדבר<span className="hm-h1__dot">.</span>
                 </h1>
                 <p className="hm-sub">
-                  אנחנו אוספים מידע ממקורות ציבוריים והופכים אותו למאגר נתונים מאומת ומונגש על מנת
-                  שניתן יהיה להבין בפשטות, מה באמת <span className="hm-nm">מצב האומה</span>.
+                  אוספים ומנגישים מידע ממגוון מקורות ציבוריים במקום אחד על מנת שיהיה קל להבין מה באמת{' '}
+                  <span className="hm-nm">מצב האומה</span>
                 </p>
                 <HomeUpdates items={updates} />
               </div>
@@ -152,6 +150,7 @@ export function HomePage() {
               ) : indexesLoading ? (
                 <HeroChartSkeleton />
               ) : null}
+              <HomeUpdatesStrip items={updates} />
             </div>
             {series.length > 0 ? (
               <IndexLedger series={series} active={safeActive} />
@@ -179,6 +178,7 @@ export function HomePage() {
 
         <CommitteesSection
           committees={committees}
+          knessetId={activeKnesset?.id ?? null}
           knessetNumber={activeKnesset?.knessetNumber ?? null}
         />
       </main>

@@ -182,6 +182,9 @@ export function GovernmentSection({
                 </Stat>
               </div>
             </div>
+            <Link className="hm-gv-more" href="/government">
+              <span className="hm-cell__btn">לעוד מידע על הממשלה</span>
+            </Link>
             <MemberCard members={members} />
           </div>
         )}

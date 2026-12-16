@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { KnessetCommittee } from '../../lib/committeeTypes'
-import { CommitteeVotesPlaceholder } from './CommitteeVotesPlaceholder'
+import { CommitteeMeetings } from './CommitteeMeetings'
 
 /**
  * Cut-out chair portraits from the r7 prototype, used only when the DB says
@@ -63,9 +63,11 @@ function shortDate(iso: string | null): string | null {
 
 export function CommitteesSection({
   committees,
+  knessetId,
   knessetNumber,
 }: {
   committees: KnessetCommittee[]
+  knessetId: number | null
   knessetNumber: number | null
 }) {
   const stripRef = useRef<HTMLDivElement | null>(null)
@@ -105,8 +107,8 @@ export function CommitteesSection({
     s.scrollBy({ left: d * w * 2, behavior: smooth ? 'smooth' : 'auto' })
   }
 
-  const committeeHref = (c: KnessetCommittee) => {
-    const params = new URLSearchParams({ committee: String(c.id) })
+  const committeeHref = (committeeId: number) => {
+    const params = new URLSearchParams({ committee: String(committeeId) })
     if (knessetNumber != null) params.set('knesset', String(knessetNumber))
     return `/knesset/committees?${params.toString()}`
   }
@@ -125,7 +127,7 @@ export function CommitteesSection({
               <h2 id="hm-cm-h">ועדות הכנסת</h2>
               <Link href="/knesset/committees">לכל הוועדות</Link>
             </div>
-            <CommitteeVotesPlaceholder />
+            <CommitteeMeetings knessetId={knessetId} committeeHref={committeeHref} />
           </div>
           <Link className="hm-cm-lead" href="/knesset/committees" aria-label="לעמוד ועדות הכנסת">
             <img
@@ -170,7 +172,7 @@ export function CommitteesSection({
                     key={c.id}
                     className="hm-cc"
                     role="listitem"
-                    href={committeeHref(c)}
+                    href={committeeHref(c.id)}
                     aria-label={`${c.name}${chair.name ? ` — יו״ר: ${chair.name}` : ''}. למידע על הועדה`}
                   >
                     <span className="hm-cc__body">

@@ -139,7 +139,7 @@ export function HeroIndexChart({
       label={series.title}
       maxTicks={mode === 'inline' ? 3 : undefined}
       gutter={mode === 'inline' ? gutter : undefined}
-      valueLabels={mode === 'inline' ? 'sparse' : 'auto'}
+      valueLabels={mode === 'inline' ? 'all' : 'auto'}
       area
       className={mode === 'inline' ? 'hm-chart' : undefined}
     />

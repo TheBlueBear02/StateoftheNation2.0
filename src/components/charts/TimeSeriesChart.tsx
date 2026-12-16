@@ -34,8 +34,8 @@ export type TimeSeriesChartProps = {
   maxTicks?: number
   /** Left gutter for y labels; defaults per SPEC (36 / 46px). */
   gutter?: number
-  /** Bar value labels: `auto` (SPEC rule) or `sparse` (first, max and selected). */
-  valueLabels?: 'auto' | 'sparse'
+  /** Bar value labels: `auto` (SPEC rule: only when bars are wide enough) or `all`. */
+  valueLabels?: 'auto' | 'all'
   /** Fill under the line. */
   area?: boolean
   onInteract?: () => void
@@ -43,7 +43,6 @@ export type TimeSeriesChartProps = {
 }
 
 const BLUE = '#4890fd'
-const PALE = '#bcd3fb'
 const INK = '#14171c'
 const RULE = '#e2e4e8'
 
@@ -148,23 +147,23 @@ export function TimeSeriesChart({
     if (isBar) {
       const gap = Math.min(8, Math.max(3, slot * 0.16))
       const bw = Math.max(1, Math.min(slot - gap, 64))
-      const maxIdx = visible.indexOf(Math.max(...visible)) + start
-      const showAll = valueLabels === 'auto' && slot >= (wide ? 34 : 44)
+      const showAll = valueLabels === 'all' || slot >= (wide ? 34 : 44)
+      // Narrow bars (phones): shrink the value labels just enough to keep neighbours apart.
+      const longest = Math.max(...visible.map((v) => formatNumber(v, decimals).length))
+      const fitSize = (slot - 1) / (longest * 0.5)
+      const labelStyle = showAll && fitSize < 10.5 ? { fontSize: Math.max(8, fitSize) } : undefined
       const base = yAt(Math.max(0, scale.min))
       marks = points.slice(start, end).map((p, k) => {
         const i = start + k
         const x = xAt(i)
         const y = yAt(p.value)
         const on = i === sel
-        const labelled =
-          on ||
-          showAll ||
-          (valueLabels === 'sparse' && (i === start || i === maxIdx))
+        const labelled = on || showAll
         return (
           <g key={i}>
-            <path d={barPath(x - bw / 2, bw, y, base)} fill={on ? BLUE : PALE} />
+            <path d={barPath(x - bw / 2, bw, y, base)} className={on ? 'tsc-bar is-on' : 'tsc-bar'} />
             {labelled ? (
-              <text x={x} y={Math.min(y, base) - 5} textAnchor="middle" className={on ? 'tsc-sv' : 'tsc-vl'}>
+              <text x={x} y={Math.min(y, base) - 5} textAnchor="middle" className={on ? 'tsc-sv' : 'tsc-vl'} style={labelStyle}>
                 {formatNumber(p.value, decimals)}
               </text>
             ) : null}
@@ -206,7 +205,6 @@ export function TimeSeriesChart({
             />
           ) : null}
           <path d={d} fill="none" stroke={BLUE} strokeWidth={2.4} strokeLinejoin="round" strokeLinecap="round" />
-          <line x1={sx} x2={sx} y1={insets.top} y2={H - insets.bottom} stroke={INK} strokeWidth={1} strokeDasharray="3 3" />
           {pointLabels.map((i) => (
             <circle key={`p${i}`} cx={xAt(i)} cy={yAt(points[i]!.value)} r={3} fill={BLUE} stroke="#fff" strokeWidth={1.5} />
           ))}

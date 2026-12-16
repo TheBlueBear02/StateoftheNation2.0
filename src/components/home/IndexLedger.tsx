@@ -1,12 +1,15 @@
 'use client'
 
 import Link from 'next/link'
-import { formatSigned } from '../charts/chartMath'
+import { formatSigned, yearOf } from '../charts/chartMath'
 import { changeAt, formatValue, pointPeriod, type HomeSeries } from './homeIndexes'
 
-/** Sparkline path in a 100×30 box (last 14 points). */
-function sparkPath(values: number[]): string {
-  const v = values.slice(-14)
+const SPARK_YEARS = 5
+
+/** Sparkline path in a 100×30 box: the last 5 calendar years up to the latest point. */
+function sparkPath({ values, labels }: HomeSeries): string {
+  const lastYear = Number(yearOf(labels[labels.length - 1] ?? ''))
+  const v = values.filter((_, i) => Number(yearOf(labels[i]!)) > lastYear - SPARK_YEARS)
   if (v.length < 2) return ''
   const lo = Math.min(...v)
   const hi = Math.max(...v)
@@ -49,7 +52,7 @@ export function IndexLedger({ series, active }: { series: HomeSeries[]; active: 
               ) : null}
             </span>
             <svg className="hm-cell__sp" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true">
-              <path d={sparkPath(s.values)} vectorEffect="non-scaling-stroke" />
+              <path d={sparkPath(s)} vectorEffect="non-scaling-stroke" />
             </svg>
             <span className="hm-cell__y">{pointPeriod(s, last)}</span>
           </Link>

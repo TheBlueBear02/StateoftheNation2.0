@@ -22,6 +22,12 @@
 }
 .tsc text.tsc-vl { fill: #4a4f58; font-size: 12px; }
 .tsc text.tsc-sv { fill: #14171c; font-size: 12px; font-weight: 600; }
+/* Bars share one colour; the pointed-at bar is slightly lighter. The popup keeps its
+   selected bar lighter because the table and steppers also move the selection. */
+.tsc-bar { fill: #6ca5fd; transition: fill 0.12s; }
+.tsc:hover .tsc-bar.is-on,
+.tsc:focus-visible .tsc-bar.is-on,
+.chp-ch .tsc-bar.is-on { fill: #90bbfe; }
 @media (min-width: 900px) { .tsc { height: 300px; } }
 
 /* ---- inline frame ---- */
