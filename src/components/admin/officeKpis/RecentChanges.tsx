@@ -22,13 +22,15 @@ export function RecentChanges({
   onSelect: (indexId: number) => void
 }) {
   const [filter, setFilter] = useState<Filter>('all')
+  const [open, setOpen] = useState(false)
+  const [depth, setDepth] = useState(1)
 
   const items = useMemo(
     () =>
-      runs.flatMap((run) =>
+      runs.slice(0, depth).flatMap((run) =>
         (run.summary?.changes ?? []).map((c, i) => ({ ...c, runId: run.id, at: run.finished_at, key: `${run.id}-${i}` })),
       ),
-    [runs],
+    [runs, depth],
   )
   const counts = useMemo(
     () => ({
@@ -40,19 +42,40 @@ export function RecentChanges({
   )
   const visible = items.filter((c) => filter === 'all' || c.status === filter)
 
-  if (items.length === 0) {
-    return <p className="ad-empty">הריצות האחרונות לא הכניסו ערכים חדשים.</p>
-  }
-
   const segs: { key: Filter; label: string }[] = [
     { key: 'all', label: 'הכל' },
     { key: 'published', label: 'פורסמו אוטומטית' },
     { key: 'pending', label: 'ממתינים לאישור' },
   ]
 
+  const lastCount = runs[0]?.summary?.changes?.length ?? 0
+  const depths = [1, 5, 20].filter((d, i) => i === 0 || runs.length > [1, 5, 20][i - 1]!)
+
   return (
-    <>
+    <section className="ad-sec" aria-labelledby="ad-ch-h">
+      <h2 className="ad-sec__h ad-fold" id="ad-ch-h">
+        <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+          <span className="ad-mx__chev" aria-hidden="true" />
+          ערכים שנכנסו לאחרונה
+        </button>
+        <span>
+          {runs.length === 0
+            ? 'אין ריצות רשומות'
+            : lastCount === 0
+              ? 'הריצה האחרונה לא הכניסה ערכים'
+              : `${lastCount} ערכים בריצה האחרונה`}
+        </span>
+      </h2>
+      {open ? (
+        <>
       <div className="ad-filters">
+        <div className="ad-seg" role="group" aria-label="כמה ריצות להציג">
+          {depths.map((d) => (
+            <button key={d} type="button" aria-pressed={depth === d} onClick={() => setDepth(d)}>
+              {d === 1 ? 'הריצה האחרונה' : `${Math.min(d, runs.length)} ריצות`}
+            </button>
+          ))}
+        </div>
         <div className="ad-seg" role="group" aria-label="סינון ערכים">
           {segs.map((s) => (
             <button key={s.key} type="button" aria-pressed={filter === s.key} onClick={() => setFilter(s.key)}>
@@ -62,6 +85,9 @@ export function RecentChanges({
           ))}
         </div>
       </div>
+      {items.length === 0 ? (
+        <p className="ad-empty">{depth === 1 ? 'הריצה האחרונה לא הכניסה ערכים חדשים.' : 'הריצות האלה לא הכניסו ערכים חדשים.'}</p>
+      ) : (
       <div className="ad-matrix">
         <table className="ad-ch">
           <thead>
@@ -116,6 +142,9 @@ export function RecentChanges({
           </tbody>
         </table>
       </div>
-    </>
+      )}
+        </>
+      ) : null}
+    </section>
   )
 }

@@ -243,13 +243,7 @@ export function OfficeKpisDashboard() {
         <RunStrip runs={runs} />
       </section>
 
-      <section className="ad-sec" aria-labelledby="ad-ch-h">
-        <div className="ad-sec__h">
-          <h2 id="ad-ch-h">ערכים שנכנסו לאחרונה</h2>
-          <span>מ־{runs.length} הריצות האחרונות · לחיצה על שורה פותחת את המדד</span>
-        </div>
-        <RecentChanges runs={runs} onSelect={setSelected} />
-      </section>
+      <RecentChanges runs={runs} onSelect={setSelected} />
 
       <section className="ad-sec" aria-labelledby="ad-cov-h">
         <div className="ad-sec__h">
