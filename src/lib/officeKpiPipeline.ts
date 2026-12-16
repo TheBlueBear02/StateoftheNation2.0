@@ -16,6 +16,22 @@ export type OfficeKpiRunSummary = {
   pending?: number
   rejected?: number
   errors?: Record<string, string>
+  changes?: OfficeKpiRunChange[]
+}
+
+export type OfficeKpiRunChange = {
+  key: number
+  index_id: number
+  name: string
+  office: string
+  label: string
+  value: number
+  previous_value: number | null
+  kind: string
+  status: string
+  method: string
+  flags: string[]
+  source_url: string | null
 }
 
 export type OfficeKpiPipelineRun = {
@@ -324,4 +340,86 @@ export const CHECK_STATUS_HE: Record<string, string> = {
   found: 'נמצא',
   overdue: 'באיחור',
   error: 'שגיאה',
+}
+
+export type OfficeKpiCoverageIndex = {
+  indexId: number
+  name: string
+  kind: 'kpi' | 'policy'
+  source: string | null
+  registry: {
+    key: number
+    frequency: 'yearly' | 'monthly'
+    adapterFamily: string
+    tier: string
+    automated: boolean
+    release: {
+      window?: string
+      year_offset?: number
+      min_lag_days?: number
+      max_lag_days?: number
+      check_every_days?: number
+    }
+  } | null
+  /** Published points, oldest first: date, value, label. */
+  points: { d: string; v: number; l: string }[]
+  check: {
+    targetPeriod: string
+    windowStart: string | null
+    windowEnd: string | null
+    lastCheckedAt: string | null
+    attempts: number
+    status: string
+    lastError: string | null
+  } | null
+  /** Pending / approved candidates, newest first. */
+  candidates: OfficeKpiCandidate[]
+}
+
+export type OfficeKpiCoverageOffice = {
+  officeId: number
+  officeName: string
+  indexes: OfficeKpiCoverageIndex[]
+}
+
+export async function fetchOfficeKpiCoverage(): Promise<
+  | { ok: true; asOf: string; offices: OfficeKpiCoverageOffice[] }
+  | { ok: false; error: string }
+> {
+  try {
+    const response = await fetch('/api/office-kpis/coverage', {
+      headers: { ...secretHeaders() },
+      cache: 'no-store',
+    })
+    const body = (await response.json()) as
+      | { ok: true; asOf: string; offices: OfficeKpiCoverageOffice[] }
+      | { ok: false; error: string }
+    if (!response.ok) {
+      return body.ok === false ? body : { ok: false, error: 'טעינת הכיסוי נכשלה' }
+    }
+    return body
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'טעינת הכיסוי נכשלה' }
+  }
+}
+
+export const ADAPTER_FAMILY_HE: Record<string, string> = {
+  obudget: 'מפתח התקציב',
+  cbs_price: 'למ״ס, מדדי מחירים',
+  cbs_series: 'למ״ס, סדרות',
+  worldbank: 'הבנק העולמי',
+  boi_sdmx: 'בנק ישראל',
+  datagov: 'data.gov.il',
+  curated: 'קובץ ידני',
+  document: 'מסמך PDF',
+  manual_watch: 'מעקב ידני',
+  shkifut: 'שקיפות בחינוך',
+}
+
+export const TIER_HE: Record<string, string> = {
+  A: 'ממשק רשמי',
+  "A'": 'ממשק לא רשמי',
+  B: 'קובץ',
+  C: 'PDF ומודל שפה',
+  D: 'ידני',
 }

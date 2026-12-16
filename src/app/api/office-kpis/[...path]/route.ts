@@ -218,6 +218,40 @@ async function handleSaveSiteUpdate(
   return jsonOk({ ok: true, siteUpdate: data })
 }
 
+function mapCandidate(
+  row: CandidateRow,
+  meta: { name: string; officeName: string } | undefined,
+) {
+  const flags = Array.isArray(row.validation?.flags)
+    ? (row.validation!.flags as string[])
+    : []
+  return {
+    id: row.id,
+    indexId: row.index_id,
+    indexName: meta?.name ?? `מדד ${row.index_id}`,
+    officeName: meta?.officeName ?? '',
+    recordedAt: row.recorded_at,
+    label: row.label,
+    value: Number(row.value),
+    previousValue:
+      row.previous_value === null || row.previous_value === undefined
+        ? null
+        : Number(row.previous_value),
+    rawValue: row.raw_value,
+    method: row.method,
+    confidence: row.confidence,
+    sourceUrl: row.source_url,
+    evidence: row.evidence,
+    flags,
+    kind: row.kind,
+    status: row.status,
+    reviewedBy: row.reviewed_by,
+    reviewedAt: row.reviewed_at,
+    createdAt: row.created_at,
+    needsApproval: row.status === 'pending' || row.status === 'approved',
+  }
+}
+
 async function handleCandidates(request: NextRequest, client: SupabaseClient) {
   const url = new URL(request.url)
   const statusParam = url.searchParams.get('status')
@@ -250,38 +284,7 @@ async function handleCandidates(request: NextRequest, client: SupabaseClient) {
     rows.map((r) => r.index_id),
   )
 
-  const candidates = rows.map((row) => {
-    const meta = indexMap.get(row.index_id)
-    const flags =
-      Array.isArray(row.validation?.flags)
-        ? (row.validation!.flags as string[])
-        : []
-    return {
-      id: row.id,
-      indexId: row.index_id,
-      indexName: meta?.name ?? `מדד ${row.index_id}`,
-      officeName: meta?.officeName ?? '',
-      recordedAt: row.recorded_at,
-      label: row.label,
-      value: Number(row.value),
-      previousValue:
-        row.previous_value === null || row.previous_value === undefined
-          ? null
-          : Number(row.previous_value),
-      rawValue: row.raw_value,
-      method: row.method,
-      confidence: row.confidence,
-      sourceUrl: row.source_url,
-      evidence: row.evidence,
-      flags,
-      kind: row.kind,
-      status: row.status,
-      reviewedBy: row.reviewed_by,
-      reviewedAt: row.reviewed_at,
-      createdAt: row.created_at,
-      needsApproval: row.status === 'pending' || row.status === 'approved',
-    }
-  })
+  const candidates = rows.map((row) => mapCandidate(row, indexMap.get(row.index_id)))
 
   return jsonOk({ ok: true, candidates })
 }
@@ -492,6 +495,169 @@ async function handleBoard(client: SupabaseClient) {
   })
 }
 
+const CANDIDATE_COLUMNS =
+  'id, index_id, recorded_at, label, value, raw_value, method, confidence, source_url, evidence, validation, kind, previous_value, status, reviewed_by, reviewed_at, created_at'
+
+/** PostgREST caps a response at 1000 rows; page through bigger reads. */
+async function selectAll<T>(
+  build: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
+): Promise<T[]> {
+  const out: T[] = []
+  const page = 1000
+  for (let from = 0; from < 50_000; from += page) {
+    const { data, error } = await build(from, from + page - 1)
+    if (error) throw new Error(error.message)
+    const rows = data ?? []
+    out.push(...rows)
+    if (rows.length < page) break
+  }
+  return out
+}
+
+/**
+ * Everything the admin coverage matrix needs in one call: every shown index
+ * with its registry entry, published points, open candidates and the latest
+ * kpi_check_state row.
+ */
+async function handleCoverage(client: SupabaseClient) {
+  const { data: offices, error: officeError } = await client
+    .from('offices')
+    .select('id, name, knesset_category_name, is_shown')
+    .eq('is_shown', true)
+  if (officeError) return jsonError(officeError.message, 500)
+
+  const officeRows = offices ?? []
+  const officeIds = officeRows.map((o) => o.id as number)
+  if (officeIds.length === 0) {
+    return jsonOk({ ok: true, asOf: new Date().toISOString(), offices: [] })
+  }
+
+  const { data: indexes, error: indexError } = await client
+    .from('indexes')
+    .select('id, office_id, name, is_kpi, source')
+    .in('office_id', officeIds)
+    .eq('is_shown', true)
+  if (indexError) return jsonError(indexError.message, 500)
+
+  const indexRows = indexes ?? []
+  const indexIds = indexRows.map((i) => i.id as number)
+
+  const [points, candidates, checks] = await Promise.all([
+    selectAll<{ index_id: number; recorded_at: string; label: string; value: number }>(
+      (from, to) =>
+        client
+          .from('index_data')
+          .select('index_id, recorded_at, label, value')
+          .in('index_id', indexIds)
+          .order('index_id', { ascending: true })
+          .order('recorded_at', { ascending: true })
+          .range(from, to),
+    ),
+    selectAll<CandidateRow>((from, to) =>
+      client
+        .from('index_data_candidates')
+        .select(CANDIDATE_COLUMNS)
+        .in('index_id', indexIds)
+        .in('status', ['pending', 'approved'])
+        .order('created_at', { ascending: false })
+        .range(from, to),
+    ),
+    selectAll<{
+      index_id: number
+      target_period: string
+      window_start: string | null
+      window_end: string | null
+      last_checked_at: string | null
+      attempts: number
+      status: string
+      last_error: string | null
+    }>((from, to) =>
+      client
+        .from('kpi_check_state')
+        .select(
+          'index_id, target_period, window_start, window_end, last_checked_at, attempts, status, last_error',
+        )
+        .in('index_id', indexIds)
+        .order('target_period', { ascending: false })
+        .range(from, to),
+    ),
+  ])
+
+  const pointsByIndex = new Map<number, { d: string; v: number; l: string }[]>()
+  for (const p of points) {
+    const list = pointsByIndex.get(p.index_id) ?? []
+    list.push({ d: String(p.recorded_at).slice(0, 10), v: Number(p.value), l: String(p.label) })
+    pointsByIndex.set(p.index_id, list)
+  }
+
+  const officeNameById = new Map<number, string>()
+  for (const o of officeRows) officeNameById.set(o.id as number, String(o.name))
+
+  const candidatesByIndex = new Map<number, CandidateRow[]>()
+  for (const c of candidates) {
+    const list = candidatesByIndex.get(c.index_id) ?? []
+    list.push(c)
+    candidatesByIndex.set(c.index_id, list)
+  }
+
+  // Newest target period first, so the first row per index is the one being hunted.
+  const checkByIndex = new Map<number, (typeof checks)[number]>()
+  for (const c of checks) if (!checkByIndex.has(c.index_id)) checkByIndex.set(c.index_id, c)
+
+  const byOffice = new Map<number, { officeId: number; officeName: string; indexes: unknown[] }>()
+  for (const idx of indexRows) {
+    const officeId = idx.office_id as number
+    const officeName = officeNameById.get(officeId) ?? ''
+    const registry =
+      OFFICE_KPI_REGISTRY.find((e) => e.name === idx.name && officesMatch(e.office, officeName)) ??
+      null
+    const check = checkByIndex.get(idx.id as number) ?? null
+    const meta = { name: String(idx.name), officeName }
+    const bucket = byOffice.get(officeId) ?? { officeId, officeName, indexes: [] }
+    bucket.indexes.push({
+      indexId: idx.id,
+      name: String(idx.name),
+      kind: idx.is_kpi ? 'kpi' : 'policy',
+      source: (idx.source as string | null) ?? null,
+      registry: registry
+        ? {
+            key: registry.key,
+            frequency: registry.frequency,
+            adapterFamily: registry.adapterFamily,
+            tier: registry.tier,
+            automated: registry.automated,
+            release: registry.release,
+          }
+        : null,
+      points: pointsByIndex.get(idx.id as number) ?? [],
+      check: check
+        ? {
+            targetPeriod: check.target_period,
+            windowStart: check.window_start,
+            windowEnd: check.window_end,
+            lastCheckedAt: check.last_checked_at,
+            attempts: check.attempts,
+            status: check.status,
+            lastError: check.last_error,
+          }
+        : null,
+      candidates: (candidatesByIndex.get(idx.id as number) ?? []).map((c) => mapCandidate(c, meta)),
+    })
+    byOffice.set(officeId, bucket)
+  }
+
+  const rank = (name: string) => {
+    const i = OFFICE_DISPLAY_ORDER.findIndex((fragment) => name.includes(fragment))
+    return i === -1 ? 999 : i
+  }
+  const officesOut = [...byOffice.values()].sort((a, b) => {
+    const d = rank(a.officeName) - rank(b.officeName)
+    return d !== 0 ? d : a.officeName.localeCompare(b.officeName, 'he')
+  })
+
+  return jsonOk({ ok: true, asOf: new Date().toISOString(), offices: officesOut })
+}
+
 async function publishCandidate(
   client: SupabaseClient,
   candidate: CandidateRow,
@@ -639,6 +805,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
     if (route === 'candidates') return await handleCandidates(request, client)
     if (route === 'freshness') return await handleFreshness(client)
     if (route === 'board') return await handleBoard(client)
+    if (route === 'coverage') return await handleCoverage(client)
     return jsonError('נתיב לא נמצא', 404)
   } catch (err) {
     return jsonError(err instanceof Error ? err.message : 'שגיאה', 500)
