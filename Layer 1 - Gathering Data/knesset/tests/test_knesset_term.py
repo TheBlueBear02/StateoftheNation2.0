@@ -496,6 +496,44 @@ class ConsistencyTests(unittest.TestCase):
             empty["issues"][0]["code"], "active_government_without_ministers"
         )
 
+    def test_agenda_items_missing_from_the_db_fail(self) -> None:
+        missing = evaluate_consistency(
+            self._facts(
+                odata_session_item_ids=frozenset({1, 2, 3}),
+                db_session_item_ids=frozenset({1}),
+            )
+        )
+        self.assertFalse(missing["ok"])
+        self.assertEqual(
+            missing["issues"][0]["code"], "missing_committee_session_items"
+        )
+        self.assertEqual(missing["committee_session_items_odata"], 3)
+        self.assertEqual(missing["committee_session_items_db"], 1)
+
+    def test_extra_stored_agenda_items_are_not_a_failure(self) -> None:
+        report = evaluate_consistency(
+            self._facts(
+                odata_session_item_ids=frozenset({1}),
+                db_session_item_ids=frozenset({1, 9}),
+            )
+        )
+        self.assertTrue(report["ok"])
+        self.assertEqual(report["issues"], [])
+
+    def test_missing_agenda_table_and_unreadable_odata_fail(self) -> None:
+        table = evaluate_consistency(
+            self._facts(committee_session_items_table_ready=False)
+        )
+        self.assertEqual(
+            table["issues"][0]["code"], "committee_session_items_table_missing"
+        )
+        unread = evaluate_consistency(
+            self._facts(odata_session_item_lookup_ok=False)
+        )
+        self.assertEqual(
+            unread["issues"][0]["code"], "odata_committee_session_items_unreadable"
+        )
+
     def test_null_factions_warn_during_grace_and_fail_after(self) -> None:
         start = date(2026, 11, 10)
         facts = self._facts(

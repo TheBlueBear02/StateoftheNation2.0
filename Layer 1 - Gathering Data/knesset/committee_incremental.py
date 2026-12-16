@@ -25,6 +25,7 @@ log = logging.getLogger(__name__)
 
 COMMITTEE_PIPELINE = "knesset-committees"
 SESSION_RESOURCE = "committee_session"
+ITEM_RESOURCE = "committee_session_item"
 
 
 def session_query_since(
@@ -78,8 +79,8 @@ def advance_session_watermark(
     return watermark_after_fetch(previous, rows, source="odata")
 
 
-def read_committee_session_watermark(sb) -> datetime | None:
-    """Last committed LastUpdatedDate for current-term session metadata.
+def read_committee_watermark(sb, resource: str) -> datetime | None:
+    """Last committed LastUpdatedDate for one committees-pipeline resource.
 
     A cancelled run that checkpointed a page is visible here even when the
     surrounding sync row was never written. Success rows that predate
@@ -91,14 +92,15 @@ def read_committee_session_watermark(sb) -> datetime | None:
             sb.table("pipeline_sync_state")
             .select("resource, watermark")
             .eq("pipeline", COMMITTEE_PIPELINE)
-            .eq("resource", SESSION_RESOURCE)
+            .eq("resource", resource)
             .execute()
             .data
             or []
         )
     except Exception as exc:
         log.warning(
-            "Could not read committee session watermark from pipeline_sync_state (%s)",
+            "Could not read %s watermark from pipeline_sync_state (%s)",
+            resource,
             exc,
         )
         state_rows = None
@@ -120,22 +122,29 @@ def read_committee_session_watermark(sb) -> datetime | None:
     found = resolve_watermarks(
         state_rows,
         run_rows,
-        allowed={SESSION_RESOURCE},
+        allowed={resource},
     )
-    return found.get(SESSION_RESOURCE)
+    return found.get(resource)
 
 
-def write_committee_session_watermark(
+def read_committee_session_watermark(sb) -> datetime | None:
+    """Last committed LastUpdatedDate for current-term session metadata."""
+    return read_committee_watermark(sb, SESSION_RESOURCE)
+
+
+def write_committee_watermark(
     sb,
+    resource: str,
     stamp: datetime,
     *,
+    message: str,
     when: datetime | None = None,
 ) -> None:
-    """Persist a page checkpoint. Failures are logged and also copied to pipeline_runs."""
+    """Persist a checkpoint. Failures are logged and also copied to pipeline_runs."""
     when = when or datetime.now(timezone.utc)
     payload = {
         "pipeline": COMMITTEE_PIPELINE,
-        "resource": SESSION_RESOURCE,
+        "resource": resource,
         "watermark": format_watermark(stamp),
         "last_run_at": when.isoformat(),
         "last_success_at": when.isoformat(),
@@ -145,7 +154,7 @@ def write_committee_session_watermark(
             sb.table("pipeline_sync_state")
             .select("id")
             .eq("pipeline", COMMITTEE_PIPELINE)
-            .eq("resource", SESSION_RESOURCE)
+            .eq("resource", resource)
             .limit(1)
             .execute()
             .data
@@ -160,11 +169,12 @@ def write_committee_session_watermark(
             )
         else:
             sb.table("pipeline_sync_state").insert(payload).execute()
-        log.info("  committee session watermark %s", payload["watermark"])
+        log.info("  %s watermark %s", resource, payload["watermark"])
         return
     except Exception as exc:
         log.warning(
-            "Could not store committee session watermark in pipeline_sync_state (%s)",
+            "Could not store %s watermark in pipeline_sync_state (%s)",
+            resource,
             exc,
         )
     try:
@@ -173,9 +183,9 @@ def write_committee_session_watermark(
                 "pipeline": COMMITTEE_PIPELINE,
                 "action": "watermark",
                 "status": "success",
-                "message": "committee session LastUpdatedDate checkpoint",
+                "message": message,
                 "summary": {
-                    "odata_watermarks": {SESSION_RESOURCE: format_watermark(stamp)}
+                    "odata_watermarks": {resource: format_watermark(stamp)}
                 },
                 "source": os.environ.get("PIPELINE_RUN_SOURCE", "cli"),
                 "started_at": when.isoformat(),
@@ -183,4 +193,24 @@ def write_committee_session_watermark(
             }
         ).execute()
     except Exception as exc:
-        log.warning("Could not store committee session watermark on pipeline_runs (%s)", exc)
+        log.warning(
+            "Could not store %s watermark on pipeline_runs (%s)",
+            resource,
+            exc,
+        )
+
+
+def write_committee_session_watermark(
+    sb,
+    stamp: datetime,
+    *,
+    when: datetime | None = None,
+) -> None:
+    """Persist a session-page checkpoint."""
+    write_committee_watermark(
+        sb,
+        SESSION_RESOURCE,
+        stamp,
+        message="committee session LastUpdatedDate checkpoint",
+        when=when,
+    )

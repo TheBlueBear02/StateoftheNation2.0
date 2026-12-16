@@ -7,6 +7,7 @@
 -- watermark = the max LastUpdatedDate from the last successful live fetch.
 -- Committee sessions use pipeline='knesset-committees', resource='committee_session'
 -- and advance that watermark after each OData page so a cancelled run resumes.
+-- Committee agenda items use the same pipeline and resource='committee_session_item'.
 -- Until this column exists, the loader still records the same value on
 -- pipeline_runs.summary.odata_watermarks and reads it back.
 
