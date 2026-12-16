@@ -1,11 +1,15 @@
 'use client'
 
 import Link from 'next/link'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   ARC_CENTER,
   ARC_VIEWBOX,
+  SEAT_TREEMAP_OFF_FILL,
   layoutArcSeats,
+  layoutSeatTreemap,
+  seatTreemapInk,
+  seatTreemapLabel,
   type CoalitionSource,
   type SeatParty,
 } from '../../lib/homeKnesset'
@@ -29,10 +33,35 @@ export function KnessetSeats({
 }: KnessetSeatsProps) {
   const [bloc, setBloc] = useState<Bloc>('all')
   const [party, setParty] = useState<string | null>(null)
+  const mapRef = useRef<HTMLDivElement>(null)
+  const [mapBox, setMapBox] = useState({ width: 0, height: 0 })
   const total = parties.reduce((sum, p) => sum + p.seats, 0)
   // While members load, draw a grey 120-seat placeholder so the section keeps its size.
   const seats = useMemo(() => layoutArcSeats(total || 120), [total])
   const hasBlocs = source !== 'none'
+
+  useLayoutEffect(() => {
+    const el = mapRef.current
+    if (!el) return
+    const measure = () => {
+      const width = el.clientWidth
+      const height = el.clientHeight
+      setMapBox((prev) => (prev.width === width && prev.height === height ? prev : { width, height }))
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  const blocks = useMemo(
+    () => layoutSeatTreemap(
+      parties.map((item) => ({ id: item.id, seats: item.seats })),
+      mapBox.width,
+      mapBox.height,
+    ),
+    [parties, mapBox.width, mapBox.height],
+  )
 
   const isOn = (p: SeatParty) => (party ? p.id === party : bloc === 'all' || p.bloc === bloc)
 
@@ -99,32 +128,40 @@ export function KnessetSeats({
               ))}
             </div>
           ) : null}
-          <ul
-            className="hm-chips"
-            aria-label="סיעות בכנסת"
-            style={{ ['--cols' as string]: Math.max(1, Math.ceil(parties.length / 4)) }}
-          >
-            {parties.map((p) => (
-              <li key={p.id}>
+          <div ref={mapRef} className="hm-tm" role="group" aria-label="סיעות בכנסת" aria-busy={loading}>
+            {blocks.map((block) => {
+              const p = parties.find((item) => item.id === block.id)
+              if (!p) return null
+              const on = isOn(p)
+              const label = seatTreemapLabel(block.width, block.height, p.name)
+              return (
                 <button
+                  key={p.id}
                   type="button"
-                  className={isOn(p) ? 'hm-pc' : 'hm-pc is-dim'}
+                  className={on ? `hm-tm__b is-${label}` : `hm-tm__b is-${label} is-off`}
                   aria-pressed={party === p.id}
                   aria-label={`${p.name}, ${p.seats} מושבים`}
-                  style={{ ['--c' as string]: p.color }}
+                  title={`${p.name} · ${p.seats}`}
+                  style={{
+                    left: block.x,
+                    top: block.y,
+                    width: block.width,
+                    height: block.height,
+                    background: on ? p.color : SEAT_TREEMAP_OFF_FILL,
+                    color: seatTreemapInk(p.color, on),
+                  }}
                   onClick={() => {
                     const next = party === p.id ? null : p.id
                     setParty(next)
                     if (next) setBloc('all')
                   }}
                 >
-                  <i />
-                  <span>{p.name}</span>
-                  <b>{p.seats}</b>
+                  {label === 'count' ? null : <span className="hm-tm__n">{p.name}</span>}
+                  <b className="hm-tm__c">{p.seats}</b>
                 </button>
-              </li>
-            ))}
-          </ul>
+              )
+            })}
+          </div>
           <figure className="hm-kn-arc">
             <svg
               viewBox={`0 0 ${ARC_VIEWBOX.width} ${ARC_VIEWBOX.height}`}

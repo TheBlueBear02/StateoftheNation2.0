@@ -272,23 +272,56 @@
 .hm-seg button:first-child { border-inline-start: 0; }
 .hm-seg button:hover { background: rgba(20, 23, 28, 0.06); }
 .hm-seg button[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
-.hm-chips {
-  grid-area: chips; display: grid; grid-template-columns: repeat(var(--cols, 3), auto); justify-content: start; gap: 7px;
-  margin: 0; padding: 0; list-style: none;
+.hm-tm {
+  grid-area: chips; position: relative; width: 100%; height: 300px; margin: 0; background: #fff;
 }
-.hm-chips li { display: flex; }
-.hm-chips .hm-pc { flex: 1; min-width: 0; white-space: nowrap; padding: 0 9px; font-size: 13.5px; }
-.hm-chips .hm-pc span { overflow: hidden; text-overflow: ellipsis; }
-.hm-pc {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 1.5px solid var(--rule); border-radius: 6px;
-  background: transparent; color: var(--ink); font: 500 14.5px var(--font-heebo), Heebo, sans-serif; cursor: pointer; transition: opacity 0.25s, border-color 0.15s;
+.hm-tm__b {
+  position: absolute; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1px; margin: 0; padding: 3px 4px; border: 0; border-radius: 0; box-shadow: none; appearance: none; overflow: hidden; cursor: pointer;
+  font-family: var(--font-heebo), Heebo, sans-serif; text-align: center; container: seat / size;
+  transition: filter 0.15s;
 }
-.hm-pc:hover { border-color: var(--ink3); }
-.hm-pc i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: none; }
-.hm-pc b { font-weight: 700; font-variant-numeric: tabular-nums; }
-.hm-pc[aria-pressed='true'] { border-color: var(--ink); }
-.hm-pc[aria-pressed='true'] span { font-weight: 700; }
-.hm-pc.is-dim { opacity: 0.38; }
+.hm-tm__b.is-row { flex-direction: row; gap: 6px; }
+.hm-tm__b:hover { filter: brightness(0.94); }
+.hm-tm__b:focus-visible { outline: 2px solid #fff; outline-offset: -3px; z-index: 1; }
+.hm-tm__b:focus-visible::after {
+  content: ''; position: absolute; inset: 2px; border: 2px solid #14171c; pointer-events: none;
+}
+.hm-tm__n {
+  flex: 0 1 auto; min-width: 0; min-height: 0; max-width: 100%; overflow: hidden;
+  font-weight: 600; font-size: 13px; line-height: 1.1;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+}
+.hm-tm__b.is-row .hm-tm__n {
+  display: block; flex: 1 1 auto; min-width: 0; white-space: nowrap; text-overflow: ellipsis; -webkit-line-clamp: unset;
+}
+.hm-tm__c { flex: none; font-weight: 700; font-size: 15px; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@container seat (min-width: 80px) and (min-height: 72px) {
+  .hm-tm__c { font-size: 18px; }
+}
+@container seat (min-width: 130px) and (min-height: 100px) {
+  .hm-tm__n { font-size: 16px; }
+  .hm-tm__c { font-size: 28px; }
+}
+@container seat (max-width: 79px) {
+  .hm-tm__b.is-stack { padding: 2px 1px; }
+  .hm-tm__b.is-stack .hm-tm__n { font-size: 12px; }
+}
+@container seat (max-width: 51px) {
+  .hm-tm__b.is-stack .hm-tm__n { font-size: 11px; }
+  .hm-tm__b.is-stack .hm-tm__c { font-size: 13px; }
+}
+.hm-tm__b.is-count { padding: 0 2px; }
+.hm-tm__b.is-count .hm-tm__c { font-size: 13px; }
+@container seat (max-height: 22px) {
+  .hm-tm__c, .hm-tm__b.is-count .hm-tm__c { font-size: 11px; }
+}
+@container seat (max-width: 24px) {
+  .hm-tm__c, .hm-tm__b.is-count .hm-tm__c { font-size: 11px; }
+}
+@media (min-width: 1021px) {
+  .hm-tm { height: 260px; }
+}
 .hm-kn-arc { grid-area: arc; margin: 0; }
 .hm-kn-arc svg { display: block; width: 100%; height: auto; max-width: 680px; margin-inline: auto; overflow: visible; }
 .hm-kn-arc circle { transition: opacity 0.28s; }
@@ -482,10 +515,6 @@
   .hm-ff { --fs: 31px; }
   .hm-ff__st { inset-inline-start: calc(var(--pad) + 56px); }
   .hm-kn .hm-wrap { padding-block: 30px 40px; }
-  .hm-chips { gap: 5px; grid-template-columns: repeat(var(--cols, 3), minmax(0, auto)); }
-  .hm-chips .hm-pc { padding: 0 5px; gap: 4px; font-size: 11.5px; min-height: 40px; }
-  .hm-chips .hm-pc i { width: 8px; height: 8px; }
-  .hm-pc { padding: 0 9px; gap: 6px; font-size: 14px; }
   .hm-kn-note { text-align: center; max-width: none; }
   .hm-cm .hm-wrap { padding-block: 30px 40px; }
   .hm-cm-top { row-gap: 24px; }
