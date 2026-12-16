@@ -81,7 +81,7 @@ export const knessetPipeline: PipelineDoc = {
       id: 'run',
       title: 'הרצה',
       paragraphs: [
-        'הסקריפט נמצא ב-Layer 1 - Gathering Data/knesset/. סנכרון מלא רץ אוטומטית כל יום, ואחריו סנכרון ועדות לכנסת הנוכחית ובדיקת עקביות. אפשר גם להריץ ידנית סנכרון מלא, טבלה בודדת, או מצב בדיקה לשדות שמגיעים מה-API.',
+        'הסקריפט נמצא ב-Layer 1 - Gathering Data/knesset/. סנכרון מלא רץ אוטומטית כל יום, ואחריו סנכרון ועדות לכנסת הנוכחית — כולל סעיפי סדר יום של אותה כנסת — ובדיקת עקביות. סעיפי סדר היום נקראים במלואם ביום שישי או בהרצה עם רענון מלא. אפשר גם להריץ ידנית סנכרון מלא, טבלה בודדת, או מצב בדיקה לשדות שמגיעים מה-API.',
       ],
       code: `# סנכרון מלא (גם מה ש-GitHub Actions מריץ)
 python load_all_knesset_data.py
@@ -102,7 +102,8 @@ python load_all_knesset_data.py --discover`,
         'km_images.py — מקשר קבצי JPEG מקומיים לשדה image_url ב-people',
         'קישור זמני מרשימות הבחירות — כשאין FactionID ב-OData, לחברי הכנסת הנוכחית',
         'fix_faction_links.py / fix_faction_links_all.py — ממלא faction_id בחברויות חסרות (קישור שהתקבל נשמר עד ש-OData שולח FactionID)',
-        'check_knesset_consistency.py — משווה כנסת פעילה, ממשלה פעילה, שרים פתוחים, סיעות חסרות וועדות נוכחיות מול OData',
+        'load_knesset_committees.py — ועדות הכנסת הנוכחית, וסעיפי סדר יום (KNS_CmtSessionItem) רק לישיבות של אותה כנסת',
+        'check_knesset_consistency.py — משווה כנסת פעילה, ממשלה פעילה, שרים פתוחים, סיעות חסרות, ועדות נוכחיות וסעיפי סדר יום מול OData',
         'check.py — בדיקות תקינות אד-הוק',
       ],
     },

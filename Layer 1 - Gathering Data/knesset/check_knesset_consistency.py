@@ -11,6 +11,9 @@ Checks (recorded in pipeline_runs, action=consistency-check):
   - the active government has no open minister_appointments (end_date null)
   - (warning) active government exists but no active-Knesset faction has
     is_coalition=true — coalition flags are manual, not in OData
+  - current-Knesset committee agenda items (KNS_CmtSessionItem) whose session
+    is already stored, missing from knesset_committee_session_items
+  - knesset_committee_session_items table missing
 
 A null faction_id is a warning, not a failure, while knessets.start_date is
 less than NULL_FACTION_GRACE_DAYS (default 14) ago, and whenever
@@ -31,6 +34,10 @@ import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
 
+from committee_session_items import (
+    agenda_item_ids,
+    collect_cmt_session_items,
+)
 from current_knesset import (
     database_active_knesset_number,
     odata_current_knesset_number,
@@ -212,6 +219,113 @@ def _odata_current_committee_ids(knesset_number: int) -> frozenset[int]:
     return frozenset(ids)
 
 
+def _items_table_missing(exc: BaseException) -> bool:
+    text = str(exc).lower()
+    if "knesset_committee_session_items" not in text:
+        return False
+    return any(
+        token in text
+        for token in (
+            "does not exist",
+            "schema cache",
+            "pgrst205",
+            "could not find the table",
+        )
+    )
+
+
+def _session_items_table_ready(sb) -> bool:
+    try:
+        sb.table("knesset_committee_session_items").select("id").limit(1).execute()
+        return True
+    except Exception as exc:
+        if _items_table_missing(exc):
+            return False
+        raise
+
+
+def _current_knesset_sessions(sb, knesset_id: int) -> list[dict]:
+    committees = _fetch_all(
+        sb,
+        "knesset_committees",
+        "id",
+        lambda query: query.eq("knesset_id", knesset_id),
+    )
+    committee_ids = [
+        int(row["id"]) for row in committees if row.get("id") is not None
+    ]
+    rows: list[dict] = []
+    for start in range(0, len(committee_ids), 80):
+        chunk = committee_ids[start : start + 80]
+        rows.extend(
+            _fetch_all(
+                sb,
+                "knesset_committee_sessions",
+                "id, knesset_session_id",
+                lambda query, chunk=chunk: query.in_("committee_id", chunk),
+            )
+        )
+    return rows
+
+
+def _db_session_item_ids(sb, session_ids: list[int]) -> frozenset[int]:
+    found: set[int] = set()
+    for start in range(0, len(session_ids), 80):
+        chunk = session_ids[start : start + 80]
+        rows = _fetch_all(
+            sb,
+            "knesset_committee_session_items",
+            "knesset_cmt_session_item_id",
+            lambda query, chunk=chunk: query.in_("session_id", chunk),
+        )
+        for row in rows:
+            item_id = row.get("knesset_cmt_session_item_id")
+            if item_id is not None:
+                found.add(int(item_id))
+    return frozenset(found)
+
+
+def _agenda_item_facts(
+    sb, knesset_id: int | None
+) -> tuple[bool, bool, frozenset[int] | None, frozenset[int] | None]:
+    """(table_ready, lookup_ok, odata_ids, db_ids).
+
+    Compared ids are agenda items whose committee session is already stored
+    for this Knesset. Items for sessions we do not have are out of scope.
+    None ids mean the check is skipped or the lookup failed.
+    """
+    if knesset_id is None:
+        return True, True, None, None
+    try:
+        ready = _session_items_table_ready(sb)
+    except Exception as exc:
+        log.error("Committee agenda item table probe failed: %s", exc)
+        return True, False, None, None
+    if not ready:
+        return False, True, None, None
+    try:
+        sessions = _current_knesset_sessions(sb, knesset_id)
+        odata_session_ids = [
+            int(row["knesset_session_id"])
+            for row in sessions
+            if row.get("knesset_session_id") is not None
+        ]
+        internal_ids = [
+            int(row["id"]) for row in sessions if row.get("id") is not None
+        ]
+        db_ids = _db_session_item_ids(sb, internal_ids)
+        raw, _source = collect_cmt_session_items(odata_session_ids, since=None)
+        odata_ids = agenda_item_ids(
+            raw, allowed_session_ids=set(odata_session_ids)
+        )
+        return True, True, odata_ids, db_ids
+    except Exception as exc:
+        if _items_table_missing(exc):
+            return False, True, None, None
+        log.error("OData committee agenda item lookup failed: %s", exc)
+        return True, False, None, None
+
+
 def load_facts(sb) -> ConsistencyFacts:
     lookup_ok = True
     odata_number = None
@@ -267,6 +381,13 @@ def load_facts(sb) -> ConsistencyFacts:
         government_lookup_ok = False
         log.error("OData current-government lookup failed: %s", exc)
 
+    (
+        items_ready,
+        items_lookup_ok,
+        odata_item_ids,
+        db_item_ids,
+    ) = _agenda_item_facts(sb, target_id)
+
     db_government, db_government_id = _database_active_government(sb)
     open_appointments = None
     if db_government_id is not None:
@@ -295,6 +416,10 @@ def load_facts(sb) -> ConsistencyFacts:
         active_government_open_appointments=open_appointments,
         current_knesset_start=knesset_start,
         active_knesset_coalition_factions=coalition_factions,
+        committee_session_items_table_ready=items_ready,
+        odata_session_item_lookup_ok=items_lookup_ok,
+        odata_session_item_ids=odata_item_ids,
+        db_session_item_ids=db_item_ids,
     )
 
 

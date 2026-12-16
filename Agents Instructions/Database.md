@@ -11,7 +11,7 @@ The schema is split into these logical groups:
 | Group | Tables | Status |
 |-------|--------|--------|
 | **Knesset** | `people` · `knessets` · `knesset_factions` · `knesset_memberships` | Live — powers the Knesset page |
-| **Committees** | `knesset_committees` · `knesset_committee_memberships` · `knesset_committee_sessions` · `knesset_committee_session_documents` · `knesset_committee_session_transcripts` · `knesset_committee_transcript_parts` · `knesset_committee_session_attendance` | Live — ingest + `/knesset/committees` |
+| **Committees** | `knesset_committees` · `knesset_committee_memberships` · `knesset_committee_sessions` · `knesset_committee_session_items` · `knesset_committee_session_documents` · `knesset_committee_session_transcripts` · `knesset_committee_transcript_parts` · `knesset_committee_session_attendance` | Live — ingest + `/knesset/committees` |
 | **Government** | `governments` · `offices` · `minister_appointments` | Seeded — powers the Government page |
 | **KPI data** | `indexes` · `index_data` | Live — `/government/dashboard` |
 | **Elections** | `elections` · `election_parties` · `election_candidates` · `raw_candidate_lists` · `dream_cabinet_picks` | Live — `/elections`, party detail, lists game, dream government, edit |
@@ -30,6 +30,7 @@ people ──────────────────┬── knesset_m
         │                │
         ├── knesset_committee_memberships ── knesset_committees ── knessets
         │         │                              └── knesset_committee_sessions
+        │         │                                        ├── agenda items
         │         │                                        ├── documents
         │         │                                        ├── transcripts ── transcript_parts
         │         │                                        └── attendance
@@ -178,6 +179,7 @@ Schema file: `Layer 1 - Gathering Data/knesset/schema_knesset_committees.sql` (a
 | Data | Source | Notes |
 |------|--------|-------|
 | Committees, sessions | Knesset OData `ParliamentInfo.svc` (`curl_cffi`; Hasadna CSV if WAF-blocked) | `KNS_Committee`, `KNS_CommitteeSession` |
+| Agenda items (סעיפי סדר יום) | Knesset OData `KNS_CmtSessionItem`, **current Knesset only** — filtered by that term's `CommitteeSessionID`s. No Hasadna fallback | `ItemID` + `ItemTypeID` kept for a future bills link. Names from `KNS_ItemType` / `KNS_Status`. Per-MK votes are not in the API |
 | Protocol file URLs | **Session-scoped** Knesset OData `KNS_DocumentCommitteeSession` (`GroupTypeID=23`, `.doc`/`.docx`); optional Hasadna CSV via `--use-hasadna` | Never full-scan the entity |
 | Committee seat membership + roles | Frozen last sync / optional Hasadna `mk_individual_committees.csv` (`--use-hasadna`) | Live OData `CommitteeID` / committee PositionIDs are **empty** for K20–25 |
 | Full transcript text + speaker parts | **DOC self-parse** from `file_url` (`committee_protocol_parse.py` + `antiword`) → `source=parsed_file`; optional Hasadna parts only with `--use-hasadna` when no DOC | Default daily path is Knesset-only |
@@ -243,6 +245,28 @@ One committee meeting (ישיבה).
 | `created_at` / `updated_at` | timestamptz | |
 
 **Upsert key:** `knesset_session_id`.
+
+### `knesset_committee_session_items`
+
+One agenda line on a committee session (סעיף סדר יום). Schema file: `Layer 1 - Gathering Data/knesset/schema_knesset_committee_session_items.sql` (apply in the Supabase SQL Editor before the first sync). The daily ingest loads the **current Knesset only**. `KNS_CmtSessionItem` has no Knesset number, so the sync asks OData for that term's `CommitteeSessionID`s and then for items on those sessions. K25 (about 13,600 items as of December 2026) is never requested. On 16 Dec 2026 K26 had 100 committee sessions and 148 agenda items (72 `ItemTypeID` 2 הצעת חוק, 46 `6000` פעולה על פי חוק, 30 `11`). `ItemTypeID` 11 is used by the API and is absent from `KNS_ItemType`, so `item_type_desc` stays null for those rows and the id is kept.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `id` | bigint | Primary key |
+| `knesset_cmt_session_item_id` | integer | OData `CmtSessionItemID`. UNIQUE. |
+| `session_id` | bigint | FK → `knesset_committee_sessions.id` ON DELETE CASCADE |
+| `knesset_item_id` | integer | OData `ItemID`. Bill, law action, or other row. **Not a foreign key** — there is no bills table yet |
+| `item_type_id` / `item_type_desc` | integer / text | `ItemTypeID` plus `KNS_ItemType.Desc` when the lookup has that id |
+| `ordinal` | integer | Order on the session agenda. Null allowed; when set, `>= 0` |
+| `status_id` / `status_desc` | integer / text | `StatusID` plus `KNS_Status.Desc` when the lookup has that id |
+| `name` | text | Agenda line text |
+| `created_at` / `updated_at` | timestamptz | |
+
+**Upsert key:** `knesset_cmt_session_item_id`. The same `knesset_item_id` can appear on more than one session.
+
+**Watermark:** `pipeline_sync_state` row `pipeline='knesset-committees'`, `resource='committee_session_item'`. Incremental runs request `LastUpdatedDate` after that watermark minus 6 hours, still limited to the current term's sessions. No watermark, Friday in Asia/Jerusalem, `--full`, or `--backfill` reads every current-term item. An item whose session is not in `knesset_committee_sessions` is logged and skipped, and the watermark is not moved, so the next run retries it. The sync does not delete rows.
+
+**Not in the API:** per-MK votes on these items. Do not invent a votes table from this feed.
 
 ### `knesset_committee_session_documents`
 
@@ -634,7 +658,7 @@ Homepage news-strip feed. Written by `emit_site_updates.py` at the end of succes
 
 ### `pipeline_sync_state`
 
-Revid cache for incremental Wikipedia fetches, and the Knesset OData `LastUpdatedDate` watermark (`pipeline='knesset'` for the main loader, `pipeline='knesset-committees'` / `resource='committee_session'` for current-term committee sessions).
+Revid cache for incremental Wikipedia fetches, and the Knesset OData `LastUpdatedDate` watermark (`pipeline='knesset'` for the main loader, `pipeline='knesset-committees'` / `resource='committee_session'` for current-term committee sessions, and `resource='committee_session_item'` for current-term committee agenda items).
 
 | Column | Type | Description |
 |--------|------|-------------|
@@ -643,7 +667,7 @@ Revid cache for incremental Wikipedia fetches, and the Knesset OData `LastUpdate
 | `last_revid` | bigint | Last successfully parsed revision |
 | `last_run_at` | timestamptz | Last run timestamp |
 | `last_success_at` | timestamptz | Last successful fetch |
-| `watermark` | timestamptz | Knesset OData `LastUpdatedDate` high-water mark for `pipeline='knesset'` (`person`, `faction`, `gov_ministry`, `person_to_position`) and for `pipeline='knesset-committees'` (`committee_session`). Null on polls rows. Apply `knesset/schema_knesset_sync_watermark.sql`. |
+| `watermark` | timestamptz | Knesset OData `LastUpdatedDate` high-water mark for `pipeline='knesset'` (`person`, `faction`, `gov_ministry`, `person_to_position`) and for `pipeline='knesset-committees'` (`committee_session`, `committee_session_item`). Null on polls rows. Apply `knesset/schema_knesset_sync_watermark.sql`. |
 
 ---
 
@@ -801,8 +825,8 @@ Descriptive pollster bias vs cross-pollster average. Display only — not applie
 | Script | Tables updated | Trigger |
 |--------|---------------|---------|
 | `load_all_knesset_data.py` | `knessets` · `people` · `knesset_factions` · `knesset_memberships` · `offices` · `governments` · `minister_appointments` | Daily midnight Israel (GitHub Actions: `.github/workflows/knesset-pipeline.yml`). `KNS_Person`, `KNS_Faction`, `KNS_GovMinistry`, and `KNS_PersonToPosition` are incremental: `LastUpdatedDate` greater than the last successful watermark minus 6 hours. No watermark, `--full`, or Friday in Asia/Jerusalem fetches those entities in full. `KNS_KnessetDates` is always full. A row that was not in an incremental batch is left unchanged (offices close for absence only on a full fetch; a government closes only when a complete `IsCurrent` query names a successor). Watermarks live on `pipeline_sync_state.watermark` and are copied onto `pipeline_runs.summary.odata_watermarks`. `knessets.is_active` follows OData `IsCurrent`. `governments.is_active` follows the current `GovernmentNum` on ministerial positions; a new number is inserted and the previous active row is closed. Null `FactionID` on the active Knesset can be filled provisionally from election lists. |
-| `load_knesset_committees.py` | `knesset_committees` · `knesset_committee_sessions` · `knesset_committee_session_documents` · `knesset_committee_session_transcripts` · `knesset_committee_transcript_parts` (+ memberships only with `--use-hasadna`) | Same daily workflow (after main knesset sync). **Current Knesset only** (OData `IsCurrent`, else `knessets.is_active`). Sessions are incremental on `LastUpdatedDate` (checkpoint minus 6 hours), advanced after each OData page so a cancelled run resumes. Protocols, ready transcripts, and attendance rows already stored are not downloaded again. No older Knesset unless a manual run passes `--backfill` (workflow input `committees_backfill`, off by default; optional `knesset` only with that flag). **Default source: Knesset OData + DOC self-parse** (no Hasadna). CI installs `antiword`. Newest **50** missing transcripts/run. Targeted CLI: `--committee` + `--date YYYY-MM-DD`. |
-| `check_knesset_consistency.py` | `pipeline_runs` (`pipeline=knesset`, `action=consistency-check`) | Same daily workflow, after committees. Fails the job on: OData current Knesset ≠ DB active knesset; OData current committees missing from the DB; committees marked current or last synced for a non-current Knesset; OData current government ≠ DB active government; active government with no open minister appointments. Current-Knesset memberships with null `faction_id` are a warning while `knessets.start_date` is less than `NULL_FACTION_GRACE_DAYS` (14) ago, and while `NULL_FACTION_WARN_ONLY` is true; after the grace they fail the job. The warning is still logged and stored on the run. Provisional faction links are counted in the summary and are not themselves a failure. |
+| `load_knesset_committees.py` | `knesset_committees` · `knesset_committee_sessions` · `knesset_committee_session_items` · `knesset_committee_session_documents` · `knesset_committee_session_transcripts` · `knesset_committee_transcript_parts` (+ memberships only with `--use-hasadna`) | Same daily workflow (after main knesset sync). **Current Knesset only** (OData `IsCurrent`, else `knessets.is_active`). Sessions are incremental on `LastUpdatedDate` (checkpoint minus 6 hours), advanced after each OData page so a cancelled run resumes. Agenda items (`KNS_CmtSessionItem`) are also current-Knesset only, on their own watermark (`committee_session_item`). No watermark, Friday in Asia/Jerusalem, `--full`, or `--backfill` re-reads every current-term item. `--full` does not ignore the session checkpoint; `--backfill` does. Items whose session is not stored are skipped and the item watermark stays put. Protocols, ready transcripts, and attendance rows already stored are not downloaded again. No older Knesset unless a manual run passes `--backfill` (workflow input `committees_backfill`, off by default; optional `knesset` only with that flag). Agenda items are not loaded for that older term. **Default source: Knesset OData + DOC self-parse** (no Hasadna). CI installs `antiword`. Newest **50** missing transcripts/run. Targeted CLI: `--committee` + `--date YYYY-MM-DD` (does not refresh agenda items). |
+| `check_knesset_consistency.py` | `pipeline_runs` (`pipeline=knesset`, `action=consistency-check`) | Same daily workflow, after committees. Fails the job on: OData current Knesset ≠ DB active knesset; OData current committees missing from the DB; committees marked current or last synced for a non-current Knesset; OData current government ≠ DB active government; active government with no open minister appointments; `knesset_committee_session_items` missing; OData agenda items for stored current-Knesset sessions missing from that table. Items for sessions not in the DB are not a failure (the sync skips them). Extra stored items are not a failure (the sync does not delete). Current-Knesset memberships with null `faction_id` are a warning while `knessets.start_date` is less than `NULL_FACTION_GRACE_DAYS` (14) ago, and while `NULL_FACTION_WARN_ONLY` is true; after the grace they fail the job. The warning is still logged and stored on the run. Provisional faction links are counted in the summary and are not themselves a failure. |
 | `seed_office_dashboard.py` | `offices.is_shown` / `info` · `indexes` · `index_data` | Manual — migrate curated KPI data from old sn.db |
 | `insert_raw_list.py` | `raw_candidate_lists` | Manual — when a party publishes their list |
 | `run_pipeline.py` | `election_candidates` · `people` (enrichment) | Manual — after each `insert_raw_list.py` run |
@@ -827,14 +851,14 @@ Live on Supabase (applied; one-shot migration scripts removed from the repo). In
 | `raw_poll_rows` UNIQUE `(natural_key, content_hash)` | Dedup staging payloads |
 | `dream_cabinet_picks` UNIQUE `(election_id, client_id, office_id)` | One current dream-gov vote per browser per seat |
 | `pollster_house_effects` UNIQUE `(pollster, party_id, as_of_date)` | Idempotent house-effect upserts |
-| `knesset_committees` UNIQUE `knesset_committee_id`; sessions UNIQUE `knesset_session_id`; documents UNIQUE `knesset_document_id` | OData upsert keys |
+| `knesset_committees` UNIQUE `knesset_committee_id`; sessions UNIQUE `knesset_session_id`; agenda items UNIQUE `knesset_cmt_session_item_id`; documents UNIQUE `knesset_document_id` | OData upsert keys |
 | `knesset_committee_memberships` UNIQUE `(committee_id, person_id, start_date)` NULLS NOT DISTINCT | One stretch per person/committee/start |
 | `knesset_committee_session_transcripts` UNIQUE `session_id` | One transcript per session |
 | `knesset_committee_transcript_parts` UNIQUE `(transcript_id, ordinal)` | Ordered speaker turns |
 | `knesset_committee_session_attendance` UNIQUE `(session_id, person_id)` | One attendance row per MK per session |
 | Partial unique on `knessets.is_active` / `governments.is_active` | At most one active term/government |
 | Date-order CHECKs | `end_date >= start_date` (or null end) on terms, memberships, appointments, factions, poll fieldwork, committee memberships; `finish_at >= start_at` on sessions |
-| Domain CHECKs | `people.gender`, poll seats `0..120`, `sample_size > 0`, aggregate `method`, `indexes.chart_type`, `list_position >= 1`, committee `seat_role` / transcript `source` / `parse_status` |
+| Domain CHECKs | `people.gender`, poll seats `0..120`, `sample_size > 0`, aggregate `method`, `indexes.chart_type`, `list_position >= 1`, committee `seat_role` / transcript `source` / `parse_status`, agenda item `ordinal >= 0` |
 
 ---
 
@@ -845,7 +869,7 @@ Live on Supabase (applied; one-shot migration scripts removed from the repo). Co
 | Area | Indexes |
 |------|---------|
 | Knesset / government | `knesset_memberships` (person, knesset, faction); `knesset_factions(knesset_id)`; `minister_appointments` (person, government, office); `governments(knesset_id)` |
-| Committees | `knesset_committees(knesset_id)`; memberships (committee, person, seat_role); sessions `(committee_id, start_at)`; documents by session (+ partial protocol `group_type_id=23`); parts `(session_id, ordinal)` / `(session_id, person_id)`; GIN FTS on parts body |
+| Committees | `knesset_committees(knesset_id)`; memberships (committee, person, seat_role); sessions `(committee_id, start_at)`; agenda items `(session_id, ordinal)` and `(item_type_id, knesset_item_id)`; documents by session (+ partial protocol `group_type_id=23`); parts `(session_id, ordinal)` / `(session_id, person_id)`; GIN FTS on parts body |
 | Elections | `election_candidates` (election, person); confirmed parties by election; `people(full_name)`; raw list pending/party; `dream_cabinet_picks(election_id, office_id, candidate_id)` |
 | Polls | `polls` (election, fieldwork, regular, publisher); `poll_results(party_id)`; aggregates lookup; pending raw rows; aliases; lineage |
 | KPI | `indexes(office_id)`; `index_data(index_id, recorded_at)` |
@@ -884,6 +908,6 @@ Live on Supabase (applied; one-shot migration script removed from the repo).
 
 | Behavior | Relationships |
 |----------|----------------|
-| `CASCADE` | `poll_results` ← polls; aggregates/aliases/house effects/lineage ← `election_parties`; `index_data` ← indexes; `raw_candidate_lists` ← party; `dream_cabinet_picks` ← election / candidate / person / party; committee memberships/sessions ← committees; documents/transcripts/parts/attendance ← sessions; parts ← transcripts |
+| `CASCADE` | `poll_results` ← polls; aggregates/aliases/house effects/lineage ← `election_parties`; `index_data` ← indexes; `raw_candidate_lists` ← party; `dream_cabinet_picks` ← election / candidate / person / party; committee memberships/sessions ← committees; documents/transcripts/parts/attendance/agenda items ← sessions; parts ← transcripts |
 | `SET NULL` | `polls.raw_poll_row_id`, `polls.publisher_id`, `polls.pollster_id`, `election_parties.knesset_faction_id`; `knesset_committee_session_transcripts.document_id`; `knesset_committee_transcript_parts.person_id` |
 | Restrict (default) | `people` / party / knesset roots — refuse delete while memberships, candidates, appointments, or committee memberships still reference them |
