@@ -13,18 +13,16 @@ export type MatrixRow = {
   officeId: number
   officeName: string
   health: Health
-  /** One entry per year column: the period states inside it (1 for yearly, 12 for monthly). */
-  years: { year: number; cells: { key: string; state: CellState }[] }[]
+  /** State of one period key (`YYYY` or `YYYY-MM`). */
+  stateOf: (key: string) => CellState
+  /** Year of the first published point, or null when the series is empty. */
+  firstYear: number | null
   overdue: number
   pending: number
   latest: { d: string; v: number; l: string } | null
 }
 
-export function buildRows(
-  offices: OfficeKpiCoverageOffice[],
-  years: number[],
-  today: Date,
-): MatrixRow[] {
+export function buildRows(offices: OfficeKpiCoverageOffice[], today: Date): MatrixRow[] {
   const rows: MatrixRow[] = []
   for (const office of offices) {
     for (const index of office.indexes) {
@@ -45,10 +43,8 @@ export function buildRows(
         officeId: office.officeId,
         officeName: office.officeName,
         health,
-        years: years.map((year) => ({
-          year,
-          cells: yearKeys(year, frequency).map((key) => ({ key, state: state(key) })),
-        })),
+        stateOf: state,
+        firstYear: index.points.length ? Number(index.points[0]!.d.slice(0, 4)) : null,
         overdue: reg ? overduePeriods(input, today) : 0,
         pending: index.candidates.length,
         latest: index.points.at(-1) ?? null,
@@ -56,6 +52,18 @@ export function buildRows(
     }
   }
   return rows
+}
+
+/** The period cells of one year column (1 for yearly, 12 for monthly). */
+export function yearCells(row: MatrixRow, year: number) {
+  const frequency = row.index.registry?.frequency ?? 'yearly'
+  return yearKeys(year, frequency).map((key) => ({ key, state: row.stateOf(key) }))
+}
+
+/** How many years a row can scroll back before its window starts at the first point. */
+export function maxShift(row: MatrixRow, years: number[]): number {
+  if (row.firstYear == null || years.length === 0) return 0
+  return Math.max(0, years[0]! - row.firstYear)
 }
 
 export const HEALTH_HE: Record<Health, string> = {

@@ -1,9 +1,10 @@
 'use client'
 
-import { ADAPTER_FAMILY_HE } from '../../../lib/officeKpiPipeline'
+import { useEffect, useRef, useState } from 'react'
 import { periodKey } from '../../../lib/adminCoverage'
+import { ADAPTER_FAMILY_HE } from '../../../lib/officeKpiPipeline'
 import { periodWords, timeAgo } from '../adminFormat'
-import { CELL_HE, HEALTH_HE, type MatrixRow } from './model'
+import { CELL_HE, HEALTH_HE, maxShift, yearCells, type MatrixRow } from './model'
 
 type Props = {
   rows: MatrixRow[]
@@ -11,6 +12,9 @@ type Props = {
   selected: number | null
   onSelect: (indexId: number) => void
 }
+
+/** Wheel distance (px) that moves a row by one year. */
+const WHEEL_STEP = 60
 
 function metaLine(row: MatrixRow): string {
   const reg = row.index.registry
@@ -20,8 +24,59 @@ function metaLine(row: MatrixRow): string {
   return parts.join(' · ')
 }
 
-/** Indexes (rows, grouped by office) × years (columns); monthly series split each year into 12 bars. */
+function cellTitle(key: string, state: keyof typeof CELL_HE): string {
+  const words = key.length === 4 ? key : `${key.slice(5)}.${key.slice(0, 4)}`
+  return `${words}: ${CELL_HE[state]}`
+}
+
+/**
+ * Indexes (rows, grouped by office) × years (columns); monthly series split each year into 12 bars.
+ * Shift + wheel over a row moves only that row back in time, down to its first point.
+ * Clicking an office name folds its rows.
+ */
 export function CoverageMatrix({ rows, years, selected, onSelect }: Props) {
+  const [collapsed, setCollapsed] = useState<Set<number>>(new Set())
+  const [shift, setShift] = useState<Record<number, number>>({})
+  const [hovered, setHovered] = useState<number | null>(null)
+  const tableRef = useRef<HTMLTableElement>(null)
+  const wheelAcc = useRef(0)
+  const rowsRef = useRef(rows)
+  rowsRef.current = rows
+
+  // React registers wheel listeners as passive, so preventDefault needs a native listener.
+  useEffect(() => {
+    const table = tableRef.current
+    if (!table) return
+    const onWheel = (e: WheelEvent) => {
+      if (!e.shiftKey) return
+      const tr = (e.target as HTMLElement).closest<HTMLTableRowElement>('tr[data-index]')
+      if (!tr) return
+      const id = Number(tr.dataset.index)
+      const row = rowsRef.current.find((r) => r.index.indexId === id)
+      if (!row) return
+      const limit = maxShift(row, years)
+      if (limit === 0) return
+      e.preventDefault()
+      // Browsers turn shift+wheel into deltaX; some keep deltaY.
+      wheelAcc.current += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
+      const steps = Math.trunc(wheelAcc.current / WHEEL_STEP)
+      if (steps === 0) return
+      wheelAcc.current -= steps * WHEEL_STEP
+      setShift((prev) => {
+        const next = Math.min(limit, Math.max(0, (prev[id] ?? 0) + steps))
+        if (next === (prev[id] ?? 0)) return prev
+        return { ...prev, [id]: next }
+      })
+    }
+    table.addEventListener('wheel', onWheel, { passive: false })
+    return () => table.removeEventListener('wheel', onWheel)
+  }, [years])
+
+  const yearsFor = (id: number | null) => {
+    const k = id == null ? 0 : (shift[id] ?? 0)
+    return years.map((y) => y - k)
+  }
+
   const groups: { officeId: number; officeName: string; rows: MatrixRow[] }[] = []
   for (const row of rows) {
     const last = groups.at(-1)
@@ -33,17 +88,28 @@ export function CoverageMatrix({ rows, years, selected, onSelect }: Props) {
     return <p className="ad-empty">אין מדדים שמתאימים לסינון.</p>
   }
 
+  const headYears = yearsFor(hovered)
+  const headShifted = hovered != null && (shift[hovered] ?? 0) > 0
+
+  const toggle = (officeId: number) =>
+    setCollapsed((prev) => {
+      const next = new Set(prev)
+      if (next.has(officeId)) next.delete(officeId)
+      else next.add(officeId)
+      return next
+    })
+
   return (
     <div className="ad-matrix">
-      <table className="ad-mx">
+      <table className="ad-mx" ref={tableRef} onMouseLeave={() => setHovered(null)}>
         <thead>
           <tr>
             <th scope="col">מדד</th>
             <th scope="col" className="ad-mx__last">
               נקודה אחרונה
             </th>
-            {[...years].reverse().map((y) => (
-              <th key={y} scope="col" className="ad-mx__yr">
+            {[...headYears].reverse().map((y) => (
+              <th key={y} scope="col" className={headShifted ? 'ad-mx__yr is-shifted' : 'ad-mx__yr'}>
                 {y}
               </th>
             ))}
@@ -51,59 +117,85 @@ export function CoverageMatrix({ rows, years, selected, onSelect }: Props) {
         </thead>
         {groups.map((group) => {
           const attention = group.rows.filter((r) => r.health !== 'ok').length
+          const open = !collapsed.has(group.officeId)
           return (
             <tbody key={group.officeId}>
               <tr className="ad-mx__office">
                 <th colSpan={years.length + 2} scope="colgroup">
-                  {group.officeName}
-                  <small>
-                    {group.rows.length} מדדים{attention > 0 ? ` · ${attention} דורשים טיפול` : ''}
-                  </small>
+                  <button
+                    type="button"
+                    className="ad-mx__toggle"
+                    aria-expanded={open}
+                    onClick={() => toggle(group.officeId)}
+                  >
+                    <span className="ad-mx__chev" aria-hidden="true" />
+                    {group.officeName}
+                    <small>
+                      {group.rows.length} מדדים{attention > 0 ? ` · ${attention} דורשים טיפול` : ''}
+                    </small>
+                  </button>
                 </th>
               </tr>
-              {group.rows.map((row) => {
-                const freq = row.index.registry?.frequency ?? 'yearly'
-                const lastKey = row.latest ? periodKey(row.latest.d, freq) : null
-                return (
-                  <tr
-                    key={row.index.indexId}
-                    className={selected === row.index.indexId ? 'ad-mx__row is-on' : 'ad-mx__row'}
-                    onClick={() => onSelect(row.index.indexId)}
-                  >
-                    <td className="ad-mx__name">
-                      <button type="button" onClick={(e) => (e.stopPropagation(), onSelect(row.index.indexId))}>
-                        <span className={`ad-dot ad-dot--${row.health}`} title={HEALTH_HE[row.health]} />
-                        <span className="ad-sr">{HEALTH_HE[row.health]}: </span>
-                        <span>
-                          <b>{row.index.name}</b>
-                          <small>{metaLine(row)}</small>
-                        </span>
-                      </button>
-                    </td>
-                    <td className="ad-mx__last">
-                      <b className="ad-num">{row.latest ? periodWords(row.latest.d, freq) : '—'}</b>
-                      {row.index.check?.lastCheckedAt ? `נבדק ${timeAgo(row.index.check.lastCheckedAt)}` : 'לא נבדק'}
-                    </td>
-                    {[...row.years].reverse().map(({ year, cells }) => (
-                      <td key={year} className="ad-mx__yr">
-                        <div
-                          className={freq === 'monthly' ? 'ad-cells ad-cells--m' : 'ad-cells'}
-                          aria-hidden="true"
-                        >
-                          {cells.map((c) => (
-                            <span
-                              key={c.key}
-                              className={`ad-c ad-c--${c.state}${c.key === lastKey ? ' is-last' : ''}`}
-                              title={`${c.key.length === 4 ? c.key : `${c.key.slice(5)}.${c.key.slice(0, 4)}`}: ${CELL_HE[c.state]}`}
-                            />
-                          ))}
-                        </div>
-                      </td>
-                    ))}
-
-                  </tr>
-                )
-              })}
+              {open
+                ? group.rows.map((row) => {
+                    const id = row.index.indexId
+                    const freq = row.index.registry?.frequency ?? 'yearly'
+                    const lastKey = row.latest ? periodKey(row.latest.d, freq) : null
+                    const rowYears = yearsFor(id)
+                    const shifted = (shift[id] ?? 0) > 0
+                    const cls = ['ad-mx__row', selected === id ? 'is-on' : '', shifted ? 'is-shifted' : '']
+                      .filter(Boolean)
+                      .join(' ')
+                    return (
+                      <tr
+                        key={id}
+                        data-index={id}
+                        className={cls}
+                        onClick={() => onSelect(id)}
+                        onMouseEnter={() => setHovered(id)}
+                      >
+                        <td className="ad-mx__name">
+                          <button type="button" onClick={(e) => (e.stopPropagation(), onSelect(id))}>
+                            <span className={`ad-dot ad-dot--${row.health}`} title={HEALTH_HE[row.health]} />
+                            <span className="ad-sr">{HEALTH_HE[row.health]}: </span>
+                            <span>
+                              <b>{row.index.name}</b>
+                              <small>{metaLine(row)}</small>
+                            </span>
+                          </button>
+                        </td>
+                        <td className="ad-mx__last">
+                          <b className="ad-num">{row.latest ? periodWords(row.latest.d, freq) : '—'}</b>
+                          {shifted ? (
+                            <span className="ad-mx__shift ad-num">
+                              מציג {rowYears[0]}–{rowYears.at(-1)}
+                            </span>
+                          ) : row.index.check?.lastCheckedAt ? (
+                            `נבדק ${timeAgo(row.index.check.lastCheckedAt)}`
+                          ) : (
+                            'לא נבדק'
+                          )}
+                        </td>
+                        {[...rowYears].reverse().map((year) => (
+                          <td key={year} className="ad-mx__yr">
+                            <div
+                              className={freq === 'monthly' ? 'ad-cells ad-cells--m' : 'ad-cells'}
+                              aria-hidden="true"
+                            >
+                              {yearCells(row, year).map((c) => (
+                                <span
+                                  key={c.key}
+                                  className={`ad-c ad-c--${c.state}${c.key === lastKey ? ' is-last' : ''}`}
+                                  title={cellTitle(c.key, c.state)}
+                                />
+                              ))}
+                            </div>
+                          </td>
+                        ))}
+                      </tr>
+                    )
+                  })
+                : null}
             </tbody>
           )
         })}

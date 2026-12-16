@@ -135,7 +135,7 @@ export function OfficeKpisDashboard() {
   }, [load])
 
   const years = useMemo(() => recentYears(today, YEARS_SHOWN), [today])
-  const rows = useMemo(() => (offices ? buildRows(offices, years, today) : []), [offices, years, today])
+  const rows = useMemo(() => (offices ? buildRows(offices, today) : []), [offices, today])
 
   const counts = useMemo(() => {
     const c = { all: rows.length, attention: 0, pending: 0, overdue: 0, error: 0, ok: 0, pendingValues: 0 }
@@ -246,7 +246,7 @@ export function OfficeKpisDashboard() {
         <div className="ad-sec__h">
           <h2 id="ad-cov-h">כיסוי לפי שנה</h2>
           <span>
-            {years[0]}–{years.at(-1)} · הזמן זורם משמאל לימין, ומדד חודשי מחולק ל־12 פסים
+            הזמן זורם משמאל לימין · Shift וגלגלת על מדד מגלגלים אותו אחורה עד הנקודה הראשונה
           </span>
         </div>
         <div className="ad-filters">
