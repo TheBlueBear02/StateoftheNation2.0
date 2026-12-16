@@ -63,7 +63,7 @@
 .ad-btn--blue { border-color: var(--blue); background: var(--blue); color: #fff !important; }
 .ad-btn--blue:hover { background: var(--blue-ink); border-color: var(--blue-ink); }
 .ad-btn--quiet { border-color: var(--rule); }
-.ad-link { color: var(--blue-ink); font-weight: 600; font-size: 13.5px; border-bottom: 1px solid; }
+.ad .ad-link { color: var(--blue-ink); font-weight: 600; font-size: 13.5px; border-bottom: 1px solid; }
 
 .ad-sec { margin-top: clamp(32px, 4vw, 48px); }
 .ad-sec__h { display: flex; align-items: baseline; gap: 14px; margin-bottom: 14px; }
@@ -293,3 +293,21 @@
 .ad-mx thead th.ad-mx__yr.is-shifted { color: var(--blue-ink); font-weight: 600; }
 .ad-mx__shift { display: block; font-size: 11.5px; color: var(--blue-ink); font-weight: 600; }
 .ad-mx__row.is-shifted .ad-mx__yr .ad-cells { outline: 1px dashed var(--pale); outline-offset: 2px; }
+
+/* recent values from the runs */
+.ad-ch { width: 100%; border-collapse: collapse; min-width: 760px; font-size: 14px; }
+.ad-ch th { font-size: 12px; font-weight: 400; color: var(--ink3); text-align: start; padding: 10px 10px 8px 0; border-bottom: 1px solid var(--ink); }
+.ad-ch td { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--rule); vertical-align: middle; }
+.ad-ch tbody tr { cursor: pointer; transition: background 0.15s; }
+.ad-ch tbody tr:hover { background: var(--soft); }
+.ad-ch td b { font-weight: 600; display: block; }
+.ad-ch td small { display: block; font-size: 12px; color: var(--ink3); }
+.ad-ch td.ad-ch__n b { display: inline; font-weight: 500; font-size: 15px; }
+.ad-ch__n { text-align: end !important; padding-inline-end: 18px !important; }
+.ad-ch__prev { color: var(--ink3); }
+.ad-ch__at { color: var(--ink2); font-size: 12.5px; white-space: nowrap; }
+.ad-ch__st { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; }
+.ad-ch__st::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #c3c7cd; }
+.ad-ch__st--published::before { background: var(--blue); }
+.ad-ch__st--pending::before { background: var(--warn); }
+.ad-ch__st--rejected::before { background: var(--bad); }

@@ -14,6 +14,7 @@ import {
 import { formatDateTime, timeAgo } from '../adminFormat'
 import { CoverageMatrix, MatrixLegend } from './CoverageMatrix'
 import { IndexPanel } from './IndexPanel'
+import { RecentChanges } from './RecentChanges'
 import { buildRows, matchesFilter, type MatrixFilter } from './model'
 
 const YEARS_SHOWN = 8
@@ -240,6 +241,14 @@ export function OfficeKpisDashboard() {
           </div>
         </div>
         <RunStrip runs={runs} />
+      </section>
+
+      <section className="ad-sec" aria-labelledby="ad-ch-h">
+        <div className="ad-sec__h">
+          <h2 id="ad-ch-h">ערכים שנכנסו לאחרונה</h2>
+          <span>מ־{runs.length} הריצות האחרונות · לחיצה על שורה פותחת את המדד</span>
+        </div>
+        <RecentChanges runs={runs} onSelect={setSelected} />
       </section>
 
       <section className="ad-sec" aria-labelledby="ad-cov-h">

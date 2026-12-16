@@ -1,0 +1,121 @@
+'use client'
+
+import { useMemo, useState } from 'react'
+import { CANDIDATE_KIND_HE, METHOD_HE, type OfficeKpiPipelineRun } from '../../../lib/officeKpiPipeline'
+import { formatDateTime, formatNumber } from '../adminFormat'
+
+const STATUS_HE: Record<string, string> = {
+  published: 'פורסם אוטומטית',
+  pending: 'ממתין לאישור',
+  approved: 'אושר',
+  rejected: 'נדחה',
+}
+
+type Filter = 'all' | 'published' | 'pending'
+
+/** Values the last runs staged or published, newest run first (from pipeline_runs.summary.changes). */
+export function RecentChanges({
+  runs,
+  onSelect,
+}: {
+  runs: OfficeKpiPipelineRun[]
+  onSelect: (indexId: number) => void
+}) {
+  const [filter, setFilter] = useState<Filter>('all')
+
+  const items = useMemo(
+    () =>
+      runs.flatMap((run) =>
+        (run.summary?.changes ?? []).map((c, i) => ({ ...c, runId: run.id, at: run.finished_at, key: `${run.id}-${i}` })),
+      ),
+    [runs],
+  )
+  const counts = useMemo(
+    () => ({
+      all: items.length,
+      published: items.filter((c) => c.status === 'published').length,
+      pending: items.filter((c) => c.status === 'pending').length,
+    }),
+    [items],
+  )
+  const visible = items.filter((c) => filter === 'all' || c.status === filter)
+
+  if (items.length === 0) {
+    return <p className="ad-empty">הריצות האחרונות לא הכניסו ערכים חדשים.</p>
+  }
+
+  const segs: { key: Filter; label: string }[] = [
+    { key: 'all', label: 'הכל' },
+    { key: 'published', label: 'פורסמו אוטומטית' },
+    { key: 'pending', label: 'ממתינים לאישור' },
+  ]
+
+  return (
+    <>
+      <div className="ad-filters">
+        <div className="ad-seg" role="group" aria-label="סינון ערכים">
+          {segs.map((s) => (
+            <button key={s.key} type="button" aria-pressed={filter === s.key} onClick={() => setFilter(s.key)}>
+              {s.label}
+              <small>{counts[s.key]}</small>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="ad-matrix">
+        <table className="ad-ch">
+          <thead>
+            <tr>
+              <th scope="col">מדד</th>
+              <th scope="col">תקופה</th>
+              <th scope="col" className="ad-ch__n">ערך חדש</th>
+              <th scope="col" className="ad-ch__n">קודם</th>
+              <th scope="col">סוג</th>
+              <th scope="col">מצב</th>
+              <th scope="col">ריצה</th>
+              <th scope="col">
+                <span className="ad-sr">מקור</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {visible.map((c) => (
+              <tr key={c.key} onClick={() => onSelect(c.index_id)}>
+                <td>
+                  <b>{c.name}</b>
+                  <small>{c.office}</small>
+                </td>
+                <td className="ad-num">{c.label}</td>
+                <td className="ad-ch__n ad-num">
+                  <b>{formatNumber(c.value)}</b>
+                </td>
+                <td className="ad-ch__n ad-num ad-ch__prev">{formatNumber(c.previous_value)}</td>
+                <td>
+                  {CANDIDATE_KIND_HE[c.kind] ?? c.kind}
+                  <small>{METHOD_HE[c.method] ?? c.method}</small>
+                </td>
+                <td>
+                  <span className={`ad-ch__st ad-ch__st--${c.status}`}>{STATUS_HE[c.status] ?? c.status}</span>
+                </td>
+                <td className="ad-num ad-ch__at">{formatDateTime(c.at)}</td>
+                <td>
+                  {c.source_url ? (
+                    <a
+                      className="ad-link"
+                      href={c.source_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      מקור
+                    </a>
+                  ) : null}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  )
+}
