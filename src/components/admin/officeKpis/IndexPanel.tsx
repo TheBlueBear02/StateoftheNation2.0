@@ -15,6 +15,7 @@ import {
 } from '../../../lib/officeKpiPipeline'
 import { formatDate, formatDateTime, formatNumber, periodWords, timeAgo } from '../adminFormat'
 import type { MatrixRow } from './model'
+import { SourcesSection } from './SourcesSection'
 
 const FLAG_HE: Record<string, string> = {
   jump_3sd: 'קפיצה חריגה מול ההיסטוריה',
@@ -257,6 +258,13 @@ export function IndexPanel({
           <h3>הסדרה באתר</h3>
           <Spark row={row} />
 
+          <SourcesSection
+            registryKey={reg?.key ?? null}
+            dbSource={row.index.source}
+            frequency={reg?.frequency ?? null}
+            indexName={row.index.name}
+          />
+
           <h3>בצינור</h3>
           <dl className="ad-facts">
             <dt>מקור</dt>
@@ -319,11 +327,6 @@ export function IndexPanel({
             >
               הגרף באתר
             </Link>
-            {row.index.source ? (
-              <a className="ad-btn ad-btn--quiet" href={row.index.source} target="_blank" rel="noreferrer">
-                אתר המקור
-              </a>
-            ) : null}
           </div>
         </div>
       </aside>

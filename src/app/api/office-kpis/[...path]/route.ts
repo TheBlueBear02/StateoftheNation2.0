@@ -785,6 +785,212 @@ async function handleReview(request: NextRequest, client: SupabaseClient) {
   return jsonOk({ ok: true, status: 'published', value: nextValue })
 }
 
+// ── Source documents (kpi_documents + Storage bucket kpi-sources) ────────────
+
+const DOC_BUCKET = 'kpi-sources'
+const DOC_KEY_RE = /^[a-z0-9_]{2,64}$/
+const EDITION_RE = /^20\d{2}(-(0[1-9]|1[0-2]))?$/
+const SHA_RE = /^[a-f0-9]{64}$/
+const UPLOAD_EXTS = ['.pdf', '.xlsx', '.xls', '.csv'] as const
+const UPLOAD_PREFIX = 'upload://'
+
+type DocumentRow = {
+  id: number
+  doc_key: string
+  url: string
+  sha256: string
+  storage_path: string | null
+  edition: string | null
+  fetched_at: string
+  parse_status: string
+}
+
+function uploadExt(filename: string): string | null {
+  const lower = filename.toLowerCase()
+  return UPLOAD_EXTS.find((e) => lower.endsWith(e)) ?? null
+}
+
+/** Same layout the Python store uses: {doc_key}/{edition}/{sha256}{ext}. */
+function documentObjectName(docKey: string, edition: string, sha: string, ext: string) {
+  return `${docKey}/${edition.replace(/[^a-zA-Z0-9._-]+/g, '_')}/${sha}${ext}`
+}
+
+async function handleDocuments(request: NextRequest, client: SupabaseClient) {
+  const docKey = request.nextUrl.searchParams.get('doc') ?? ''
+  if (!DOC_KEY_RE.test(docKey)) return jsonError('doc לא תקין', 400)
+
+  const { data, error } = await client
+    .from('kpi_documents')
+    .select('id, doc_key, url, sha256, storage_path, edition, fetched_at, parse_status')
+    .eq('doc_key', docKey)
+    .order('fetched_at', { ascending: false })
+    .limit(40)
+  if (error) throw new Error(error.message)
+  const rows = (data ?? []) as DocumentRow[]
+
+  const paths = rows.map((r) => r.storage_path).filter((p): p is string => Boolean(p))
+  const signed = new Map<string, string>()
+  if (paths.length > 0) {
+    const { data: urls } = await client.storage.from(DOC_BUCKET).createSignedUrls(paths, 3600)
+    for (const u of urls ?? []) {
+      if (u.path && u.signedUrl) signed.set(u.path, u.signedUrl)
+    }
+  }
+
+  return jsonOk({
+    ok: true,
+    docKey,
+    documents: rows.map((r) => {
+      const uploaded = r.url.startsWith(UPLOAD_PREFIX)
+      return {
+        id: r.id,
+        url: uploaded ? null : r.url,
+        filename: uploaded ? r.url.slice(UPLOAD_PREFIX.length) : null,
+        uploaded,
+        sha256: r.sha256,
+        edition: r.edition,
+        fetchedAt: r.fetched_at,
+        parseStatus: r.parse_status,
+        fileUrl: r.storage_path ? (signed.get(r.storage_path) ?? null) : null,
+      }
+    }),
+  })
+}
+
+type UploadBody = { doc?: unknown; edition?: unknown; filename?: unknown; sha256?: unknown }
+
+function readUpload(body: UploadBody) {
+  const doc = typeof body.doc === 'string' ? body.doc : ''
+  const edition = typeof body.edition === 'string' ? body.edition.trim() : ''
+  const filename = typeof body.filename === 'string' ? body.filename.trim().slice(0, 200) : ''
+  const sha = typeof body.sha256 === 'string' ? body.sha256.toLowerCase() : ''
+  if (!DOC_KEY_RE.test(doc)) return { error: 'doc לא תקין' }
+  if (!EDITION_RE.test(edition)) return { error: 'מהדורה צריכה להיות שנה (2025) או חודש (2025-06)' }
+  const ext = uploadExt(filename)
+  if (!ext) return { error: 'אפשר להעלות PDF, Excel או CSV' }
+  if (!SHA_RE.test(sha)) return { error: 'sha256 לא תקין' }
+  return { doc, edition, filename, sha, ext, path: documentObjectName(doc, edition, sha, ext) }
+}
+
+/** Step 1 of an upload: a signed URL the browser sends the file to directly (no size cap from this route). */
+async function handleDocumentUploadUrl(request: NextRequest, client: SupabaseClient) {
+  const u = readUpload((await request.json()) as UploadBody)
+  if ('error' in u) return jsonError(u.error!, 400)
+
+  const { data, error } = await client.storage
+    .from(DOC_BUCKET)
+    .createSignedUploadUrl(u.path, { upsert: true })
+  if (error || !data) {
+    const msg = error?.message ?? ''
+    return jsonError(
+      /bucket/i.test(msg) && /not found/i.test(msg)
+        ? `חסר bucket בשם ${DOC_BUCKET} ב־Supabase Storage`
+        : `יצירת קישור העלאה נכשלה: ${msg}`,
+      500,
+    )
+  }
+  return jsonOk({ ok: true, path: data.path, token: data.token })
+}
+
+/** Step 2: after the file is in Storage, record it in kpi_documents. */
+async function handleDocumentRegister(request: NextRequest, client: SupabaseClient) {
+  const u = readUpload((await request.json()) as UploadBody)
+  if ('error' in u) return jsonError(u.error!, 400)
+
+  const folder = u.path.slice(0, u.path.lastIndexOf('/'))
+  const { data: listed, error: listError } = await client.storage
+    .from(DOC_BUCKET)
+    .list(folder, { search: `${u.sha}${u.ext}` })
+  if (listError) throw new Error(listError.message)
+  if (!(listed ?? []).some((o) => o.name === `${u.sha}${u.ext}`)) {
+    return jsonError('הקובץ לא נמצא באחסון. נסה להעלות שוב', 409)
+  }
+
+  const row = {
+    doc_key: u.doc,
+    url: `${UPLOAD_PREFIX}${u.filename}`,
+    sha256: u.sha,
+    storage_path: u.path,
+    edition: u.edition,
+    fetched_at: new Date().toISOString(),
+    parse_status: 'new',
+  }
+  const { data: existing, error: findError } = await client
+    .from('kpi_documents')
+    .select('id')
+    .eq('sha256', u.sha)
+    .limit(1)
+  if (findError) throw new Error(findError.message)
+
+  if (existing && existing.length > 0) {
+    const { error } = await client.from('kpi_documents').update(row).eq('id', existing[0]!.id)
+    if (error) throw new Error(error.message)
+    return jsonOk({ ok: true, id: existing[0]!.id, replaced: true })
+  }
+  const { data: saved, error } = await client.from('kpi_documents').insert(row).select('id').single()
+  if (error) throw new Error(error.message)
+  return jsonOk({ ok: true, id: saved.id, replaced: false })
+}
+
+// ── Storage usage (all buckets) ──────────────────────────────────────────────
+
+/** Supabase Free plan storage quota; override with SUPABASE_STORAGE_LIMIT_MB on a paid plan. */
+const DEFAULT_STORAGE_LIMIT_MB = 1024
+const MAX_LIST_CALLS = 300
+
+async function handleStorage(client: SupabaseClient) {
+  const { data: buckets, error } = await client.storage.listBuckets()
+  if (error) throw new Error(error.message)
+
+  let calls = 0
+  let truncated = false
+  const out: { name: string; public: boolean; bytes: number; files: number; largest: { path: string; bytes: number } | null }[] = []
+
+  for (const bucket of buckets ?? []) {
+    const api = client.storage.from(bucket.name)
+    let bytes = 0
+    let files = 0
+    let largest: { path: string; bytes: number } | null = null
+    const queue = ['']
+    while (queue.length > 0) {
+      const prefix = queue.shift()!
+      for (let offset = 0; ; offset += 1000) {
+        if (++calls > MAX_LIST_CALLS) {
+          truncated = true
+          break
+        }
+        const { data: entries, error: listError } = await api.list(prefix, { limit: 1000, offset })
+        if (listError) throw new Error(`${bucket.name}: ${listError.message}`)
+        for (const e of entries ?? []) {
+          const path = prefix ? `${prefix}/${e.name}` : e.name
+          if (e.id == null) {
+            queue.push(path)
+            continue
+          }
+          const size = Number((e.metadata as { size?: number } | null)?.size ?? 0)
+          bytes += size
+          files += 1
+          if (!largest || size > largest.bytes) largest = { path, bytes: size }
+        }
+        if (!entries || entries.length < 1000) break
+      }
+      if (truncated) break
+    }
+    out.push({ name: bucket.name, public: bucket.public, bytes, files, largest })
+  }
+
+  const limitMb = Number(process.env.SUPABASE_STORAGE_LIMIT_MB) || DEFAULT_STORAGE_LIMIT_MB
+  return jsonOk({
+    ok: true,
+    limitBytes: limitMb * 1024 * 1024,
+    limitFromEnv: Boolean(Number(process.env.SUPABASE_STORAGE_LIMIT_MB)),
+    totalBytes: out.reduce((n, b) => n + b.bytes, 0),
+    buckets: out.sort((a, b) => b.bytes - a.bytes),
+    truncated,
+    checkedAt: new Date().toISOString(),
+  })
+}
+
 export async function GET(request: NextRequest, context: RouteContext) {
   const gated = assertPipelineEnabled()
   if (gated) return gated
@@ -806,6 +1012,8 @@ export async function GET(request: NextRequest, context: RouteContext) {
     if (route === 'freshness') return await handleFreshness(client)
     if (route === 'board') return await handleBoard(client)
     if (route === 'coverage') return await handleCoverage(client)
+    if (route === 'documents') return await handleDocuments(request, client)
+    if (route === 'storage') return await handleStorage(client)
     return jsonError('נתיב לא נמצא', 404)
   } catch (err) {
     return jsonError(err instanceof Error ? err.message : 'שגיאה', 500)
@@ -830,6 +1038,8 @@ export async function POST(request: NextRequest, context: RouteContext) {
   try {
     if (route === 'review') return await handleReview(request, client)
     if (route === 'site-update') return await handleSaveSiteUpdate(request, client)
+    if (route === 'documents/upload-url') return await handleDocumentUploadUrl(request, client)
+    if (route === 'documents/register') return await handleDocumentRegister(request, client)
     return jsonError('נתיב לא נמצא', 404)
   } catch (err) {
     return jsonError(err instanceof Error ? err.message : 'שגיאה', 500)

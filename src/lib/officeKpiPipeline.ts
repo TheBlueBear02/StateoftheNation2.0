@@ -423,3 +423,118 @@ export const TIER_HE: Record<string, string> = {
   C: 'PDF ומודל שפה',
   D: 'ידני',
 }
+
+// ── Source documents ─────────────────────────────────────────────────────────
+
+export type OfficeKpiDocument = {
+  id: number
+  /** Source URL for files the pipeline downloaded; null for uploads. */
+  url: string | null
+  /** Original file name for uploads. */
+  filename: string | null
+  uploaded: boolean
+  sha256: string
+  edition: string | null
+  fetchedAt: string
+  parseStatus: 'new' | 'parsed' | 'failed' | 'ignored' | string
+  /** Signed link to the stored copy (valid for an hour). */
+  fileUrl: string | null
+}
+
+export const DOC_STATUS_HE: Record<string, string> = {
+  new: 'עוד לא נקרא',
+  parsed: 'נקרא',
+  failed: 'הקריאה נכשלה',
+  ignored: 'לא בשימוש',
+}
+
+export async function fetchOfficeKpiDocuments(
+  docKey: string,
+): Promise<{ ok: true; documents: OfficeKpiDocument[] } | { ok: false; error: string }> {
+  try {
+    const response = await fetch(`/api/office-kpis/documents?doc=${encodeURIComponent(docKey)}`, {
+      headers: { ...secretHeaders() },
+      cache: 'no-store',
+    })
+    const body = await parseJson<{ ok: true; documents: OfficeKpiDocument[] } | { ok: false; error: string }>(response)
+    if (!response.ok && body.ok !== false) return { ok: false, error: 'טעינת הקבצים נכשלה' }
+    return body
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'טעינת הקבצים נכשלה' }
+  }
+}
+
+async function sha256Hex(file: Blob): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer())
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+/**
+ * Upload a source file for one document: the browser sends the file straight to
+ * Supabase Storage with a signed URL, then the server records it in kpi_documents.
+ */
+export async function uploadOfficeKpiDocument(input: {
+  docKey: string
+  edition: string
+  file: File
+}): Promise<{ ok: true; replaced: boolean } | { ok: false; error: string }> {
+  try {
+    const { supabase } = await import('./supabase')
+    if (!supabase) return { ok: false, error: 'חסרים משתני הסביבה של Supabase' }
+
+    const meta = {
+      doc: input.docKey,
+      edition: input.edition,
+      filename: input.file.name,
+      sha256: await sha256Hex(input.file),
+    }
+    const post = async <T,>(route: string) => {
+      const response = await fetch(`/api/office-kpis/${route}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...secretHeaders() },
+        body: JSON.stringify(meta),
+      })
+      return parseJson<({ ok: true } & T) | { ok: false; error: string }>(response)
+    }
+
+    const signed = await post<{ path: string; token: string }>('documents/upload-url')
+    if (!signed.ok) return signed
+
+    const { error } = await supabase.storage
+      .from('kpi-sources')
+      .uploadToSignedUrl(signed.path, signed.token, input.file, {
+        contentType: input.file.type || 'application/octet-stream',
+      })
+    if (error) return { ok: false, error: `ההעלאה נכשלה: ${error.message}` }
+
+    const saved = await post<{ replaced: boolean }>('documents/register')
+    if (!saved.ok) return saved
+    return { ok: true, replaced: saved.replaced }
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'ההעלאה נכשלה' }
+  }
+}
+
+// ── Supabase Storage usage ───────────────────────────────────────────────────
+
+export type StorageUsage = {
+  ok: true
+  limitBytes: number
+  limitFromEnv: boolean
+  totalBytes: number
+  buckets: { name: string; public: boolean; bytes: number; files: number; largest: { path: string; bytes: number } | null }[]
+  /** True when the listing stopped early, so totals are a lower bound. */
+  truncated: boolean
+  checkedAt: string
+}
+
+export async function fetchStorageUsage(): Promise<StorageUsage | { ok: false; error: string }> {
+  try {
+    const response = await fetch('/api/office-kpis/storage', { headers: { ...secretHeaders() }, cache: 'no-store' })
+    const body = await parseJson<StorageUsage | { ok: false; error: string }>(response)
+    if (!response.ok && body.ok !== false) return { ok: false, error: 'טעינת נתוני האחסון נכשלה' }
+    return body
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'טעינת נתוני האחסון נכשלה' }
+  }
+}

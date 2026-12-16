@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useMemo } from 'react'
 import { PIPELINES } from '../../content/pipelines'
 import { usePipelineRuns, type PipelineRunRow } from '../../hooks/usePipelineRuns'
+import { StorageMeter } from './StorageMeter'
 import { formatDateTime, timeAgo } from './adminFormat'
 
 /** Which `pipeline_runs.pipeline` values belong to each pipeline card. */
@@ -112,6 +113,8 @@ export function PipelinesOverview() {
           )
         })}
       </div>
+
+      <StorageMeter />
     </>
   )
 }

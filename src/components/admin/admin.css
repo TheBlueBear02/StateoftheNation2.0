@@ -317,3 +317,52 @@
 .ad-fold button[aria-expanded='false'] .ad-mx__chev { transform: translateY(1px) rotate(135deg); }
 .ad-fold span { font-size: 13px; font-weight: 400; color: var(--ink3); }
 .ad-fold + .ad-filters { margin-top: 14px; }
+
+/* ---------- sources + files (side panel) ---------- */
+.ad-tag { display: inline-block; flex: none; min-width: 44px; padding: 1px 7px; border: 1px solid var(--rule); border-radius: 4px; font-size: 11.5px; font-weight: 600; color: var(--ink3); text-align: center; line-height: 1.6; }
+.ad-tag--on { border-color: var(--blue); background: var(--blue); color: #fff; }
+.ad-src { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+.ad-src li { display: flex; gap: 12px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: 14px; }
+.ad-src li > div { min-width: 0; }
+.ad-src__t { font-weight: 600; overflow-wrap: anywhere; }
+.ad .ad-src a.ad-src__t { color: var(--blue-ink); }
+.ad-src li:not(.is-on) .ad-src__t { font-weight: 500; }
+.ad-src__k { font-size: 12.5px; color: var(--ink3); }
+.ad-src p { margin: 2px 0 0; font-size: 12.5px; color: var(--ink3); }
+.ad-h3__s { font-weight: 400; font-size: 13px; color: var(--ink3); margin-inline-start: 6px; }
+.ad-up { padding: 12px 0; border-top: 1px solid var(--ink); }
+.ad-up__row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.ad-up__file { position: relative; flex: 1 1 180px; min-width: 0; height: 40px; display: flex; align-items: center; padding: 0 12px; border: 1.5px dashed var(--ink3); border-radius: 6px; font-size: 14px; color: var(--ink2); cursor: pointer; }
+.ad-up__file:hover { border-color: var(--blue); color: var(--ink); }
+.ad-up__file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ad-up__file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.ad-up__ed { display: flex; flex-direction: column; font-size: 11.5px; color: var(--ink3); }
+.ad-up__ed input { width: 96px; height: 40px; padding: 0 10px; border: 1.5px solid var(--ink); border-radius: 6px; font: inherit; font-size: 14px; color: var(--ink); direction: ltr; text-align: right; font-variant-numeric: tabular-nums; }
+.ad-up__ed input[aria-invalid='true'] { border-color: var(--bad); }
+.ad-up__note { margin: 8px 0 0; font-size: 12.5px; color: var(--ink3); }
+.ad-files { list-style: none; margin: 4px 0 0; padding: 0; }
+.ad-files li { padding: 9px 0 9px 0; border-bottom: 1px solid var(--rule); font-size: 13.5px; }
+.ad-files li.is-on { border-inline-start: 3px solid var(--blue); padding-inline-start: 10px; }
+.ad-files__h { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.ad-files__m { font-size: 12px; color: var(--ink3); }
+.ad-files__n { display: block; margin-top: 2px; font-size: 12.5px; color: var(--ink2); overflow-wrap: anywhere; }
+.ad .ad-files a.ad-files__n { color: var(--blue-ink); }
+.ad .ad-more { margin-top: 8px; border: 0; background: none; padding: 4px 0; font: inherit; font-size: 13px; font-weight: 600; color: var(--blue-ink); cursor: pointer; }
+
+/* ---------- storage meter ---------- */
+.ad-st__re { margin-inline-start: auto; }
+.ad-st__top { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.ad-st__top b { font-size: 34px; font-weight: 500; line-height: 1.1; }
+.ad-st__top span { font-size: 14px; color: var(--ink2); }
+.ad-st__bar { display: flex; height: 10px; margin: 12px 0 6px; background: var(--soft); border: 1px solid var(--rule); overflow: hidden; }
+.ad-st__bar span { display: block; height: 100%; background: var(--blue); border-inline-end: 1px solid #fff; }
+.ad-st.is-warn .ad-st__bar span { background: var(--warn); }
+.ad-st.is-bad .ad-st__bar span { background: var(--bad); }
+.ad-st__warn { margin: 6px 0 0; font-size: 13.5px; font-weight: 600; color: #8a5a00; }
+.ad-st.is-bad .ad-st__warn { color: var(--bad); }
+.ad-st__t { width: 100%; margin-top: 14px; border-collapse: collapse; font-size: 14px; }
+.ad-st__t th { text-align: start; font-size: 12.5px; font-weight: 600; color: var(--ink3); padding: 6px 12px 6px 0; border-bottom: 1px solid var(--ink); }
+.ad-st__t td { padding: 9px 12px 9px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.ad-st__t small { display: block; font-size: 12px; color: var(--ink3); }
+.ad-st__t code { direction: ltr; unicode-bidi: plaintext; font-size: 12.5px; }
+.ad-st__big code { color: var(--ink3); overflow-wrap: anywhere; }

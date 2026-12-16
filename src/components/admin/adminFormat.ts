@@ -46,3 +46,16 @@ export function periodWords(iso: string, frequency: 'yearly' | 'monthly' | null 
   if (frequency === 'monthly') return `${iso.slice(5, 7)}.${iso.slice(0, 4)}`
   return iso.slice(0, 4)
 }
+
+/** 1536 → "1.5 KB"; binary units, as Supabase reports quota. */
+export function formatBytes(bytes: number): string {
+  const units = ['B', 'KB', 'MB', 'GB', 'TB']
+  let v = bytes
+  let i = 0
+  while (v >= 1024 && i < units.length - 1) {
+    v /= 1024
+    i += 1
+  }
+  const digits = v >= 100 || i === 0 || Number.isInteger(v) ? 0 : v >= 10 ? 1 : 2
+  return `${v.toFixed(digits)} ${units[i]}`
+}

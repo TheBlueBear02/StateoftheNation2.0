@@ -15,6 +15,7 @@ import { formatDateTime, timeAgo } from '../adminFormat'
 import { CoverageMatrix, MatrixLegend } from './CoverageMatrix'
 import { IndexPanel } from './IndexPanel'
 import { RecentChanges } from './RecentChanges'
+import { StorageMeter } from '../StorageMeter'
 import { buildRows, matchesFilter, type MatrixFilter } from './model'
 
 const YEARS_SHOWN = 8
@@ -289,6 +290,8 @@ export function OfficeKpisDashboard() {
           </div>
         ) : null}
       </section>
+
+      <StorageMeter />
 
       {selectedRow ? (
         <IndexPanel
