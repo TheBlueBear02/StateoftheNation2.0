@@ -9,6 +9,11 @@ and prompts live in documents.yaml.
 Yearly docs (police yearbook): one PDF holds the year → download newest edition once.
 Monthly one-period-per-file docs (Shabak): each PDF is only that month → discover all
 month links, then download+extract each missing month separately.
+
+Uploaded files (admin dashboard → kpi_documents rows with url "upload://<name>" and a
+copy in Storage bucket kpi-sources) win over what discovery finds online: for a yearly
+doc the newest uploaded edition is read unless a newer edition was already stored from
+the web; for a monthly doc an upload replaces the online file for its month.
 """
 
 from __future__ import annotations
@@ -22,7 +27,7 @@ from pathlib import Path
 from typing import Any
 
 from adapters.base import AdapterError, FetchTask
-from doc_cache import download, download_local, persist_to_store
+from doc_cache import CACHE_ROOT, download, download_local, persist_to_store
 from discover import DiscoveredDoc, discover, discover_all
 from documents_registry import DocSpec, load_documents
 from extractors.pdf_llm import extract_pdf_llm
@@ -35,6 +40,42 @@ log = logging.getLogger(__name__)
 FIXTURE_ENV = "OFFICE_KPI_DOC_FIXTURES"  # dir with {doc_key}.pdf / .xlsx overrides
 # Cap LLM cost when backfilling many Shabak months in one night.
 MAX_MONTHLY_DOCS = int(os.environ.get("MAX_MONTHLY_DOCS_PER_NIGHT", "6"))
+
+
+UPLOAD_PREFIX = "upload://"
+UPLOAD_DIR = CACHE_ROOT / "uploads"
+_MONTH_EDITION = re.compile(r"20\d{2}-(0[1-9]|1[0-2])")
+_YEAR_EDITION = re.compile(r"20\d{2}")
+
+
+def _is_upload(row: dict) -> bool:
+    return str(row.get("url") or "").startswith(UPLOAD_PREFIX) and bool(row.get("storage_path"))
+
+
+def pick_yearly_upload(rows: list[dict]) -> dict | None:
+    """Newest uploaded edition, unless a newer edition is already stored from the web.
+
+    Ties on edition go to the upload; ties between uploads go to the latest one.
+    """
+    uploads = [r for r in rows if _is_upload(r) and _YEAR_EDITION.fullmatch(str(r.get("edition") or ""))]
+    if not uploads:
+        return None
+    best = max(uploads, key=lambda r: (str(r["edition"]), str(r.get("fetched_at") or "")))
+    newer_online = any(
+        not _is_upload(r) and str(r.get("edition") or "")[:4] > str(best["edition"])
+        for r in rows
+    )
+    return None if newer_online else best
+
+
+def uploads_by_month(rows: list[dict]) -> dict[date, dict]:
+    """Latest upload for each YYYY-MM edition."""
+    out: dict[date, dict] = {}
+    for r in sorted((r for r in rows if _is_upload(r)), key=lambda r: str(r.get("fetched_at") or "")):
+        ed = str(r.get("edition") or "")
+        if _MONTH_EDITION.fullmatch(ed):
+            out[date(int(ed[:4]), int(ed[5:7]), 1)] = r
+    return out
 
 
 def documents_enabled(flag: bool | None = None) -> bool:
@@ -128,9 +169,39 @@ class DocumentAdapter:
             since = min(t.since for t in tasks)
             return self._extract(spec, cached, entries, since=since, today=today)
 
+        rows = self._stored_documents(doc_key)
         if spec.frequency == "monthly":
-            return self._fetch_monthly_editions(spec, tasks, entries, today)
+            return self._fetch_monthly_editions(spec, tasks, entries, today, uploads_by_month(rows))
+
+        upload = pick_yearly_upload(rows)
+        if upload is not None:
+            log.info("document[%s]: using uploaded file %s (edition %s)", doc_key, upload["url"], upload["edition"])
+            cached = self._load_upload(doc_key, upload)
+            since = min(t.since for t in tasks)
+            return self._extract(spec, cached, entries, since=since, today=today)
         return self._fetch_single_edition(spec, tasks, entries, today)
+
+    def _stored_documents(self, doc_key: str) -> list[dict]:
+        """kpi_documents rows for this doc, when the store can list them (live Supabase only)."""
+        lister = getattr(self.store, "list_documents", None)
+        if not callable(lister):
+            return []
+        try:
+            return list(lister(doc_key) or [])
+        except Exception as exc:  # noqa: BLE001 — uploads are optional; fall back to discovery
+            log.warning("document[%s]: could not list stored documents: %s", doc_key, exc)
+            return []
+
+    def _load_upload(self, doc_key: str, row: dict):
+        """Fetch an uploaded file from Storage into the local cache."""
+        data = self.store.download_document(row["storage_path"])
+        UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+        ext = Path(row["storage_path"]).suffix.lower() or ".pdf"
+        path = UPLOAD_DIR / f"{row['sha256']}{ext}"
+        path.write_bytes(data)
+        cached = download_local(path, doc_key, url=row["url"], edition=row.get("edition"))
+        cached.db_id = row.get("id")
+        return cached
 
     def _fetch_single_edition(
         self,
@@ -152,10 +223,18 @@ class DocumentAdapter:
         tasks: list[FetchTask],
         entries: list,
         today: date,
+        uploads: dict[date, dict] | None = None,
     ) -> list[Observation]:
         """One Shabak-style PDF per month — download each missing month’s file."""
+        uploads = uploads or {}
         needed = _months_needed(tasks, today)
-        catalog = discover_all(spec, today)
+        try:
+            catalog = discover_all(spec, today)
+        except Exception as exc:  # noqa: BLE001
+            if not any(m in uploads for m in needed):
+                raise
+            log.warning("document[%s]: discovery failed, using uploads only: %s", spec.key, exc)
+            catalog = []
         by_period: dict[date, DiscoveredDoc] = {}
         for doc in catalog:
             # Monthly one-PDF-per-month sources need YYYY-MM. A year-only edition
@@ -171,6 +250,10 @@ class DocumentAdapter:
                 by_period[p] = doc
             elif prev.method == doc.method:
                 by_period[p] = doc
+
+        for month, row in uploads.items():
+            # An uploaded month replaces whatever was found online for it.
+            by_period[month] = DiscoveredDoc(row["url"], row.get("edition"), "upload")
 
         missing_pdfs = [m for m in needed if m not in by_period]
         if missing_pdfs:
@@ -226,9 +309,12 @@ class DocumentAdapter:
         out: list[Observation] = []
         for month, found in queue:
             try:
-                cached = download(found, spec.key)
-                if self.store is not None:
-                    cached = persist_to_store(self.store, cached)
+                if found.method == "upload":
+                    cached = self._load_upload(spec.key, uploads[month])
+                else:
+                    cached = download(found, spec.key)
+                    if self.store is not None:
+                        cached = persist_to_store(self.store, cached)
                 month_end = period_end(month, "monthly")
                 obs = self._extract(
                     spec,

@@ -433,3 +433,97 @@ def test_plan_with_documents_marks_police_due():
     )
     assert result.items[0].due
     assert result.items[0].entry.adapter_family == "document"
+
+
+# ── Uploaded files (admin dashboard) ─────────────────────────────────────────
+
+
+def _row(id_, url, edition, fetched, path="x/y/z.pdf", sha="0" * 64):
+    return {"id": id_, "url": url, "edition": edition, "fetched_at": fetched, "storage_path": path, "sha256": sha}
+
+
+def test_pick_yearly_upload_prefers_newest_upload():
+    from adapters.document import pick_yearly_upload
+
+    rows = [
+        _row(1, "https://example.com/2023.pdf", "2023", "2026-10-01"),
+        _row(2, "upload://old.pdf", "2024", "2026-11-01"),
+        _row(3, "upload://new.pdf", "2024", "2026-12-01"),
+    ]
+    assert pick_yearly_upload(rows)["id"] == 3
+
+
+def test_pick_yearly_upload_yields_to_newer_online_edition():
+    from adapters.document import pick_yearly_upload
+
+    rows = [
+        _row(1, "https://example.com/2025.pdf", "2025", "2026-12-10"),
+        _row(2, "upload://2024.pdf", "2024", "2026-12-01"),
+    ]
+    assert pick_yearly_upload(rows) is None
+
+
+def test_pick_yearly_upload_ignores_rows_without_storage():
+    from adapters.document import pick_yearly_upload
+
+    assert pick_yearly_upload([_row(1, "upload://a.pdf", "2024", "2026-12-01", path=None)]) is None
+
+
+def test_uploads_by_month_keeps_latest_per_month():
+    from adapters.document import uploads_by_month
+
+    rows = [
+        _row(1, "upload://a.pdf", "2026-10", "2026-11-01"),
+        _row(2, "upload://b.pdf", "2026-10", "2026-11-05"),
+        _row(3, "upload://c.pdf", "2026", "2026-11-05"),
+        _row(4, "https://example.com/nov.pdf", "2026-11", "2026-12-01"),
+    ]
+    got = uploads_by_month(rows)
+    assert list(got) == [date(2026, 10, 1)]
+    assert got[date(2026, 10, 1)]["id"] == 2
+
+
+class _UploadStore:
+    """Just the two methods the document adapter needs for uploads."""
+
+    def __init__(self, rows, data):
+        self.rows, self.data, self.downloaded = rows, data, []
+
+    def list_documents(self, doc_key):
+        return self.rows
+
+    def download_document(self, path):
+        self.downloaded.append(path)
+        return self.data
+
+
+def test_document_adapter_reads_uploaded_file_before_discovery(tmp_path, monkeypatch):
+    import hashlib
+
+    import adapters.document as docmod
+
+    monkeypatch.delenv("OFFICE_KPI_DOC_FIXTURES", raising=False)
+    monkeypatch.setattr(docmod, "UPLOAD_DIR", tmp_path)
+    monkeypatch.setattr(docmod, "discover", lambda *a, **k: pytest.fail("discovery should be skipped"))
+
+    data = b"%PDF-1.4 uploaded yearbook"
+    sha = hashlib.sha256(data).hexdigest()
+    save_extraction(
+        sha,
+        {
+            "extractor": "pdf_llm",
+            "doc_key": "police_yearbook",
+            "items": [
+                {"index_key": 20, "period": "2024", "value": 123, "raw_value": "123", "page": 2,
+                 "quote": "סה״כ 123", "unit": "count", "confidence": 0.95}
+            ],
+        },
+    )
+    store = _UploadStore(
+        [_row(7, "upload://police-2024.pdf", "2024", "2026-12-16", path=f"police_yearbook/2024/{sha}.pdf", sha=sha)],
+        data,
+    )
+    adapter = DocumentAdapter(store=store, docs=DOCS, force_refresh=False)
+    obs = adapter.fetch([FetchTask(ENTRIES[20], since=date(2020, 1, 1))], today=date(2026, 12, 16))
+    assert store.downloaded == [f"police_yearbook/2024/{sha}.pdf"]
+    assert [(o.key, o.value) for o in obs] == [(20, 123)]
