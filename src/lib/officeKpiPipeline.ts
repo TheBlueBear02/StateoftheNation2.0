@@ -1,4 +1,5 @@
 import { getPipelineEditSecret } from './runtimeEnv'
+import type { ChangeReview } from './runChangeReview'
 
 const secretHeaders = (): HeadersInit => {
   const secret = getPipelineEditSecret()
@@ -32,6 +33,10 @@ export type OfficeKpiRunChange = {
   method: string
   flags: string[]
   source_url: string | null
+  /** Added by the status API from the candidate row now (missing on older API responses). */
+  review?: ChangeReview
+  reviewed_at?: string | null
+  final_value?: number | null
 }
 
 export type OfficeKpiPipelineRun = {

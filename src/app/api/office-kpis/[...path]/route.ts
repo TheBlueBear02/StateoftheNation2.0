@@ -7,6 +7,12 @@ import {
   type Frequency,
 } from '@/lib/officeKpiPeriods'
 import {
+  groupCandidates,
+  reviewOf,
+  type ChangeKey,
+  type ReviewCandidate,
+} from '@/lib/runChangeReview'
+import {
   assertPipelineEnabled,
   getServiceEnv,
   jsonError,
@@ -116,6 +122,32 @@ async function countByStatus(client: SupabaseClient) {
   return counts
 }
 
+type RunChangeRow = ChangeKey & Record<string, unknown>
+
+/** Add each run change's current review (approved, rejected, ...) from index_data_candidates. */
+async function attachChangeReviews(client: SupabaseClient, runs: { summary?: unknown }[]) {
+  const changes = runs.flatMap((r) => {
+    const list = (r.summary as { changes?: unknown } | null)?.changes
+    return Array.isArray(list) ? (list as RunChangeRow[]) : []
+  })
+  const indexIds = [...new Set(changes.map((c) => c.index_id).filter((id) => Number.isInteger(id)))]
+  if (indexIds.length === 0) return
+
+  const cands = await selectAll<ReviewCandidate>((from, to) =>
+    client
+      .from('index_data_candidates')
+      .select('index_id, label, value, method, status, reviewed_by, reviewed_at')
+      .in('index_id', indexIds)
+      .order('id', { ascending: true })
+      .range(from, to),
+  )
+  const byKey = groupCandidates(cands)
+  for (const c of changes) {
+    const info = reviewOf(c, byKey)
+    if (info) Object.assign(c, info)
+  }
+}
+
 async function handleStatus(client: SupabaseClient) {
   const [{ data: runs, error: runsError }, statusCounts, siteUpdatesResult] =
     await Promise.all([
@@ -152,6 +184,13 @@ async function handleStatus(client: SupabaseClient) {
     .eq('status', 'overdue')
 
   if (overdueError) return jsonError(overdueError.message, 500)
+
+  try {
+    await attachChangeReviews(client, runs ?? [])
+  } catch (err) {
+    // The table still shows the status at run time
+    console.warn('office-kpis status: change reviews', err)
+  }
 
   const lastRun = runs?.[0] ?? null
   const lastRunId = lastRun?.id as number | undefined
@@ -883,8 +922,9 @@ async function handleDocumentUploadUrl(request: NextRequest, client: SupabaseCli
   if (error || !data) {
     const msg = error?.message ?? ''
     return jsonError(
-      /bucket/i.test(msg) && /not found/i.test(msg)
-        ? `חסר bucket בשם ${DOC_BUCKET} ב־Supabase Storage`
+      // Storage says "Bucket not found" or "The related resource does not exist"
+      /bucket not found|related resource does not exist/i.test(msg)
+        ? `חסר bucket בשם ${DOC_BUCKET} ב־Supabase Storage (ראו schema_office_kpi_pipeline.sql)`
         : `יצירת קישור העלאה נכשלה: ${msg}`,
       500,
     )

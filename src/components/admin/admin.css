@@ -308,9 +308,12 @@
 .ad-ch__at { color: var(--ink2); font-size: 12.5px; white-space: nowrap; }
 .ad-ch__st { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; }
 .ad-ch__st::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #c3c7cd; }
-.ad-ch__st--published::before { background: var(--blue); }
+.ad-ch__st--auto::before { background: var(--blue); }
 .ad-ch__st--pending::before { background: var(--warn); }
+.ad-ch__st--approved::before,
+.ad-ch__st--edited::before { background: var(--ok); }
 .ad-ch__st--rejected::before { background: var(--bad); }
+.ad-ch__st ~ small { margin-inline-start: 14px; }
 .ad-fold { margin-bottom: 0; }
 .ad-fold button { display: inline-flex; align-items: center; gap: 10px; border: 0; background: none; padding: 0; cursor: pointer; font-size: 20px; font-weight: 600; }
 .ad-fold button:hover { color: var(--blue-ink); }

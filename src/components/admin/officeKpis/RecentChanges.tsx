@@ -1,17 +1,29 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { CANDIDATE_KIND_HE, METHOD_HE, type OfficeKpiPipelineRun } from '../../../lib/officeKpiPipeline'
+import {
+  CANDIDATE_KIND_HE,
+  METHOD_HE,
+  type OfficeKpiPipelineRun,
+  type OfficeKpiRunChange,
+} from '../../../lib/officeKpiPipeline'
 import { formatDateTime, formatNumber } from '../adminFormat'
 
 const STATUS_HE: Record<string, string> = {
-  published: 'פורסם אוטומטית',
+  auto: 'פורסם אוטומטית',
   pending: 'ממתין לאישור',
   approved: 'אושר',
+  edited: 'אושר בעריכה',
   rejected: 'נדחה',
+  superseded: 'הוחלף',
 }
 
-type Filter = 'all' | 'published' | 'pending'
+type Filter = 'all' | 'auto' | 'pending' | 'reviewed'
+
+/** Status now: the review from the candidate row, else the status at run time. */
+const statusOf = (c: OfficeKpiRunChange): string => c.review ?? (c.status === 'published' ? 'auto' : c.status)
+
+const REVIEWED = new Set(['approved', 'edited', 'rejected', 'superseded'])
 
 /** Values the last runs staged or published, newest run first (from pipeline_runs.summary.changes). */
 export function RecentChanges({
@@ -28,24 +40,33 @@ export function RecentChanges({
   const items = useMemo(
     () =>
       runs.slice(0, depth).flatMap((run) =>
-        (run.summary?.changes ?? []).map((c, i) => ({ ...c, runId: run.id, at: run.finished_at, key: `${run.id}-${i}` })),
+        (run.summary?.changes ?? []).map((c, i) => ({
+          ...c,
+          st: statusOf(c),
+          runId: run.id,
+          at: run.finished_at,
+          key: `${run.id}-${i}`,
+        })),
       ),
     [runs, depth],
   )
+  const matches = (st: string, f: Filter) => f === 'all' || (f === 'reviewed' ? REVIEWED.has(st) : st === f)
   const counts = useMemo(
     () => ({
       all: items.length,
-      published: items.filter((c) => c.status === 'published').length,
-      pending: items.filter((c) => c.status === 'pending').length,
+      auto: items.filter((c) => matches(c.st, 'auto')).length,
+      pending: items.filter((c) => matches(c.st, 'pending')).length,
+      reviewed: items.filter((c) => matches(c.st, 'reviewed')).length,
     }),
     [items],
   )
-  const visible = items.filter((c) => filter === 'all' || c.status === filter)
+  const visible = items.filter((c) => matches(c.st, filter))
 
   const segs: { key: Filter; label: string }[] = [
     { key: 'all', label: 'הכל' },
-    { key: 'published', label: 'פורסמו אוטומטית' },
+    { key: 'auto', label: 'פורסמו אוטומטית' },
     { key: 'pending', label: 'ממתינים לאישור' },
+    { key: 'reviewed', label: 'נבדקו' },
   ]
 
   const lastCount = runs[0]?.summary?.changes?.length ?? 0
@@ -121,7 +142,13 @@ export function RecentChanges({
                   <small>{METHOD_HE[c.method] ?? c.method}</small>
                 </td>
                 <td>
-                  <span className={`ad-ch__st ad-ch__st--${c.status}`}>{STATUS_HE[c.status] ?? c.status}</span>
+                  <span className={`ad-ch__st ad-ch__st--${c.st}`}>{STATUS_HE[c.st] ?? c.st}</span>
+                  {c.st === 'edited' && c.final_value != null ? (
+                    <small className="ad-num">פורסם {formatNumber(c.final_value)}</small>
+                  ) : null}
+                  {REVIEWED.has(c.st) && c.reviewed_at ? (
+                    <small className="ad-num">{formatDateTime(c.reviewed_at)}</small>
+                  ) : null}
                 </td>
                 <td className="ad-num ad-ch__at">{formatDateTime(c.at)}</td>
                 <td>
