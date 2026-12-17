@@ -236,6 +236,23 @@ class SupabaseStore:
         if rows:
             self.sb.table("kpi_check_state").upsert(rows, on_conflict="index_id,target_period").execute()
 
+    def list_documents(self, doc_key: str) -> list[dict]:
+        """kpi_documents rows for one doc_key (uploads and downloaded editions)."""
+        return (
+            self.sb.table("kpi_documents")
+            .select("id, url, sha256, storage_path, edition, fetched_at")
+            .eq("doc_key", doc_key)
+            .order("fetched_at", desc=True)
+            .limit(200)
+            .execute()
+            .data
+            or []
+        )
+
+    def download_document(self, storage_path: str) -> bytes:
+        """Bytes of a stored source file from bucket kpi-sources."""
+        return self.sb.storage.from_("kpi-sources").download(storage_path)
+
     def save_document(self, doc) -> int | None:
         """Upsert kpi_documents by sha256; best-effort upload to Storage bucket kpi-sources."""
         from doc_cache import storage_object_name

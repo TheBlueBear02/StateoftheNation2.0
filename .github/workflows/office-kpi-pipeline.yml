@@ -70,6 +70,9 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          # Document (PDF/Excel) sources, including files uploaded from the admin
+          # dashboard, run only when the repo variable OFFICE_KPI_DOCUMENTS=true.
+          OFFICE_KPI_DOCUMENTS: ${{ vars.OFFICE_KPI_DOCUMENTS }}
           PIPELINE_RUN_SOURCE: github-actions
 
       - name: Update "needs attention" issue
