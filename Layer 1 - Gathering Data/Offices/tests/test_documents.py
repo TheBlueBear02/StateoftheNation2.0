@@ -627,3 +627,56 @@ def test_yearbook_fills_missing_earlier_year(tmp_path, monkeypatch):
     assert len(sent) == 1
     assert "periods=2024,2025" in sent[0]
     assert sorted((o.period.year, o.value) for o in obs) == [(2024, 301500.0), (2025, 298000.0)]
+
+
+# ── Charts: pair numbers with years by position ──────────────────────────────
+
+def _w(text: str, x: float, top: float, width: float = 40) -> dict:
+    return {"text": text, "x0": x - width / 2, "x1": x + width / 2, "top": top, "bottom": top + 10}
+
+
+def _yearbook_chart_words() -> list[dict]:
+    """Police yearbook table 1.5: three line series over 2021–2025 (x axis at the bottom).
+    The top series drops in 2024, so its last two labels sit lower than the first three."""
+    xs = {"2021": 190, "2022": 287, "2023": 387, "2024": 487, "2025": 587}
+    words = [_w("1.5", 600, 30, 20), _w("לוח", 630, 30, 30), _w("2025-2021", 590, 60, 70)]
+    words += [_w(y, x, 380) for y, x in xs.items()]
+    series = [
+        ({"2021": 303438, "2022": 302512, "2023": 302225, "2024": 286983, "2025": 286599},
+         {"2021": 130, "2022": 130, "2023": 130, "2024": 147, "2025": 147}, ["תיקים", "לפי", "שנת"]),
+        ({"2021": 169401, "2022": 156043, "2023": 152729, "2024": 147931, "2025": 149237},
+         {"2021": 222, "2022": 238, "2023": 241, "2024": 247, "2025": 245}, ["תיקים", "גלויים"]),
+        ({"2021": 43405, "2022": 39375, "2023": 40500, "2024": 41094, "2025": 43542},
+         {"2021": 330, "2022": 335, "2023": 333, "2024": 333, "2025": 330}, ["כתב", "אישום"]),
+    ]
+    for values, tops, label in series:
+        words += [_w(f"{values[y]:,}", xs[y], tops[y]) for y in xs]
+        top = min(tops.values())
+        words += [_w(t, 100 - i * 30, top, 28) for i, t in enumerate(label)]
+    return words
+
+
+def test_chart_year_columns_pairs_values_with_the_year_below():
+    from extractors.pdf_pages import chart_year_columns
+
+    lines = chart_year_columns(_yearbook_chart_words())
+    assert len(lines) == 3
+    assert lines[0].startswith("תיקים לפי שנת:")
+    assert "2024=286,983; 2025=286,599" in lines[0]
+    assert "2021=303,438" in lines[0]
+    assert "2024=147,931; 2025=149,237" in lines[1]
+    assert "2024=41,094; 2025=43,542" in lines[2]
+
+
+def test_chart_year_columns_ignores_pages_without_a_year_axis():
+    from extractors.pdf_pages import chart_year_columns
+
+    assert chart_year_columns([_w("2024", 100, 50), _w("302,225", 100, 20)]) == []
+    assert chart_year_columns([]) == []
+
+
+def test_prompt_points_charts_to_the_position_block():
+    from extractors.pdf_llm import PERIODS_NOTE
+    from extractors.pdf_pages import CHART_HEADER
+
+    assert CHART_HEADER in PERIODS_NOTE

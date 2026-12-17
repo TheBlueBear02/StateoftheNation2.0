@@ -18,6 +18,7 @@ from adapters.base import AdapterError
 from doc_cache import CachedDocument, load_extraction, save_extraction
 from documents_registry import DocSpec
 from extractors.pdf_pages import (
+    CHART_HEADER,
     _history_number_anchors,
     extract_pages,
     pages_as_prompt_blocks,
@@ -176,7 +177,10 @@ def _index_instructions(
 PERIODS_NOTE = (
     "Periods: when an index lists periods=…, return one item for EACH listed period the "
     "document prints a value for (tables often show earlier years in comparison columns: "
-    "read each year from its own column). Skip a period the document does not print."
+    "read each year from its own column). Skip a period the document does not print. "
+    "Charts lose their layout in the page text: when a page has a "
+    f"{CHART_HEADER!r} block, pair values with years from that block only, and quote "
+    "the `YEAR=value` part of its line."
 )
 
 

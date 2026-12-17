@@ -74,6 +74,85 @@ def maybe_fix_hebrew_rtl(text: str) -> str:
     return "".join(out)
 
 
+CHART_HEADER = "[Chart values by year column, read from positions on the page]"
+_YEAR_RE = re.compile(r"(19|20)\d{2}")
+_NUM_RE = re.compile(r"-?\d{1,3}(,\d{3})+(\.\d+)?|-?\d+(\.\d+)?%?")
+
+
+def _xc(w: dict) -> float:
+    return (float(w["x0"]) + float(w["x1"])) / 2
+
+
+def chart_year_columns(words: list[dict]) -> list[str]:
+    """Read year-axis charts by position: one line per series, `2024=286,983; ...`.
+
+    Line-by-line text loses which number sits over which year. In a line chart the
+    labels follow the line, so 2024–2025 can drop to a text line of their own and
+    the model pairs them with the wrong years. Here each number above a row of
+    years (an x axis) goes to the year whose label is straight below it, and the
+    k-th number from the top of every column belongs to series k. The series label
+    is the text beside the chart at that height.
+    """
+    rows: dict[int, list[dict]] = {}
+    for w in words:
+        if _YEAR_RE.fullmatch(w["text"]):
+            rows.setdefault(round(float(w["top"]) / 3), []).append(w)
+    axes = []
+    for ws in rows.values():
+        years = {w["text"]: w for w in ws}
+        if len(years) >= 3:
+            axes.append(sorted(years.values(), key=_xc))
+    axes.sort(key=lambda a: float(a[0]["top"]))
+
+    out: list[str] = []
+    upper = 0.0
+    for axis in axes:
+        top = min(float(w["top"]) for w in axis)
+        centers = [(_xc(w), w["text"]) for w in axis]
+        gaps = [b[0] - a[0] for a, b in zip(centers, centers[1:])]
+        reach = min(gaps) * 0.45
+        lo_x, hi_x = centers[0][0] - reach, centers[-1][0] + reach
+
+        upper_band = upper
+        cols: dict[str, list[dict]] = {y: [] for _, y in centers}
+        for w in words:
+            if not (upper <= float(w["top"]) and float(w["bottom"]) <= top):
+                continue
+            if _YEAR_RE.fullmatch(w["text"]) or not _NUM_RE.fullmatch(w["text"]):
+                continue
+            x = _xc(w)
+            dist, year = min((abs(x - c), y) for c, y in centers)
+            if dist <= reach:
+                cols[year].append(w)
+        upper = float(max(w["bottom"] for w in axis))
+
+        # Most columns carry one number per series; a stray number (a table id like
+        # "1.5" in the title) must not set the count.
+        counts = [len(v) for v in cols.values() if v]
+        if not counts:
+            continue
+        n = max(set(counts), key=lambda c: (counts.count(c), c))
+        # A column with extra numbers keeps the n nearest the axis (the extra one is
+        # usually title text above the chart).
+        full = {
+            y: sorted(v, key=lambda w: float(w["top"]))[-n:] for y, v in cols.items() if len(v) >= n
+        }
+        if len(full) < 2:
+            continue
+        side = [w for w in words if re.search(r"[^\W\d_]", w["text"]) and not lo_x <= _xc(w) <= hi_x
+                and upper_band <= float(w["top"]) and float(w["bottom"]) <= top]
+        for k in range(n):
+            ys = [float(v[k]["top"]) for v in full.values()]
+            mid = (min(ys) + max(ys)) / 2
+            near = [w for w in side if min(ys) - 14 <= float(w["top"]) <= max(ys) + 14]
+            near = near or sorted(side, key=lambda w: abs(float(w["top"]) - mid))[:3]
+            near.sort(key=lambda w: (round(float(w["top"]) / 3), -_xc(w)))
+            label = " ".join(w["text"] for w in near) or f"series {k + 1}"
+            pairs = "; ".join(f"{y}={full[y][k]['text']}" for _, y in centers if y in full)
+            out.append(f"{label}: {pairs}")
+    return out
+
+
 def extract_pages(path) -> list[PdfPage]:
     try:
         import pdfplumber
@@ -99,6 +178,12 @@ def extract_pages(path) -> list[PdfPage]:
             text = raw
             if table_bits:
                 text = (raw + "\n" + "\n".join(table_bits)).strip()
+            try:
+                chart = chart_year_columns(page.extract_words() or [])
+            except Exception:  # noqa: BLE001 — positions are a bonus, never block the page
+                chart = []
+            if chart:
+                text = (text + "\n" + CHART_HEADER + "\n" + "\n".join(chart)).strip()
             text = maybe_fix_hebrew_rtl(text)
             pages.append(PdfPage(number=i, text=text))
     if not any(p.text.strip() for p in pages):
