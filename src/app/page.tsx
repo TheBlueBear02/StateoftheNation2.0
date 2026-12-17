@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import HomePage from '@/App'
+import { HomePage } from '@/components/home/HomePage'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { getSiteUrl } from '@/lib/runtimeEnv'
 

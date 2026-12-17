@@ -2,6 +2,33 @@
 
 > See [ProjectOverview.md](./ProjectOverview.md) for repo structure, tech stack, and shared conventions.
 
+> **`/` on this branch** is the redesigned homepage: `src/app/page.tsx` renders `src/components/home/HomePage.tsx` (prototype r7). The numbered sections further down describe the previous teaser homepage and are not what `/` renders. The Knesset block on the redesigned page is documented in the next section.
+
+## Redesigned homepage — Knesset seats
+
+`src/components/home/KnessetSeats.tsx`, fed by `buildSeatParties` in `src/lib/homeKnesset.ts`.
+
+Members come from `useKnessetMembers` for the active Knesset. Each faction's fill is the same color the arc already uses (`knesset_factions.color`, via `resolveFactionColor`). Coalition membership is `knesset_factions.is_coalition` when any faction has it set; otherwise it is derived from the active government's ministers' factions. With neither, the bloc tabs are hidden.
+
+The section is a two-column grid from 1021px up (title, tabs and treemap on the right; the 120-seat arc on the left). Below that it stacks: title, arc, tabs, treemap.
+
+### Treemap
+
+`layoutSeatTreemap` is a squarified treemap, mirrored so the largest faction is the top-right block. Area is that faction's seats out of the total (120 when the Knesset is full). Input order breaks seat ties, which keeps coalition factions ahead of an equal opposition faction because `buildSeatParties` sorts that way.
+
+- Square corners, 2px white gaps (`SEAT_TREEMAP_GAP`), no border, no shadow. The map's own background is white, so the gap stays white over the section decoration.
+- Height is **300px** on one column (including 390px) and **260px** from 1021px up, at the full width of the legend column.
+- Heebo, same as the page. Each block shows the party name and the seat count. `seatTreemapLabel` returns `stack` (name over count), `row` (one line), or `count` (number only) from the block size, so text does not spill out. The full name is always the button's `aria-label` and `title`.
+- Ink is white or `#14171c`, from `seatTreemapInk`, whichever clears WCAG AA (4.5:1) on that fill. `hsl()` fallbacks from `resolveFactionColor` are parsed too.
+
+### Filters
+
+The הכל / קואליציה / אופוזיציה tabs are unchanged. Under קואליציה or אופוזיציה, the other side's blocks stay in place, turn `#eef0f3`, and use muted ink `#4a4f58` (still AA on that gray). The arc dims the same seats.
+
+Clicking a block toggles that faction. The other blocks go gray, the arc highlights that faction's seats, and the bloc tab selection clears the same way the old chips did. Clicking again clears the party filter. Every block is a `<button>` (Tab, Enter, Space) with a two-tone focus ring.
+
+Empty or still-loading data keeps the gray 120-dot arc and an empty map of the same height.
+
 Homepage for **מצב האומה** (State of the Nation). RTL Hebrew layout with project teasers for elections, polls, government dashboard, Knesset committees, government structure, and Knesset.
 
 ## Page Structure

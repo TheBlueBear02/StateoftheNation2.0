@@ -1,4 +1,4 @@
-import { Heebo } from 'next/font/google'
+import localFont from 'next/font/local'
 import type { Metadata, Viewport } from 'next'
 import { Analytics } from '@vercel/analytics/next'
 import {
@@ -9,11 +9,15 @@ import {
 import '@/index.css'
 import '@/App.css'
 
-const heebo = Heebo({
-  subsets: ['hebrew', 'latin'],
-  weight: ['400', '500', '700', '800'],
+// Heebo is self-hosted (variable font, Hebrew + Latin, SIL OFL: ./fonts/Heebo-OFL.txt).
+// next/font/google made Vercel builds fail now and then when the Google font fetch broke.
+const heebo = localFont({
+  src: './fonts/Heebo-Variable.woff2',
+  weight: '100 900',
+  style: 'normal',
   display: 'swap',
   variable: '--font-heebo',
+  fallback: ['system-ui', 'sans-serif'],
 })
 
 const siteUrl = getSiteUrl()
