@@ -28,6 +28,25 @@ function repeat(n: number, tone: SquareTone): { tone: SquareTone }[] {
   return Array.from({ length: Math.max(0, n) }, () => ({ tone }))
 }
 
+/**
+ * Every tally has one square per office. A count of people (30 ministers and deputies)
+ * is scaled to that many squares by share, rounding by largest remainder.
+ */
+function scaled(parts: { count: number; tone: string }[], slots: number): { tone: string }[] {
+  const total = parts.reduce((sum, p) => sum + p.count, 0)
+  if (total <= 0 || slots <= 0) return []
+  const shares = parts.map((p) => (p.count / total) * slots)
+  const counts = shares.map(Math.floor)
+  let left = slots - counts.reduce((a, b) => a + b, 0)
+  const order = shares.map((s, i) => [s - Math.floor(s), i] as const).sort((a, b) => b[0] - a[0])
+  for (const [, i] of order) {
+    if (left <= 0) break
+    counts[i]! += 1
+    left -= 1
+  }
+  return parts.flatMap((p, i) => Array.from({ length: counts[i]! }, () => ({ tone: p.tone })))
+}
+
 function Stat({
   value,
   label,
@@ -51,9 +70,19 @@ function Stat({
   )
 }
 
-/** Member card: photo, party, name, role; steps through every member like stories. */
-function MemberCard({ members }: { members: GovSummary['members'] }) {
-  const [i, setI] = useState(0)
+/**
+ * Member card in the section's own language: photo, party-colour bar with the caption under it
+ * (like the party split), and one square per member to step through them.
+ */
+function MemberCard({
+  members,
+  i,
+  setI,
+}: {
+  members: GovSummary['members']
+  i: number
+  setI: (next: number | ((v: number) => number)) => void
+}) {
   const [paused, setPaused] = useState(false)
   const reduced = useMediaQuery('(prefers-reduced-motion: reduce)')
   const timer = useRef<number | null>(null)
@@ -66,7 +95,7 @@ function MemberCard({ members }: { members: GovSummary['members'] }) {
     return () => {
       if (timer.current) window.clearTimeout(timer.current)
     }
-  }, [i, n, paused, reduced])
+  }, [i, n, paused, reduced, setI])
 
   // Warm the next photo so the swap doesn't flash.
   const next = n ? members[(idx + 1) % n] : null
@@ -82,33 +111,34 @@ function MemberCard({ members }: { members: GovSummary['members'] }) {
   return (
     <figure
       className="hm-gv-card"
+      style={{ ['--c' as string]: m.partyColor } as CSSProperties}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >
-      <div className="hm-gv-card__bars" role="group" aria-label="חברי הממשלה">
+      <div className="hm-gv-card__photo">
+        {m.imageUrl ? <img key={m.personId} src={m.imageUrl} alt="" /> : null}
+      </div>
+      <figcaption className="hm-gv-card__cap" aria-live="polite">
+        <span className="hm-gv-card__party">{m.partyName ?? 'ללא שיוך'}</span>
+        <strong>{m.fullName}</strong>
+        <span className="hm-gv-card__role">{m.roleTitle}</span>
+      </figcaption>
+      <div className="hm-gv-card__nav" role="group" aria-label="חברי הממשלה">
         {members.map((x, k) => (
           <button
             key={x.personId}
             type="button"
             className={k === idx ? 'is-on' : undefined}
+            style={{ ['--m' as string]: x.partyColor } as CSSProperties}
+            title={x.fullName}
             aria-label={x.fullName}
             aria-current={k === idx ? 'true' : undefined}
             onClick={() => setI(k)}
-          >
-            <span />
-          </button>
+          />
         ))}
       </div>
-      {m.imageUrl ? (
-        <img key={m.personId} className="hm-gv-card__img" src={m.imageUrl} alt="" />
-      ) : null}
-      <figcaption className="hm-gv-card__cap" aria-live="polite">
-        {m.partyName ? <span className="hm-gv-card__party">{m.partyName}</span> : null}
-        <strong>{m.fullName}</strong>
-        <span className="hm-gv-card__role">{m.roleTitle}</span>
-      </figcaption>
     </figure>
   )
 }
@@ -130,6 +160,9 @@ export function GovernmentSection({
   const { ministers, deputies, total, women, parties, members } = summary
   const empty = !loading && total === 0
   const womenPct = women != null && total > 0 ? Math.round((women / total) * 100) : null
+  // Shared by the party bar's blocks and the member card.
+  const [cardIndex, setCardIndex] = useState(0)
+  const shownId = members.length ? members[cardIndex % members.length]!.personId : null
 
   return (
     <section className={loading && total === 0 ? 'hm-gv is-loading' : 'hm-gv'} aria-labelledby="hm-gv-h">
@@ -145,7 +178,21 @@ export function GovernmentSection({
               <ul className="hm-gv-bar" aria-label="חברי הממשלה לפי מפלגה">
                 {parties.map((p) => (
                   <li key={p.id} style={{ flexGrow: p.count, ['--c' as string]: p.color } as CSSProperties}>
-                    <i aria-hidden="true" />
+                    <div className="hm-gv-bar__blocks" role="group" aria-label={p.name}>
+                      {members.map((m, k) =>
+                        m.partyId === p.id ? (
+                          <button
+                            key={m.personId}
+                            type="button"
+                            className={m.personId === shownId ? 'is-on' : undefined}
+                            title={m.fullName}
+                            aria-label={m.fullName}
+                            aria-pressed={m.personId === shownId}
+                            onClick={() => setCardIndex(k)}
+                          />
+                        ) : null,
+                      )}
+                    </div>
                     <span>{p.name}</span>
                     <b>{p.count}</b>
                   </li>
@@ -156,7 +203,10 @@ export function GovernmentSection({
                   <Squares cells={repeat(officeCount, 'line')} label={`${officeCount} משרדים`} />
                 </Stat>
                 <Stat value={ministers} label="שרים">
-                  <Squares cells={repeat(ministers, 'grey')} label={`${ministers} שרים`} />
+                  <Squares
+                    cells={[...repeat(ministers, 'grey'), ...repeat(officeCount - ministers, 'line')]}
+                    label={`${ministers} שרים ב־${officeCount} משרדים`}
+                  />
                 </Stat>
                 <Stat value={deputies} label="סגני שרים">
                   <Squares
@@ -169,14 +219,23 @@ export function GovernmentSection({
                 {women != null ? (
                   <Stat value={women} label="נשים" extra={womenPct != null ? `${womenPct}%` : undefined}>
                     <Squares
-                      cells={[...repeat(women, 'blue'), ...repeat(total - women, 'pale')]}
+                      cells={scaled(
+                        [
+                          { count: women, tone: 'blue' },
+                          { count: total - women, tone: 'pale' },
+                        ],
+                        officeCount,
+                      )}
                       label={`${women} נשים מתוך ${total} שרים וסגני שרים`}
                     />
                   </Stat>
                 ) : null}
                 <Stat value={parties.length} label="מפלגות">
                   <Squares
-                    cells={parties.flatMap((p) => Array.from({ length: p.count }, () => ({ tone: p.color })))}
+                    cells={scaled(
+                      parties.map((p) => ({ count: p.count, tone: p.color })),
+                      officeCount,
+                    )}
                     label={`${total} שרים וסגני שרים לפי מפלגה: ${parties.map((p) => `${p.name} ${p.count}`).join(', ')}`}
                   />
                 </Stat>
@@ -185,7 +244,7 @@ export function GovernmentSection({
             <Link className="hm-gv-more" href="/government">
               <span className="hm-cell__btn">לעוד מידע על הממשלה</span>
             </Link>
-            <MemberCard members={members} />
+            <MemberCard members={members} i={cardIndex} setI={setCardIndex} />
           </div>
         )}
       </div>

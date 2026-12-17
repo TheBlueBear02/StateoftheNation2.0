@@ -137,12 +137,19 @@ export function HomePage() {
             <div className="hm-grid">
               <div>
                 <h1 className="hm-h1">
+                  במצב האומה
+                  <br />
                   נותנים לנתונים לדבר<span className="hm-h1__dot">.</span>
                 </h1>
                 <p className="hm-sub">
-                  האתר מציג מידע ממגוון מקורות ציבוריים בצורה פשוטה ונוחה על מנת שנדע מה באמת{' '}
+                  באתר תמצאו מידע ממגוון מקורות ציבוריים מונגש בצורה פשוטה ונוחה על מנת שנדע מה באמת{' '}
                   <span className="hm-nm">מצב האומה</span>
                 </p>
+                <ul className="hm-points">
+                  <li><span>ללא</span> <b>פוזיציות</b></li>
+                  <li><span>ללא</span> <b>פרשנויות</b></li>
+                  <li><span>100%</span> <b>נתונים</b></li>
+                </ul>
                 <HomeUpdates items={updates} />
               </div>
               {slides.length > 0 ? (

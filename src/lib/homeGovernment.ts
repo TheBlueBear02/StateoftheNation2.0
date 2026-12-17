@@ -30,6 +30,10 @@ export type GovMember = {
   roleTitle: string
   roleKind: GovRoleKind
   partyName: string | null
+  /** The member's party in `parties`. */
+  partyId: string
+  /** Same colour as the member's party in `parties`. */
+  partyColor: string
 }
 
 export type GovParty = {
@@ -47,7 +51,7 @@ export type GovSummary = {
   /** Women among `total`; null when gender data is missing. */
   women: number | null
   parties: GovParty[]
-  /** Card order: prime minister first, then by role, then by name. */
+  /** Card order: prime minister first, then party by party (as in `parties`), by role, by name. */
   members: GovMember[]
 }
 
@@ -89,10 +93,11 @@ export function buildGovSummary(
   // Group by party name, not faction id: a minister's latest membership can point at the
   // same party's faction record from another Knesset (seen with ישראל ביתנו, Dec 2026).
   // The colour comes from the faction record most of the party's people share.
+  const partyId = (name: string) => (name ? `party:${partyKey(name)}` : 'name:—')
   const byParty = new Map<string, GovParty & { colors: Map<string, number> }>()
   for (const p of people) {
     const name = p.factionName?.trim() || ''
-    const id = name ? `party:${partyKey(name)}` : 'name:—'
+    const id = partyId(name)
     const color = p.factionColor || FALLBACK_COLOR
     let party = byParty.get(id)
     if (!party) {
@@ -113,10 +118,16 @@ export function buildGovSummary(
       a.name.localeCompare(b.name, 'he'),
   )
 
+  const colorById = new Map(parties.map((p) => [p.id, p.color]))
+  const partyRank = new Map(parties.map((p, i) => [p.id, i]))
+  const rankOf = (p: GovAppointmentInput) => partyRank.get(partyId(p.factionName?.trim() || '')) ?? parties.length
   const members: GovMember[] = people
     .sort(
       (a, b) =>
-        ROLE_ORDER[a.roleKind] - ROLE_ORDER[b.roleKind] || a.fullName.localeCompare(b.fullName, 'he'),
+        Number(b.roleKind === 'primeMinister') - Number(a.roleKind === 'primeMinister') ||
+        rankOf(a) - rankOf(b) ||
+        ROLE_ORDER[a.roleKind] - ROLE_ORDER[b.roleKind] ||
+        a.fullName.localeCompare(b.fullName, 'he'),
     )
     .map((p) => ({
       personId: p.personId,
@@ -125,6 +136,8 @@ export function buildGovSummary(
       roleTitle: p.roleKind === 'primeMinister' ? 'ראש הממשלה' : p.roleTitle,
       roleKind: p.roleKind,
       partyName: p.factionName?.trim() || null,
+      partyId: partyId(p.factionName?.trim() || ''),
+      partyColor: colorById.get(partyId(p.factionName?.trim() || '')) ?? FALLBACK_COLOR,
     }))
 
   return { ministers, deputies, total: people.length, women, parties, members }
