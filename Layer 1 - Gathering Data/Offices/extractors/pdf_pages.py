@@ -340,6 +340,44 @@ def select_pages(
     return selected
 
 
+def pages_for_indexes(
+    pages: list[PdfPage],
+    anchors_by_key: dict[int, list[str]],
+    *,
+    per_index: int = 3,
+) -> list[PdfPage]:
+    """Each index's best pages, taken in turns (1st page of every index, then 2nd, ...).
+
+    Document-wide anchors are broad ("תיקים" is on most yearbook pages), so the
+    pages they select run past the prompt budget, which cuts in page order: in the
+    police yearbook it stopped at page 42 and road accidents (79), staff (111) and
+    volunteers (120) never reached the model. Specific per-index anchors find a
+    handful of pages each; these go first so every index fits. A hit inside a chart
+    block counts triple, since there the values are already paired with years.
+    """
+    ranked: dict[int, list[PdfPage]] = {}
+    for key, anchors in anchors_by_key.items():
+        variants = [v for a in anchors for v in _anchor_variants(a)]
+        scored = []
+        for p in pages:
+            score = sum(p.text.count(v) for v in variants)
+            if not score:
+                continue
+            _, _, chart = p.text.partition(CHART_HEADER)
+            score += 2 * sum(chart.count(v) for v in variants)
+            scored.append((-score, p.number, p))
+        ranked[key] = [p for *_, p in sorted(scored, key=lambda t: (t[0], t[1]))][:per_index]
+
+    out: list[PdfPage] = []
+    seen: set[int] = set()
+    for i in range(per_index):
+        for key in anchors_by_key:
+            if i < len(ranked[key]) and ranked[key][i].number not in seen:
+                seen.add(ranked[key][i].number)
+                out.append(ranked[key][i])
+    return out
+
+
 def pages_as_prompt_blocks(pages: list[PdfPage], *, max_chars: int = 60_000) -> str:
     """Serialize selected pages for the LLM, truncating if needed."""
     blocks: list[str] = []

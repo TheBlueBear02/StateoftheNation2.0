@@ -728,3 +728,45 @@ def test_chart_year_columns_skips_crossing_lines_and_non_axes():
     not_axis = [_w("2025", 100, 400), _w("2022", 200, 400), _w("2021", 300, 400)]
     not_axis += [_w("5,000", 100, 300), _w("6,000", 200, 300), _w("7,000", 300, 300)]
     assert chart_year_columns(not_axis) == []
+
+
+# ── Per-index pages fit the prompt budget ────────────────────────────────────
+
+def test_pages_for_indexes_takes_each_index_best_pages_in_turns():
+    from extractors.pdf_pages import CHART_HEADER, pages_for_indexes
+
+    pages = [PdfPage(n, "תיקים " * 3) for n in range(1, 120)]
+    pages[17] = PdfPage(18, "סך תיקים 2024 286,983\n" + CHART_HEADER + "\nסך תיקים: 2024=286,983")
+    pages[19] = PdfPage(20, "סך תיקים בטבלה")
+    pages[78] = PdfPage(79, "תאונות דרכים 7,460")
+    pages[110] = PdfPage(111, "מצבת כוח אדם 36,013")
+    got = pages_for_indexes(
+        pages, {19: ["סך תיקים"], 26: ["תאונות דרכים"], 21: ["מצבת כוח אדם"], 40: ["אין כזה"]}
+    )
+    assert [p.number for p in got] == [18, 79, 111, 20]
+
+
+def test_yearbook_indexes_have_their_own_anchors():
+    police = DOCS["police_yearbook"]
+    for key in (19, 20, 21, 26, 39, 40):
+        assert police.indexes[key].get("anchors"), key
+
+
+def test_late_pages_reach_the_prompt(tmp_path, monkeypatch):
+    """Broad anchors match 100 pages; road accidents (page 79) must still be sent."""
+    import extractors.pdf_llm as pdf_llm
+
+    fixture = tmp_path / "police_yearbook.pdf"
+    fixture.write_bytes(b"%PDF-1.4 fake long yearbook")
+    monkeypatch.setenv("OFFICE_KPI_DOC_FIXTURES", str(tmp_path))
+    pages = [PdfPage(n, "תיקים " + "x" * 1500) for n in range(1, 101)]
+    pages[78] = PdfPage(79, "תיקים תאונות דרכים 2025=6,739")
+    monkeypatch.setattr(pdf_llm, "extract_pages", lambda _p: pages)
+    sent: list[str] = []
+    monkeypatch.setattr(pdf_llm, "call_llm", lambda msg, **_k: sent.append(msg) or [])
+
+    DocumentAdapter(docs=DOCS, force_refresh=True).fetch(
+        [FetchTask(ENTRIES[26], since=date(2023, 1, 1))], today=date(2026, 12, 18)
+    )
+    assert "--- page 79 ---" in sent[0]
+    assert "truncated" in sent[0]  # the broad pages still overflow; page 79 went first

@@ -22,6 +22,7 @@ from extractors.pdf_pages import (
     _history_number_anchors,
     extract_pages,
     pages_as_prompt_blocks,
+    pages_for_indexes,
     select_pages,
 )
 from models import Observation
@@ -443,13 +444,22 @@ def extract_pdf_llm(
         pts = history_by_key.get(e.key) or []
         prefer_nums.extend(_history_number_anchors([v for _, v in pts[-3:]]))
 
-    selected = select_pages(
+    broad = select_pages(
         pages,
         spec.anchors,
         neighbors=1,
         prefer_numbers=prefer_nums,
         avoid_anchors=spec.avoid_anchors,
     )
+    # Per-index pages first so every index fits the budget; broad matches fill the rest.
+    anchors_by_key = {
+        e.key: [str(a) for a in (spec.indexes.get(e.key) or {}).get("anchors") or []] for e in entries
+    }
+    first = pages_for_indexes(pages, {k: v for k, v in anchors_by_key.items() if v})
+    picked = {p.number for p in first}
+    selected = first + [p for p in broad if p.number not in picked]
+    if first:
+        log.info("pdf_llm[%s]: per-index pages first: %s", spec.key, [p.number for p in first])
     page_text = pages_as_prompt_blocks(selected)
     if not page_text.strip():
         raise AdapterError(f"pdf_llm[{spec.key}]: no text extracted from {doc.path.name}")
