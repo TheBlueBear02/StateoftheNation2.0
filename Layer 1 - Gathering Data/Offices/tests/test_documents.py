@@ -394,6 +394,8 @@ def test_document_adapter_uses_cached_extraction(tmp_path, monkeypatch):
         {
             "extractor": "pdf_llm",
             "doc_key": "police_yearbook",
+            # Fixture runs have no edition, so the years run up to today.
+            "periods": {"20": [str(y) for y in range(2020, 2027)]},
             "items": [
                 {
                     "index_key": 20,
@@ -513,6 +515,7 @@ def test_document_adapter_reads_uploaded_file_before_discovery(tmp_path, monkeyp
         {
             "extractor": "pdf_llm",
             "doc_key": "police_yearbook",
+            "periods": {"20": ["2020", "2021", "2022", "2023", "2024"]},
             "items": [
                 {"index_key": 20, "period": "2024", "value": 123, "raw_value": "123", "page": 2,
                  "quote": "סה״כ 123", "unit": "count", "confidence": 0.95}
@@ -542,3 +545,85 @@ def test_document_adapter_falls_back_to_discovery_when_upload_download_fails(mon
     adapter = DocumentAdapter(store=Broken([_row(7, "upload://a.pdf", "2024", "2026-12-16")], b""), docs=DOCS)
     assert adapter.fetch([FetchTask(ENTRIES[20], since=date(2020, 1, 1))], today=date(2026, 12, 16)) == []
     assert called == [1]
+
+
+# ── Yearly docs: one PDF fills every missing year it prints ──────────────────
+
+def test_wanted_years_lists_gaps_up_to_the_edition_year():
+    from extractors.pdf_llm import wanted_years
+
+    history = {19: [(date(2022, 1, 1), 1.0), (date(2023, 1, 1), 2.0)]}
+    got = wanted_years(
+        [ENTRIES[19], ENTRIES[20]],
+        history,
+        since=date(2022, 1, 1),
+        today=date(2026, 12, 18),
+        edition="2025",
+    )
+    assert got[19] == ["2024", "2025"]
+    assert got[20] == ["2022", "2023", "2024", "2025"]
+
+
+def test_wanted_years_skips_monthly_and_caps_at_today():
+    from extractors.pdf_llm import wanted_years
+
+    monthly = next(e for e in ENTRIES.values() if e.frequency == "monthly")
+    got = wanted_years(
+        [monthly, ENTRIES[19]], {}, since=date(2025, 1, 1), today=date(2026, 3, 1), edition=None
+    )
+    assert monthly.key not in got
+    assert got[19] == ["2025", "2026"]
+
+
+def test_prompt_lists_missing_periods_per_index():
+    from extractors.pdf_llm import PERIODS_NOTE, build_user_message
+
+    spec = DOCS["police_yearbook"]
+    msg = build_user_message(spec, [ENTRIES[19]], "page", {}, "2025", {19: ["2024", "2025"]})
+    assert "index_key=19" in msg and "periods=2024,2025" in msg
+    assert PERIODS_NOTE in msg
+    plain = build_user_message(spec, [ENTRIES[19]], "page", {}, "2025")
+    assert PERIODS_NOTE not in plain and "periods=2024" not in plain
+
+
+def test_cached_extraction_reused_only_when_it_asked_for_the_wanted_years():
+    from extractors.pdf_llm import _covers
+
+    assert _covers(None, {})  # monthly docs: nothing listed
+    assert not _covers(None, {19: ["2024"]})  # cache from before periods were asked for
+    assert _covers({"19": ["2024", "2025"]}, {19: ["2025"]})
+    assert not _covers({"19": ["2025"]}, {19: ["2024", "2025"]})
+
+
+def test_yearbook_fills_missing_earlier_year(tmp_path, monkeypatch):
+    """2023 published, 2025 edition uploaded → one LLM call returns 2024 and 2025."""
+    import extractors.pdf_llm as pdf_llm
+    from extractors.pdf_pages import PdfPage
+
+    fixture = tmp_path / "police_yearbook.pdf"
+    fixture.write_bytes(b"%PDF-1.4 fake yearbook 2025")
+    monkeypatch.setenv("OFFICE_KPI_DOC_FIXTURES", str(tmp_path))
+    monkeypatch.setattr(
+        pdf_llm, "extract_pages", lambda _p: [PdfPage(1, "תיקים שנפתחו 2025 298,000 2024 301,500")]
+    )
+    sent: list[str] = []
+
+    def fake_llm(msg: str, **_kw):
+        sent.append(msg)
+        return [
+            {"index_key": 19, "period": p, "value": v, "raw_value": r, "page": 1,
+             "quote": f"תיקים שנפתחו {p} {r}", "unit": "count", "confidence": 0.9}
+            for p, v, r in (("2025", 298000, "298,000"), ("2024", 301500, "301,500"))
+        ]
+
+    monkeypatch.setattr(pdf_llm, "call_llm", fake_llm)
+    adapter = DocumentAdapter(
+        docs=DOCS,
+        history_by_key={19: [(date(2023, 1, 1), 302946.0)]},
+        force_refresh=True,
+    )
+    obs = adapter.fetch([FetchTask(ENTRIES[19], since=date(2023, 1, 1))], today=date(2026, 12, 18))
+
+    assert len(sent) == 1
+    assert "periods=2024,2025" in sent[0]
+    assert sorted((o.period.year, o.value) for o in obs) == [(2024, 301500.0), (2025, 298000.0)]

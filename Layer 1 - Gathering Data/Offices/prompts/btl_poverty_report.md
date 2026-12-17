@@ -7,4 +7,4 @@ Rules:
 - Do **not** return the market-income / before-transfers Gini unless that is the only figure present — prefer disposable.
 - `period` is the survey/reference year as `YYYY`.
 - `raw_value` must appear verbatim inside `quote`.
-- If multiple years appear, return each year you can support with a quote.
+- If multiple years appear, return each year you can support with a quote, and at least every year in the index's `periods=` list that the report prints.

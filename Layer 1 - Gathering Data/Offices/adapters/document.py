@@ -6,7 +6,8 @@ planner keeps document indexes as no_adapter so the nightly API run stays unchan
 params on each kpi_sources entry stay small (anchor/field); per-document discovery
 and prompts live in documents.yaml.
 
-Yearly docs (police yearbook): one PDF holds the year → download newest edition once.
+Yearly docs (police yearbook): download the newest edition once; it also prints the
+previous years, so the LLM is asked for every missing year up to the edition year.
 Monthly one-period-per-file docs (Shabak): each PDF is only that month → discover all
 month links, then download+extract each missing month separately.
 

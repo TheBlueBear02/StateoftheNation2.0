@@ -3,7 +3,8 @@
 You are reading the Israel Police statistical yearbook (שנתון סטטיסטי משטרת ישראל).
 
 Rules:
-- Extract **every** listed index for the **edition year of this PDF** (title year, e.g. 2023).
+- Extract **every** listed index for **each year in its `periods=` list**. That is the edition year of this PDF (title year, e.g. 2025) and earlier years still missing on the dashboard (e.g. 2024).
+- The yearbook prints earlier years too (comparison columns, multi-year tables). Take each year's value from the column headed with that year. Never copy one year's value into another year.
 - Prefer the headline **national annual total** that matches the definition.
 - Never use a district / station split, a rate (per 1000 / לאלף), a monthly figure, or a multi-year sum.
 - `raw_value` must be the number **exactly as printed** (keep thousands separators if present).
