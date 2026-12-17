@@ -680,3 +680,51 @@ def test_prompt_points_charts_to_the_position_block():
     from extractors.pdf_pages import CHART_HEADER
 
     assert CHART_HEADER in PERIODS_NOTE
+
+
+def _box(text: str, x0: float, x1: float, top: float) -> dict:
+    return {"text": text, "x0": x0, "x1": x1, "top": top, "bottom": top + 9}
+
+
+def test_chart_year_columns_real_yearbook_page_18():
+    """Positions from the 2025 police yearbook, table 1.1: percent-change labels sit
+    between the years and the table number "1.1" sits over the 2025 column."""
+    from extractors.pdf_pages import chart_year_columns
+
+    words = [
+        _box("לוח", 375, 390, 173.7), _box("1.1", 362, 373, 173.7), _box("2025-2021", 186, 234, 173.6),
+        _box("303,438", 76, 102, 206.2), _box("302,512", 141, 168, 211.1), _box("302,225", 206, 233, 213.6),
+        _box("-0.3%", 107, 127, 227.5), _box("-0.1%", 195, 215, 229.8), _box("-5.0%", 255, 274, 258.9),
+        _box("-0.1%", 306, 325, 300.7), _box("286,983", 272, 298, 314.4), _box("286,599", 337, 364, 317.0),
+        _box("2021", 79, 97, 338.7), _box("2022", 144, 163, 338.7), _box("2023", 210, 228, 338.7),
+        _box("2024", 275, 293, 338.7), _box("2025", 340, 359, 338.7),
+    ]
+    assert chart_year_columns(words) == [
+        "לוח 1.1 2025-2021: 2021=303,438; 2022=302,512; 2023=302,225; 2024=286,983; 2025=286,599"
+    ]
+
+
+def test_chart_year_columns_skips_a_table_header():
+    """Table 1.4 on page 19: the years head columns of numbers below them."""
+    from extractors.pdf_pages import chart_year_columns
+
+    xs = {"2025": 75, "2024": 127, "2023": 180, "2022": 232, "2021": 284}
+    words = [_box(y, x - 10, x + 10, 421.5) for y, x in xs.items()]
+    words += [_box("56,850", 63, 86, 68.9), _box("33,941", 230, 253, 117.3)]  # another chart above
+    for top in (436.7, 456.5, 477.2):
+        words += [_box("123,456", x - 15, x + 15, top) for x in xs.values()]
+    assert chart_year_columns(words) == []
+
+
+def test_chart_year_columns_skips_crossing_lines_and_non_axes():
+    from extractors.pdf_pages import chart_year_columns
+
+    xs = {"2021": 100, "2022": 200, "2023": 300}
+    axis = [_w(y, x, 400) for y, x in xs.items()]
+    crossing = axis + [_w("10", 100, 100), _w("11", 200, 200), _w("12", 300, 300),
+                       _w("20", 100, 300), _w("21", 200, 200 + 12), _w("22", 300, 100)]
+    assert chart_year_columns(crossing) == []
+    # Year-like numbers in a row that are not consecutive years
+    not_axis = [_w("2025", 100, 400), _w("2022", 200, 400), _w("2021", 300, 400)]
+    not_axis += [_w("5,000", 100, 300), _w("6,000", 200, 300), _w("7,000", 300, 300)]
+    assert chart_year_columns(not_axis) == []

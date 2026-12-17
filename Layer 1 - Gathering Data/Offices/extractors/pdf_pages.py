@@ -90,8 +90,13 @@ def chart_year_columns(words: list[dict]) -> list[str]:
     labels follow the line, so 2024–2025 can drop to a text line of their own and
     the model pairs them with the wrong years. Here each number above a row of
     years (an x axis) goes to the year whose label is straight below it, and the
-    k-th number from the top of every column belongs to series k. The series label
-    is the text beside the chart at that height.
+    k-th number from the top of every column belongs to series k.
+
+    Value labels sit right over their year (within a point or two in the police
+    yearbook), while percent-change labels sit between years and the table number
+    ("1.1") sits in the title. So a number must be within a fifth of the year spacing,
+    percentages count only on a chart that has no plain numbers, and each line is
+    named by the chart title (plus the text beside the chart when it has several series).
     """
     rows: dict[int, list[dict]] = {}
     for w in words:
@@ -100,8 +105,15 @@ def chart_year_columns(words: list[dict]) -> list[str]:
     axes = []
     for ws in rows.values():
         years = {w["text"]: w for w in ws}
-        if len(years) >= 3:
-            axes.append(sorted(years.values(), key=_xc))
+        if len(years) < 3:
+            continue
+        axis = sorted(years.values(), key=_xc)
+        # A real axis: consecutive years in order (either direction), evenly spaced.
+        # Year-like numbers in a row (district counts such as 2,021 printed bare) are not.
+        steps = {int(b["text"]) - int(a["text"]) for a, b in zip(axis, axis[1:])}
+        gaps = [_xc(b) - _xc(a) for a, b in zip(axis, axis[1:])]
+        if len(steps) == 1 and steps <= {1, -1} and max(gaps) <= 1.5 * min(gaps):
+            axes.append(axis)
     axes.sort(key=lambda a: float(a[0]["top"]))
 
     out: list[str] = []
@@ -110,21 +122,32 @@ def chart_year_columns(words: list[dict]) -> list[str]:
         top = min(float(w["top"]) for w in axis)
         centers = [(_xc(w), w["text"]) for w in axis]
         gaps = [b[0] - a[0] for a, b in zip(centers, centers[1:])]
-        reach = min(gaps) * 0.45
-        lo_x, hi_x = centers[0][0] - reach, centers[-1][0] + reach
+        reach = min(gaps) * 0.2
+        lo_x, hi_x = centers[0][0] - min(gaps) / 2, centers[-1][0] + min(gaps) / 2
 
         upper_band = upper
-        cols: dict[str, list[dict]] = {y: [] for _, y in centers}
-        for w in words:
-            if not (upper <= float(w["top"]) and float(w["bottom"]) <= top):
-                continue
-            if _YEAR_RE.fullmatch(w["text"]) or not _NUM_RE.fullmatch(w["text"]):
-                continue
-            x = _xc(w)
-            dist, year = min((abs(x - c), y) for c, y in centers)
-            if dist <= reach:
-                cols[year].append(w)
+        band = [w for w in words if upper <= float(w["top"]) and float(w["bottom"]) <= top]
         upper = float(max(w["bottom"] for w in axis))
+        nums = [w for w in band if _NUM_RE.fullmatch(w["text"]) and not _YEAR_RE.fullmatch(w["text"])]
+
+        def columns(candidates: list[dict]) -> dict[str, list[dict]]:
+            cols: dict[str, list[dict]] = {y: [] for _, y in centers}
+            for w in candidates:
+                dist, year = min((abs(_xc(w) - c), y) for c, y in centers)
+                if dist <= reach:
+                    cols[year].append(w)
+            return cols
+
+        cols = columns([w for w in nums if not w["text"].endswith("%")])
+        if sum(1 for v in cols.values() if v) < 2:
+            cols = columns([w for w in nums if w["text"].endswith("%")])
+
+        # A table's year header has its numbers below it, one text line per row,
+        # which line-by-line text already keeps in order. Charts have them above.
+        below = [w for w in words if upper <= float(w["top"]) <= upper + 150
+                 and _NUM_RE.fullmatch(w["text"]) and not _YEAR_RE.fullmatch(w["text"])]
+        if sum(map(len, columns(below).values())) > sum(map(len, cols.values())):
+            continue
 
         # Most columns carry one number per series; a stray number (a table id like
         # "1.5" in the title) must not set the count.
@@ -139,15 +162,28 @@ def chart_year_columns(words: list[dict]) -> list[str]:
         }
         if len(full) < 2:
             continue
-        side = [w for w in words if re.search(r"[^\W\d_]", w["text"]) and not lo_x <= _xc(w) <= hi_x
-                and upper_band <= float(w["top"]) and float(w["bottom"]) <= top]
+        # Several series are told apart only by height. Lines that cross swap ranks
+        # (ranking still leaves their bands just touching), so the chart is read only
+        # when each series stays in its own band with at least a label's height between.
+        bands = [
+            (min(float(v[k]["top"]) for v in full.values()), max(float(v[k]["bottom"]) for v in full.values()))
+            for k in range(n)
+        ]
+        label_h = max(float(w["bottom"]) - float(w["top"]) for v in full.values() for w in v)
+        if any(bands[k + 1][0] - bands[k][1] < label_h for k in range(n - 1)):
+            continue
+        def reading(ws: list[dict]) -> str:
+            # Rows top to bottom; Hebrew reads right to left, so higher x first.
+            return " ".join(w["text"] for w in sorted(ws, key=lambda w: (round(float(w["top"]) / 3), -_xc(w))))
+
+        first = min(float(v[0]["top"]) for v in full.values())
+        title = reading([w for w in band if first - 60 <= float(w["top"]) < first - 4])
+        side = [w for w in band if re.search(r"[^\W\d_]", w["text"]) and not lo_x <= _xc(w) <= hi_x]
         for k in range(n):
             ys = [float(v[k]["top"]) for v in full.values()]
-            mid = (min(ys) + max(ys)) / 2
             near = [w for w in side if min(ys) - 14 <= float(w["top"]) <= max(ys) + 14]
-            near = near or sorted(side, key=lambda w: abs(float(w["top"]) - mid))[:3]
-            near.sort(key=lambda w: (round(float(w["top"]) / 3), -_xc(w)))
-            label = " ".join(w["text"] for w in near) or f"series {k + 1}"
+            name = reading(near) or (f"series {k + 1}" if n > 1 else "")
+            label = " — ".join(p for p in (title, name) if p) or f"series {k + 1}"
             pairs = "; ".join(f"{y}={full[y][k]['text']}" for _, y in centers if y in full)
             out.append(f"{label}: {pairs}")
     return out
