@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { mapMeeting, storedNow, type CommitteeMeeting, type CommitteeMeetingRow } from '../lib/committeeMeetings'
 
-const UPCOMING_COUNT = 4
-const PREVIOUS_COUNT = 5
+const UPCOMING_COUNT = 3
+const PREVIOUS_COUNT = 2
 
 const SELECT =
   'id, start_at, status_desc, session_type_desc, knesset_committees!inner(id, name, knesset_id), ' +

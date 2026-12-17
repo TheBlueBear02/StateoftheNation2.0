@@ -137,7 +137,7 @@ export function HomePage() {
             <div className="hm-grid">
               <div>
                 <h1 className="hm-h1">
-                  תנו לנתונים לדבר<span className="hm-h1__dot">.</span>
+                  נותנים לנתונים לדבר<span className="hm-h1__dot">.</span>
                 </h1>
                 <p className="hm-sub">
                   האתר מציג מידע ממגוון מקורות ציבוריים בצורה פשוטה ונוחה על מנת שנדע מה באמת{' '}

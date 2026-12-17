@@ -63,6 +63,11 @@
 
 /* latest updates */
 .hm-feed { max-width: 34em; }
+/* Desktop: the updates sit at the bottom of the hero, level with the ministers timeline under the chart (9.5px above the chart box). */
+@media (min-width: 1021px) {
+  .hm-grid > :first-child { align-self: stretch; display: flex; flex-direction: column; }
+  .hm-feed { width: 100%; margin-block: auto 9.5px; }
+}
 .hm-feed h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 13px; font-weight: 700; line-height: 1.5; }
 .hm-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--blue); animation: hm-pulse 2.2s infinite; flex: none; }
 @keyframes hm-pulse {

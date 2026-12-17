@@ -65,8 +65,8 @@ export function storedNow(now = new Date()): string {
   return `${date}T${time}:00${STORED_OFFSET}`
 }
 
-/** Type 11 has no name in the Knesset's own lookup table. */
-const ITEM_TYPE_LABELS: Record<number, string> = { 2: 'הצעת חוק', 11: 'נושא', 6000: 'פעולה לפי חוק' }
+/** Type 11 is left out: it has no name in the Knesset's own lookup table, so it gets no label. */
+const ITEM_TYPE_LABELS: Record<number, string> = { 2: 'הצעת חוק', 6000: 'פעולה לפי חוק' }
 
 export function mapMeeting(row: CommitteeMeetingRow): CommitteeMeeting {
   const items = [...(row.knesset_committee_session_items ?? [])]
