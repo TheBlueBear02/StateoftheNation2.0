@@ -49,6 +49,13 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
+      # Needed for report lists drawn by JavaScript (Shabak). If it fails or
+      # the site blocks it, the seed links are used and missing months are reported by name.
+      - name: Install browser for document discovery
+        if: vars.OFFICE_KPI_DOCUMENTS == 'true'
+        continue-on-error: true
+        run: python -m playwright install --with-deps chromium
+
       - name: Unit tests
         run: python -m pytest -q tests
 

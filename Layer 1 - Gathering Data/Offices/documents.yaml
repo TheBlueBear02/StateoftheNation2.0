@@ -75,13 +75,17 @@ police_yearbook:
 shabak_monthly:
   title: "דוח שב״כ חודשי"
   extractor: pdf_llm
+  layout: shabak_slides   # read by slide layout first; the LLM only gets what that leaves
   frequency: monthly
   discover:
     page: "https://www.shabak.gov.il/reports/"
     link_regex: '(?i)\.pdf($|\?)|media/.+\.pdf'
     edition_from: hebrew_month_year
     prefer_regex: '(?i)(חודשי|monthly)'
-    # Cloudflare often blocks plain requests — Playwright is required on runners.
+    # The list is drawn by JavaScript: plain requests get a page with no PDF links, so the
+    # nightly workflow installs Playwright. The site's bot protection (Radware) often answers
+    # with a CAPTCHA, and then only the seeds below are found: when a run reports a missing
+    # month, add its PDF link here (the PDFs themselves download fine) or upload the file.
     # Seeds help offline/backfill tests; live runs should list every month via Playwright.
     years_back: 2
     seed_urls:
@@ -97,7 +101,11 @@ shabak_monthly:
       - "https://www.shabak.gov.il/media/g0jpao4k/%D7%93%D7%95%D7%97-%D7%97%D7%95%D7%93%D7%A9%D7%99-%D7%9E%D7%A8%D7%A5-2026.pdf"
       - "https://www.shabak.gov.il/media/urjbz05a/%D7%93%D7%95%D7%97-%D7%97%D7%95%D7%93%D7%A9%D7%99-%D7%90%D7%A4%D7%A8%D7%99%D7%9C-2026.pdf"
       - "https://www.shabak.gov.il/media/phucpp2i/%D7%93%D7%95%D7%97-%D7%97%D7%95%D7%93%D7%A9%D7%99-%D7%9E%D7%90%D7%99-2026.pdf"
+      - "https://www.shabak.gov.il/media/eluayx13/%D7%93%D7%95%D7%97-%D7%97%D7%95%D7%93%D7%A9%D7%99-%D7%99%D7%95%D7%A0%D7%99-2026.pdf"
       - "https://www.shabak.gov.il/media/dledmtkj/%D7%93%D7%95%D7%97-%D7%97%D7%95%D7%93%D7%A9%D7%99-%D7%99%D7%95%D7%9C%D7%99-2026.pdf"
+      - "https://www.shabak.gov.il/media/fb3h0lg1/%D7%93%D7%95%D7%97-%D7%97%D7%95%D7%93%D7%A9%D7%99-%D7%90%D7%95%D7%92%D7%95%D7%A1%D7%98-2026.pdf"
+      - "https://www.shabak.gov.il/media/f4lf0uew/%D7%93%D7%95%D7%97-%D7%97%D7%95%D7%93%D7%A9%D7%99-%D7%A1%D7%A4%D7%98%D7%9E%D7%91%D7%A8-2026.pdf"
+      - "https://www.shabak.gov.il/media/xarhv0yf/%D7%93%D7%95%D7%97-%D7%97%D7%95%D7%93%D7%A9%D7%99-%D7%90%D7%95%D7%A7%D7%98%D7%95%D7%91%D7%A8-2026.pdf"
   anchors:
     # Prefer the attacks map slide; avoid bare "מעצרים" pages.
     - "מפת טרור"
@@ -125,6 +133,8 @@ shabak_monthly:
       definition: "סה״כ פיגועים משמעותיים בחודש ממפת הטרור החודשית (המספר הגדול ליד פיגועים משמעותיים). לא מעצרי פעילי טרור, לא סיכולים, לא פיצול אזורי. אופייני עשרות–מאות (2025-08≈287, 2025-07≈424)."
       field: attacks_total
       # Require attack wording (NOT bare "טרור" — that also appears on arrest slides).
+      # A bare number is dropped: the arrests slide has no title in its text.
+      quote_label_required: true
       quote_must_include: ["פיגוע", "םיעוגיפ", "משמעותי", "יממע", "מפת טרור", "רורט תפמ"]
       quote_must_not_include: ["מעצר", "םירצעמ", "עצור", "רוצע", "סיכול", "לוחיס"]
     14:

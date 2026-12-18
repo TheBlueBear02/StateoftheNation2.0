@@ -79,6 +79,7 @@ class RunResult:
     found_keys: set[int] = field(default_factory=set)
     unresolved: list[Entry] = field(default_factory=list)
     state_rows: list[dict] = field(default_factory=list)
+    gaps: dict[int, list[date]] = field(default_factory=dict)     # key → overdue months not read
 
     def counts(self) -> Counter:
         c = Counter()
@@ -86,6 +87,10 @@ class RunResult:
             c[cand.kind] += 1
             c[cand.status] += 1
         return c
+
+
+def _gap_text(months: list[date] | None) -> str | None:
+    return f"no report read for {', '.join(f'{m:%Y-%m}' for m in months)}" if months else None
 
 
 def build_candidates(
@@ -226,6 +231,7 @@ def run(
         except Exception as exc:  # one broken source must not stop the night
             log.exception("[%s] adapter failed", family)
             result.errors[family] = f"{type(exc).__name__}: {exc}"
+        result.gaps.update(getattr(adapters[family], "gaps", None) or {})
 
     result.candidates = build_candidates(observations, entries_by_key, key_to_id, history, today)
 
@@ -254,7 +260,7 @@ def run(
                 "last_checked_at": now,
                 "attempts": it.attempts + 1,
                 "status": status,
-                "last_error": failed,
+                "last_error": failed or _gap_text(result.gaps.get(it.entry.key)),
             }
         )
     return result
@@ -306,6 +312,15 @@ def attention_report(result: RunResult, pending_total: int) -> str | None:
     if result.errors:
         lines.append("### Failing sources")
         lines += [f"- `{fam}`: {err}" for fam, err in result.errors.items()]
+        lines.append("")
+    if result.gaps:
+        names = {it.entry.key: it.entry.name for it in result.items}
+        lines.append("### Missing months (should be published by now, but not read)")
+        lines.append("Add the PDF link to `seed_urls` in documents.yaml, or upload the file in the admin.\n")
+        lines += [
+            f"- **{names.get(key, key)}** (key {key}): {', '.join(f'{m:%Y-%m}' for m in months)}"
+            for key, months in sorted(result.gaps.items())
+        ]
         lines.append("")
     if overdue:
         lines.append("### Overdue indexes (release window passed, no new data)")
@@ -419,6 +434,7 @@ def main(argv: list[str] | None = None) -> int:
         "pending": counts["pending"],
         "rejected": counts["rejected"],
         "errors": result.errors,
+        "missing_months": {str(k): [f"{m:%Y-%m}" for m in ms] for k, ms in result.gaps.items()},
         "changes": changes,
     }
     log.info("[result] %s", {k: v for k, v in summary.items() if k != "changes"})
@@ -455,12 +471,17 @@ def main(argv: list[str] | None = None) -> int:
     from emit_site_updates import emit_pipeline_site_update
     from record_pipeline_run import record_pipeline_run
 
-    status = "error" if result.errors and not result.found_keys else ("warning" if result.errors else "success")
+    status = "error" if result.errors and not result.found_keys else (
+        "warning" if result.errors or result.gaps else "success"
+    )
     message = (
         f"פורסמו {summary['published']} · "
         f"ממתינים לאישור {summary['pending']} · "
         f"נבדקו {summary['due']}"
     )
+    if result.gaps:
+        months = sorted({m for ms in result.gaps.values() for m in ms})
+        message += f" · חודשים חסרים: {', '.join(f'{m:%m.%Y}' for m in months)}"
     run_id = record_pipeline_run(
         store.sb,
         pipeline=PIPELINE_NAME,

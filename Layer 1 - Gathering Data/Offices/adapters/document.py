@@ -32,9 +32,10 @@ from doc_cache import CACHE_ROOT, download, download_local, persist_to_store
 from discover import DiscoveredDoc, discover, discover_all
 from documents_registry import DocSpec, load_documents
 from extractors.pdf_llm import extract_pdf_llm
+from extractors.shabak_slides import extract_shabak_slides
 from extractors.xlsx_table import extract_xlsx_table
 from models import Observation
-from periods import next_period, period_end
+from periods import next_period, period_end, release_window
 
 log = logging.getLogger(__name__)
 
@@ -128,6 +129,8 @@ class DocumentAdapter:
         self.history_by_key = history_by_key or {}
         self.filled_months_by_key = filled_months_by_key or {}
         self.force_refresh = force_refresh
+        # Registry key → months past their release window that this run could not read.
+        self.gaps: dict[int, list[date]] = {}
 
     def fetch(self, tasks: list[FetchTask], today: date) -> list[Observation]:
         by_doc: dict[str, list[FetchTask]] = defaultdict(list)
@@ -260,15 +263,6 @@ class DocumentAdapter:
             # An uploaded month replaces whatever was found online for it.
             by_period[month] = DiscoveredDoc(row["url"], row.get("edition"), "upload")
 
-        missing_pdfs = [m for m in needed if m not in by_period]
-        if missing_pdfs:
-            log.warning(
-                "document[%s]: no PDF discovered for %d needed month(s): %s",
-                spec.key,
-                len(missing_pdfs),
-                ", ".join(m.isoformat()[:7] for m in missing_pdfs),
-            )
-
         selected: list[tuple[date, DiscoveredDoc]] = []
         for month in needed:
             doc = by_period.get(month)
@@ -276,32 +270,22 @@ class DocumentAdapter:
                 selected.append((month, doc))
 
         if not selected:
+            self._record_gaps(spec, entries, needed, set(), [], today)
             available = ", ".join(sorted({d.edition or "?" for d in catalog})) or "(none)"
             raise AdapterError(
                 f"document[{spec.key}]: no PDF matched needed months "
                 f"{needed[0]}..{needed[-1]} (found editions: {available})"
             )
 
-        # Prefer months not yet complete for every index this doc feeds.
-        # (e.g. May may be pending for פיגועים but still missing for נרצחים.)
-        entry_keys = [e.key for e in entries]
-
-        def _month_complete(month: date) -> bool:
-            for key in entry_keys:
-                hist = {
-                    date(d.year, d.month, 1)
-                    for d, _ in self.history_by_key.get(key) or []
-                }
-                filled = {
-                    date(d.year, d.month, 1)
-                    for d in self.filled_months_by_key.get(key) or ()
-                }
-                if month not in hist and month not in filled:
-                    return False
-            return True
-
-        missing = [(m, d) for m, d in selected if not _month_complete(m)]
-        queue = missing if missing else selected[-MAX_MONTHLY_DOCS:]
+        # Only months not yet complete for every index this doc feeds (May may be
+        # pending for פיגועים but still missing for נרצחים). A complete month is read
+        # again only for an uploaded file or --force: each deck covers a single month,
+        # so re-reading an old one can only add wrong "revisions".
+        missing = [(m, d) for m, d in selected if not self._month_complete(m, entries)]
+        uploaded = [(m, d) for m, d in selected if d.method == "upload" and (m, d) not in missing]
+        queue = missing + uploaded
+        if self.force_refresh and not missing:
+            queue = selected[-MAX_MONTHLY_DOCS:]
         queue = queue[:MAX_MONTHLY_DOCS]
 
         log.info(
@@ -332,7 +316,44 @@ class DocumentAdapter:
                 out.extend(obs)
             except Exception as exc:  # noqa: BLE001
                 log.exception("document[%s] month %s failed: %s", spec.key, month, exc)
+
+        self._record_gaps(spec, entries, needed, {m for m, _ in missing[MAX_MONTHLY_DOCS:]}, out, today)
         return out
+
+    def _has_month(self, key: int, month: date) -> bool:
+        known = [d for d, _ in self.history_by_key.get(key) or []]
+        known += list(self.filled_months_by_key.get(key) or ())
+        return any((d.year, d.month) == (month.year, month.month) for d in known)
+
+    def _month_complete(self, month: date, entries: list) -> bool:
+        return all(self._has_month(e.key, month) for e in entries)
+
+    def _record_gaps(
+        self,
+        spec: DocSpec,
+        entries: list,
+        needed: list[date],
+        postponed: set[date],
+        found: list[Observation],
+        today: date,
+    ) -> None:
+        """Remember months that should be out by now but gave no value for an index."""
+        got = {(o.key, o.period) for o in found}
+        for e in entries:
+            gaps = [
+                m
+                for m in needed
+                if m not in postponed  # over tonight's cap; read on the next run
+                and not self._has_month(e.key, m)
+                and (e.key, m) not in got
+                and today > release_window(m, "monthly", e.release)[1]
+            ]
+            if gaps:
+                self.gaps[e.key] = gaps
+                log.warning(
+                    "document[%s]: key %s has no value for %s",
+                    spec.key, e.key, ", ".join(m.isoformat()[:7] for m in gaps),
+                )
 
     def _extract(
         self,
@@ -344,15 +365,28 @@ class DocumentAdapter:
         today: date,
     ) -> list[Observation]:
         if spec.extractor == "pdf_llm":
-            return extract_pdf_llm(
-                spec,
-                cached,
-                entries,
-                since=since,
-                today=today,
-                history_by_key=self.history_by_key,
-                force_refresh=self.force_refresh,
-            )
+            read: list[Observation] = []
+            if spec.layout == "shabak_slides" and cached.edition:
+                read = extract_shabak_slides(spec, cached, entries, month=since)
+                done = {o.key for o in read}
+                entries = [e for e in entries if e.key not in done]
+                if not entries:
+                    return read
+            try:
+                return read + extract_pdf_llm(
+                    spec,
+                    cached,
+                    entries,
+                    since=since,
+                    today=today,
+                    history_by_key=self.history_by_key,
+                    force_refresh=self.force_refresh,
+                )
+            except Exception:
+                if not read:
+                    raise
+                log.exception("document[%s]: LLM failed, keeping layout values", spec.key)
+                return read
         if spec.extractor == "xlsx_table":
             return extract_xlsx_table(spec, cached, entries, since=since, today=today)
         raise AdapterError(f"document[{spec.key}]: unsupported extractor {spec.extractor!r}")

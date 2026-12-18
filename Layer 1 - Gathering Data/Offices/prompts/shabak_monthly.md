@@ -23,6 +23,7 @@ Take the **large headline total** of significant attacks for the month (the big 
 - **מעצרי פעילי טרור** / מעצרים / עצורים — arrest counts
 - Regional-only splits (יו״ש / ירושלים / ישראל) unless no national total exists
 - סיכולים (foiled attacks) when a separate executed-attacks total is shown
+- A page that shows only a number with a split into ישראל / ירושלים / יו״ש: that is the **arrests** slide (its title is a picture, so it is missing from the text)
 - A single attack-type row alone (only ירי / only דקירה)
 - Wounded counts (פצועים)
 
@@ -34,6 +35,8 @@ Typical magnitude: tens to low hundreds (e.g. Jul 2025 ≈ 424; Aug 2025 ≈ 287
 
 - People **killed** in attacks that month (הרוגים / נרצחים).
 - Always extract when shown, including **0**.
+- The casualties slide charts killed and wounded for **three months**; the report's month is the last one. Do not report another month's number.
+- Check the number against the incident list on the same slide (הרוג / הרוגה / הרוגים). If they disagree, or you cannot tell killed from wounded, omit the item.
 - `quote` should include הרוג/נרצח wording and the digit (e.g. `"הרוגים 0"`).
 - Do not use פצועים (wounded) or arrest figures.
 - Typical magnitude: 0–a few per month.

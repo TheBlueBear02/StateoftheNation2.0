@@ -28,6 +28,7 @@ class DocSpec:
     avoid_anchors: list[str] = field(default_factory=list)
     prompt: str | None = None
     table: dict[str, Any] = field(default_factory=dict)
+    layout: str | None = None  # layout reader tried before the LLM (extractors/shabak_slides.py)
     raw: dict[str, Any] = field(default_factory=dict, compare=False, repr=False)
 
     @property
@@ -61,6 +62,7 @@ def load_documents(path: Path = DOCUMENTS_PATH) -> dict[str, DocSpec]:
             avoid_anchors=[str(a) for a in (row.get("avoid_anchors") or [])],
             prompt=str(row["prompt"]) if row.get("prompt") else None,
             table=dict(row.get("table") or {}),
+            layout=str(row["layout"]) if row.get("layout") else None,
             raw=row,
         )
     return out

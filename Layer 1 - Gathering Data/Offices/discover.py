@@ -215,22 +215,33 @@ def _scrape_page(page_url: str, link_regex: re.Pattern[str], prefer: re.Pattern[
     return items
 
 
+# Ends the wait when the links are there, or when the site shows a CAPTCHA instead.
+_LINKS_OR_CAPTCHA_JS = """() => document.querySelector("a[href*='.pdf']") !== null
+    || /captcha/i.test(document.title)"""
+
+
 def _playwright_links(page_url: str, link_regex: re.Pattern[str]) -> list[tuple[str, str]]:
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
-        log.info("playwright not installed — skipping JS discovery for %s", page_url)
+        log.warning("playwright not installed — skipping JS discovery for %s", page_url)
         return []
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=True)
             page = browser.new_page(user_agent=USER_AGENT)
             page.goto(page_url, wait_until="domcontentloaded", timeout=90_000)
-            # Cloudflare / SPA: wait until PDF links appear (or timeout).
+            # SPA: wait until PDF links appear (or timeout).
             try:
-                page.wait_for_selector("a[href*='.pdf']", timeout=45_000)
+                page.wait_for_function(_LINKS_OR_CAPTCHA_JS, timeout=45_000)
             except Exception:
-                page.wait_for_timeout(5_000)
+                log.warning("no PDF links appeared on %s", page_url)
+            if re.search("captcha", page.title(), re.I):
+                # The site refuses bots. Respect it: no retries, no disguise. Seeds and
+                # uploaded files still work, and the missing months are reported by name.
+                log.warning("%s shows a CAPTCHA — its report list cannot be read", page_url)
+                browser.close()
+                return []
             hrefs = page.eval_on_selector_all(
                 "a[href]",
                 "els => els.map(e => [e.href, (e.innerText || '').trim()])",

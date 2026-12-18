@@ -299,6 +299,8 @@ def _quote_allowed(quote: str, meta: dict[str, Any]) -> tuple[str | None, list[s
         return f"quote contains forbidden token {hit!r}", flags
     must = meta.get("quote_must_include") or []
     if must and not any(tok in q for tok in must):
+        if meta.get("quote_label_required"):
+            return "quote lacks a series label", flags
         flags.append("weak_quote_label")
     return None, flags
 

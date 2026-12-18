@@ -151,7 +151,7 @@ def test_shabak_quote_rejects_arrest_series():
             "confidence": 0.9,
         },
         {
-            # Regional breakdown without the word פיגועים — keep for review.
+            # Regional breakdown without the word פיגועים: this is the arrests slide.
             "index_key": 1,
             "period": "2025-07",
             "value": 375,
@@ -173,10 +173,7 @@ def test_shabak_quote_rejects_arrest_series():
     )
     assert {o.period.isoformat(): o.value for o in obs} == {
         "2025-08-01": 287,
-        "2025-07-01": 375,
     }
-    weak = next(o for o in obs if o.period.month == 7)
-    assert "weak_quote_label" in (weak.evidence or {}).get("flags", [])
 
 
 def test_llm_drops_implausible_same_year_value():
@@ -223,8 +220,9 @@ def test_llm_drops_implausible_same_year_value():
     assert obs[0].value == 22165
 
 
-def test_shabak_keeps_zero_killed_and_digits_only_attacks():
-    """0 fatalities must not be dropped vs non-zero history; bare totals stay for review."""
+def test_shabak_keeps_zero_killed_and_drops_unlabelled_attacks():
+    """0 fatalities must not be dropped vs non-zero history. A bare 375 is dropped: in the
+    real March 2026 deck it was the arrests total (attacks were 307)."""
     from extractors.pdf_llm import items_to_observations as _ito
 
     spec = DOCS["shabak_monthly"]
@@ -271,8 +269,7 @@ def test_shabak_keeps_zero_killed_and_digits_only_attacks():
     )
     by_key = {o.key: o for o in obs}
     assert 14 in by_key and by_key[14].value == 0
-    assert 1 in by_key and by_key[1].value == 375
-    assert "weak_quote_label" in (by_key[1].evidence or {}).get("flags", [])
+    assert 1 not in by_key
 
 
 def test_llm_items_map_to_observations_and_quote_rule():
