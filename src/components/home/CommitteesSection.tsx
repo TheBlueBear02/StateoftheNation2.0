@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { KnessetCommittee } from '../../lib/committeeTypes'
 import { CommitteeMeetings } from './CommitteeMeetings'
+import { useReveal } from './useReveal'
 
 /**
  * Cut-out chair portraits from the r7 prototype, used only when the DB says
@@ -71,6 +72,9 @@ export function CommitteesSection({
   knessetNumber: number | null
 }) {
   const stripRef = useRef<HTMLDivElement | null>(null)
+  const revealSide = useReveal<HTMLDivElement>()
+  const revealLead = useReveal<HTMLAnchorElement>()
+  const revealStrip = useReveal<HTMLDivElement>()
   const [atStart, setAtStart] = useState(true)
   const [atEnd, setAtEnd] = useState(true)
   // Committees with a known chair first (they carry the portrait), then the hook's order.
@@ -81,6 +85,14 @@ export function CommitteesSection({
     .map(({ c }) => c)
     .slice(0, MAX_CARDS)
   const hasChairs = cards.some((c) => chairFor(c).name)
+
+  const setStrip = useCallback(
+    (el: HTMLDivElement | null) => {
+      stripRef.current = el
+      revealStrip(el)
+    },
+    [revealStrip],
+  )
 
   const update = useCallback(() => {
     const s = stripRef.current
@@ -122,14 +134,14 @@ export function CommitteesSection({
       </svg>
       <div className="hm-wrap">
         <div className="hm-cm-top">
-          <div className="hm-cm-side">
+          <div ref={revealSide} className="hm-cm-side hm-rise">
             <div className="hm-sec-title">
               <h2 id="hm-cm-h">ועדות הכנסת</h2>
               <Link href="/knesset/committees">לכל הוועדות</Link>
             </div>
             <CommitteeMeetings knessetId={knessetId} committeeHref={committeeHref} />
           </div>
-          <Link className="hm-cm-lead" href="/knesset/committees" aria-label="לעמוד ועדות הכנסת">
+          <Link ref={revealLead} className="hm-cm-lead hm-rise" href="/knesset/committees" aria-label="לעמוד ועדות הכנסת">
             <img
               src="/committees-home-page.png"
               alt="שולחן ועדת הכספים עם חברי הכנסת, ותמלול הדיון לצידו"
@@ -156,7 +168,7 @@ export function CommitteesSection({
               </button>
             </div>
             <div
-              ref={stripRef}
+              ref={setStrip}
               className="hm-cm-strip"
               role="list"
               aria-label={hasChairs ? 'יו״רי ועדות הכנסת' : 'ועדות הכנסת'}

@@ -2,11 +2,13 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
+import { useReveal } from './useReveal'
 
 export type FastFact = { key: string; text: string; href: string }
 
 /** Blue "עובדות בקצרה" band: one fact at a time with the previous/next ones faded above and below. */
 export function FastFacts({ facts }: { facts: FastFact[] }) {
+  const reveal = useReveal<HTMLElement>()
   const [index, setIndex] = useState(0)
   const [dir, setDir] = useState<'up' | 'dn' | null>(null)
   const [tick, setTick] = useState(0)
@@ -23,7 +25,7 @@ export function FastFacts({ facts }: { facts: FastFact[] }) {
   const next = facts[(i + 1) % n]!
 
   return (
-    <section className="hm-ff" aria-label="עובדות בקצרה">
+    <section ref={reveal} className="hm-ff" aria-label="עובדות בקצרה">
       <div className="hm-wrap">
         <h2 className="hm-ff__lab">עובדות בקצרה</h2>
         {n > 1 ? (

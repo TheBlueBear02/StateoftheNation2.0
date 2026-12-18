@@ -21,6 +21,7 @@ import { IndexLedger } from './IndexLedger'
 import { HeroChartSkeleton, IndexLedgerSkeleton } from './HomeSkeletons'
 import { KnessetSeats } from './KnessetSeats'
 import { GovernmentSection } from './GovernmentSection'
+import { QuoteSection } from './QuoteSection'
 import { usePeopleGender } from './usePeopleGender'
 import { buildGovSummary } from '../../lib/homeGovernment'
 import { buildHomeSeries, latestFact } from './homeIndexes'
@@ -175,6 +176,8 @@ export function HomePage() {
           summary={govSummary}
           loading={governmentLoading || activeGovernment == null}
         />
+
+        <QuoteSection />
 
         <KnessetSeats
           knessetNumber={activeKnesset?.knessetNumber ?? null}

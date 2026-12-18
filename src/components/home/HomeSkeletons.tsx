@@ -15,7 +15,6 @@ export function HeroChartSkeleton() {
         <span className="hm-skel__line" />
       </div>
       <div className="tsc hm-chart hm-skel__plot" aria-hidden="true" />
-      <div className="hm-band" aria-hidden="true" />
     </div>
   )
 }
@@ -23,7 +22,7 @@ export function HeroChartSkeleton() {
 export function IndexLedgerSkeleton() {
   return (
     <div className="hm-ledger hm-skel" aria-busy="true" aria-label="טוען מדדים">
-      {Array.from({ length: 5 }, (_, i) => (
+      {Array.from({ length: 4 }, (_, i) => (
         <div key={i} className="hm-cell" aria-hidden="true">
           <span className="hm-cell__o"><span className="hm-skel__line hm-skel__line--xs" /></span>
           <span className="hm-cell__n"><span className="hm-skel__line hm-skel__line--sm" /></span>
@@ -33,8 +32,12 @@ export function IndexLedgerSkeleton() {
           </span>
           <span className="hm-cell__c">&nbsp;</span>
           <span className="hm-cell__sp hm-skel__spark" />
+          <span className="hm-cell__y"><span className="hm-skel__line hm-skel__line--xs" /></span>
         </div>
       ))}
+      <div className="hm-cell hm-cell--all" aria-hidden="true">
+        <span className="hm-skel__block hm-skel__btn" />
+      </div>
     </div>
   )
 }

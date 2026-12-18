@@ -3,7 +3,9 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { GovSummary } from '../../lib/homeGovernment'
+import { CountUp } from './CountUp'
 import { useMediaQuery } from './useMediaQuery'
+import { useReveal } from './useReveal'
 
 const CARD_MS = 4500
 
@@ -61,7 +63,7 @@ function Stat({
   return (
     <div className="hm-gv-stat">
       <div className="hm-gv-stat__v">
-        <b>{value}</b>
+        <b><CountUp value={value} /></b>
         {extra ? <em>{extra}</em> : null}
       </div>
       <div className="hm-gv-stat__l">{label}</div>
@@ -84,6 +86,7 @@ function MemberCard({
   setI: (next: number | ((v: number) => number)) => void
 }) {
   const [paused, setPaused] = useState(false)
+  const reveal = useReveal<HTMLElement>()
   const reduced = useMediaQuery('(prefers-reduced-motion: reduce)')
   const timer = useRef<number | null>(null)
   const n = members.length
@@ -110,6 +113,7 @@ function MemberCard({
 
   return (
     <figure
+      ref={reveal}
       className="hm-gv-card"
       style={{ ['--c' as string]: m.partyColor } as CSSProperties}
       onMouseEnter={() => setPaused(true)}
@@ -158,6 +162,9 @@ export function GovernmentSection({
   loading,
 }: GovernmentSectionProps) {
   const { ministers, deputies, total, women, parties, members } = summary
+  const revealBar = useReveal<HTMLUListElement>()
+  const revealTop = useReveal<HTMLDivElement>()
+  const revealBottom = useReveal<HTMLDivElement>()
   const empty = !loading && total === 0
   const womenPct = women != null && total > 0 ? Math.round((women / total) * 100) : null
   // Shared by the party bar's blocks and the member card.
@@ -175,7 +182,7 @@ export function GovernmentSection({
         {empty ? null : (
           <div className="hm-gv-grid">
             <div className="hm-gv-main">
-              <ul className="hm-gv-bar" aria-label="חברי הממשלה לפי מפלגה">
+              <ul ref={revealBar} className="hm-gv-bar" aria-label="חברי הממשלה לפי מפלגה">
                 {parties.map((p) => (
                   <li key={p.id} style={{ flexGrow: p.count, ['--c' as string]: p.color } as CSSProperties}>
                     <div className="hm-gv-bar__blocks" role="group" aria-label={p.name}>
@@ -198,7 +205,7 @@ export function GovernmentSection({
                   </li>
                 ))}
               </ul>
-              <div className="hm-gv-stats hm-gv-stats--3">
+              <div ref={revealTop} className="hm-gv-stats hm-gv-stats--3">
                 <Stat value={officeCount} label="משרדים">
                   <Squares cells={repeat(officeCount, 'line')} label={`${officeCount} משרדים`} />
                 </Stat>
@@ -215,7 +222,7 @@ export function GovernmentSection({
                   />
                 </Stat>
               </div>
-              <div className="hm-gv-stats hm-gv-stats--2">
+              <div ref={revealBottom} className="hm-gv-stats hm-gv-stats--2">
                 {women != null ? (
                   <Stat value={women} label="נשים" extra={womenPct != null ? `${womenPct}%` : undefined}>
                     <Squares

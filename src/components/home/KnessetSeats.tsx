@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import {
   ARC_CENTER,
   ARC_VIEWBOX,
@@ -13,6 +13,7 @@ import {
   type CoalitionSource,
   type SeatParty,
 } from '../../lib/homeKnesset'
+import { useReveal } from './useReveal'
 
 type Bloc = 'all' | 'coal' | 'opp'
 const BLOC_NAME: Record<Bloc, string> = { all: 'כל הסיעות', coal: 'קואליציה', opp: 'אופוזיציה' }
@@ -33,7 +34,16 @@ export function KnessetSeats({
 }: KnessetSeatsProps) {
   const [bloc, setBloc] = useState<Bloc>('all')
   const [party, setParty] = useState<string | null>(null)
-  const mapRef = useRef<HTMLDivElement>(null)
+  const mapRef = useRef<HTMLDivElement | null>(null)
+  const revealMap = useReveal<HTMLDivElement>()
+  const revealArc = useReveal<HTMLElement>()
+  const setMap = useCallback(
+    (el: HTMLDivElement | null) => {
+      mapRef.current = el
+      revealMap(el)
+    },
+    [revealMap],
+  )
   const [mapBox, setMapBox] = useState({ width: 0, height: 0 })
   const total = parties.reduce((sum, p) => sum + p.seats, 0)
   // While members load, draw a grey 120-seat placeholder so the section keeps its size.
@@ -84,7 +94,8 @@ export function KnessetSeats({
           cy={seat.y.toFixed(1)}
           r={8}
           fill={p.color}
-          className={on ? undefined : 'is-dim'}
+          className={on ? 'hm-kn-seat' : 'hm-kn-seat is-dim'}
+          style={{ ['--i' as string]: k } as CSSProperties}
         />,
       )
     }
@@ -128,8 +139,8 @@ export function KnessetSeats({
               ))}
             </div>
           ) : null}
-          <div ref={mapRef} className="hm-tm" role="group" aria-label="סיעות בכנסת" aria-busy={loading}>
-            {blocks.map((block) => {
+          <div ref={setMap} className="hm-tm" role="group" aria-label="סיעות בכנסת" aria-busy={loading}>
+            {blocks.map((block, i) => {
               const p = parties.find((item) => item.id === block.id)
               if (!p) return null
               const on = isOn(p)
@@ -149,7 +160,8 @@ export function KnessetSeats({
                     height: block.height,
                     background: on ? p.color : SEAT_TREEMAP_OFF_FILL,
                     color: seatTreemapInk(p.color, on),
-                  }}
+                    ['--i' as string]: i,
+                  } as CSSProperties}
                   onClick={() => {
                     const next = party === p.id ? null : p.id
                     setParty(next)
@@ -162,7 +174,7 @@ export function KnessetSeats({
               )
             })}
           </div>
-          <figure className="hm-kn-arc">
+          <figure ref={revealArc} className="hm-kn-arc">
             <svg
               viewBox={`0 0 ${ARC_VIEWBOX.width} ${ARC_VIEWBOX.height}`}
               role="img"

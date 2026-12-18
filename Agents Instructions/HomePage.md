@@ -4,6 +4,14 @@
 
 > **`/` on this branch** is the redesigned homepage: `src/app/page.tsx` renders `src/components/home/HomePage.tsx` (prototype r7). The numbered sections further down describe the previous teaser homepage and are not what `/` renders. The Knesset block on the redesigned page is documented in the next section.
 
+## Redesigned homepage — quote
+
+`src/components/home/QuoteSection.tsx`, between the government and Knesset sections. Static: the quote, author and role are in the `QUOTE` constant. Large quote on the right, the podium bear on the left, standing on the Knesset section's top rule; at 640px and below the bear goes under the quote. The image is `public/home/podium-bear.webp`, a cropped, compressed copy of `public/homepage podium bear no-bg.png`.
+
+## Redesigned homepage — scroll reveals
+
+Each block animates once, the first time it scrolls into view. `useReveal` (`src/components/home/useReveal.ts`) is a ref that sets `data-rv="wait"`, then `"in"`; the animations are in the "scroll reveals" block of `home.css`. `CountUp.tsx` counts the government numbers up. With `prefers-reduced-motion`, or without JS, nothing is hidden or animated. Use `translate` / `scale` in new reveals rather than `transform`, and a `backwards` fill, so a block's own styles still apply afterwards.
+
 ## Redesigned homepage — Knesset seats
 
 `src/components/home/KnessetSeats.tsx`, fed by `buildSeatParties` in `src/lib/homeKnesset.ts`.

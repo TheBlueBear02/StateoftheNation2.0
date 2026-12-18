@@ -120,7 +120,7 @@
 /* hero chart */
 .hm-chartbox { padding-top: 2px; min-width: 0; }
 .hm-skel__seg { flex: 1; height: 3px; margin-block: 5.5px; border-radius: 2px; background: rgba(0, 0, 0, 0.1); }
-.hm-skel__head { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; min-height: 40px; }
+.hm-skel__head { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; min-height: 47px; }
 .hm-skel__line, .hm-skel__block, .hm-skel__plot, .hm-skel__spark {
   display: block; border-radius: 4px; background: linear-gradient(90deg, #eef0f2 0%, #f6f7f8 50%, #eef0f2 100%);
   background-size: 200% 100%; animation: hm-shimmer 1.4s linear infinite;
@@ -132,6 +132,10 @@
 .hm-skel__block { width: 90px; height: 36px; margin: 2px auto 0; }
 .hm-skel__plot { cursor: default; }
 .hm-skel__spark { height: 20px; }
+/* Same line heights as the loaded boxes, so the row keeps its size when the data arrives. */
+.hm-skel .hm-cell__o, .hm-skel .hm-cell__y { height: 18px; }
+.hm-skel .hm-cell__v bdi { display: flow-root; height: 44px; }
+.hm-skel__btn { width: 149px; height: 44px; margin: 0; border-radius: 8px; }
 .hm-skel .hm-cell::before { display: none; }
 @keyframes hm-shimmer { to { background-position: -200% 0; } }
 .hm-prog { display: flex; gap: 6px; max-width: 280px; margin: 0 auto 14px; direction: ltr; }
@@ -161,6 +165,8 @@
 .hm-ro__p b { color: var(--ink); font-weight: 600; }
 .hm-ro__c { color: var(--blue-ink); font-weight: 600; }
 .hm-chart.tsc { height: clamp(230px, 24vw, 300px); }
+/* Placeholder: one block as tall as the chart plus the ministers timeline under it (10px gap + the band's min-height). */
+.hm-chart.hm-skel__plot { height: calc(clamp(230px, 24vw, 300px) + 80px); }
 
 /* minister band */
 .hm-band { direction: ltr; margin-top: 10px; min-height: 70px; }
@@ -258,7 +264,7 @@
 .hm-gv-stats--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .hm-gv-stat { padding: 34px 18px 34px 18px; min-height: 204px; border-inline-start: 1px solid var(--rule); min-width: 0; }
 .hm-gv-stat:first-child { border-inline-start: 0; }
-.hm-gv-stat__v { display: flex; align-items: center; gap: 16px; }
+.hm-gv-stat__v { display: flex; align-items: baseline; gap: 16px; }
 .hm-gv-stat__v b { font-size: 64px; font-weight: 500; line-height: 1; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 .hm-gv-stat__v em { font-style: normal; font-size: 20px; font-weight: 700; color: var(--blue-ink); }
 .hm-gv-stat__l { font-size: 16px; font-weight: 700; margin-top: 14px; }
@@ -283,6 +289,20 @@
 .hm-gv-card__nav button:hover::before { opacity: 0.7; }
 .hm-gv-card__nav button.is-on::before { opacity: 1; }
 .hm-gv.is-loading .hm-gv-main { min-height: 524px; }
+
+/* ---------- quote ---------- */
+.hm-qt { border-top: 1px solid var(--rule); }
+.hm-qt-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 370px); column-gap: clamp(28px, 5vw, 72px); align-items: center; padding-top: 56px; }
+.hm-qt-fig { margin: 0; padding-bottom: 56px; }
+.hm-qt-fig blockquote { margin: 0; }
+.hm-qt-fig p { margin: 0; font-size: clamp(26px, 3.1vw, 42px); font-weight: 500; line-height: 1.28; text-wrap: pretty; }
+.hm-qt-lead { color: var(--blue-ink); }
+.hm-qt-fig figcaption { display: flex; flex-direction: column; margin-top: 30px; line-height: 1.35; }
+.hm-qt-fig figcaption b { font-size: 20px; font-weight: 700; }
+.hm-qt-fig figcaption span { font-size: 16px; color: var(--ink2); }
+.hm-qt-img { display: block; width: 100%; height: auto; align-self: end; }
+/* The podium stands on the next section's top rule. */
+.hm-qt + .hm-kn { margin-top: 0; }
 
 /* ---------- shared section title ---------- */
 .hm-sec-title { display: flex; align-items: baseline; gap: 14px; margin: 0; }
@@ -506,6 +526,11 @@
 
 /* ---------- phone ---------- */
 @media (max-width: 640px) {
+  .hm-qt-grid { grid-template-columns: 1fr; padding-top: 40px; }
+  .hm-qt-fig { padding-bottom: 28px; text-align: center; }
+  .hm-qt-fig figcaption { margin-top: 22px; }
+  /* The shadow fills the image's left side: shift so the bear, not the file, is centred. */
+  .hm-qt-img { width: min(100%, 250px); justify-self: center; transform: translateX(-19.2%); }
   .hm-gv .hm-wrap { padding-block: 28px 48px; }
   .hm-gv-deco { width: 100%; height: 91px; }
   .hm-sec-title.hm-gv-title { margin-bottom: 28px; align-items: center; }
@@ -543,6 +568,8 @@
   .hm-band__m img, .hm-band__ph { width: 28px; height: 28px; }
   .hm-band__m b { font-size: 9.5px; }
   .hm-band { min-height: 56px; }
+  .hm-chart.hm-skel__plot { height: calc(clamp(230px, 24vw, 300px) + 66px); }
+  .hm-skel__head { min-height: 71px; } /* the source link wraps under the title */
 
   .hm-ledger { display: block; margin-top: 24px; }
   .hm-cell {
@@ -562,7 +589,12 @@
   .hm-cell__sp { grid-area: s; width: 64px; margin: 0; }
   .hm-cell__y { grid-area: y; margin: 0; font-size: 11.5px; }
   .hm-skel__block { width: 64px; height: 28px; margin: 0; }
-  .hm-cell .hm-skel__line--sm { margin: 0; }
+  .hm-cell .hm-skel__line--sm { margin: 2px 0; }
+  .hm-skel .hm-cell__n { height: 1.25em; }
+  .hm-skel .hm-cell__v bdi { height: 33px; }
+  .hm-skel .hm-cell__y { height: 17px; }
+  .hm-skel .hm-cell__y .hm-skel__line--xs { margin-inline: 0; }
+  .hm-skel__btn { width: 100%; height: 44px; }
 
   .hm-feed { display: none; }
   .hm-strip {
@@ -594,6 +626,73 @@
   .hm-cc { width: 80vw; max-width: 320px; }
   .hm-cm-strip { margin-inline: calc(var(--pad) * -1); padding-inline: var(--pad); scroll-padding-inline: var(--pad); }
   .hm-cm-note { text-align: center; }
+}
+
+/* ---------- scroll reveals ----------
+   useReveal.ts sets data-rv="wait" then "in", once per block. Fills are `backwards` only, so the
+   normal styles (dimmed seats, hover, transforms) apply again as soon as an animation ends. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .hm-rise[data-rv='wait'],
+  .hm-gv-card[data-rv='wait'],
+  .hm-gv-bar[data-rv='wait'] li > span, .hm-gv-bar[data-rv='wait'] li > b,
+  .hm-ff[data-rv='wait'] .hm-ff__c,
+  .hm-qt[data-rv='wait'] :is(blockquote, figcaption, .hm-qt-img),
+  .hm-kn-arc[data-rv='wait'] .hm-kn-seat,
+  .hm-tm[data-rv='wait'] .hm-tm__b,
+  .hm-cm-strip[data-rv='wait'] .hm-cc { opacity: 0; }
+  .hm-ledger[data-rv='wait'] svg.hm-cell__sp,
+  .hm-gv-bar[data-rv='wait'] .hm-gv-bar__blocks,
+  .hm-gv-stats[data-rv='wait'] .hm-gv-sq { clip-path: inset(0 0 0 100%); }
+
+  .hm-rise[data-rv='in'],
+  .hm-gv-card[data-rv='in'],
+  .hm-ff[data-rv='in'] .hm-ff__st:not(.is-up, .is-dn) .hm-ff__c,
+  .hm-qt[data-rv='in'] :is(blockquote, figcaption) { animation: hm-rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+  .hm-cm-lead[data-rv='in'] { animation-delay: 0.1s; }
+  .hm-qt[data-rv='in'] figcaption { animation-delay: 0.25s; }
+
+  /* sparklines draw in the direction of time */
+  .hm-ledger[data-rv='in'] svg.hm-cell__sp { animation: hm-draw 0.9s 0.1s cubic-bezier(0.4, 0, 0.2, 1) backwards; }
+
+  /* government: the party bar and the tallies fill from the right */
+  .hm-gv-bar[data-rv='in'] .hm-gv-bar__blocks { animation: hm-fillr 0.6s cubic-bezier(0.4, 0, 0.2, 1) backwards; }
+  .hm-gv-bar[data-rv='in'] li > :is(span, b) { animation: hm-fi 0.5s 0.2s ease backwards; }
+  .hm-gv-bar[data-rv='in'] li:nth-child(2) > * { animation-delay: 0.1s; }
+  .hm-gv-bar[data-rv='in'] li:nth-child(3) > * { animation-delay: 0.2s; }
+  .hm-gv-bar[data-rv='in'] li:nth-child(n + 4) > * { animation-delay: 0.3s; }
+  .hm-gv-stats[data-rv='in'] .hm-gv-sq { animation: hm-fillr 0.9s cubic-bezier(0.4, 0, 0.2, 1) backwards; }
+
+  /* quote: the bear steps up from behind the section's bottom line */
+  .hm-qt { overflow: hidden; }
+  .hm-qt[data-rv='in'] .hm-qt-img { animation: hm-bear 0.8s 0.1s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+
+  /* knesset: seats fill in order around the arc, blocks from the largest party down */
+  .hm-kn-seat { transform-box: fill-box; transform-origin: center; }
+  .hm-kn-arc[data-rv='in'] .hm-kn-seat { animation: hm-seat 0.35s calc(var(--i) * 6ms) ease-out backwards; }
+  .hm-tm[data-rv='in'] .hm-tm__b { animation: hm-seat 0.4s calc(var(--i) * 45ms) ease-out backwards; --from: 0.94; }
+
+  .hm-cm-strip[data-rv='in'] .hm-cc { animation: hm-rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+  .hm-cm-strip[data-rv='in'] .hm-cc:nth-child(2) { animation-delay: 0.07s; }
+  .hm-cm-strip[data-rv='in'] .hm-cc:nth-child(3) { animation-delay: 0.14s; }
+  .hm-cm-strip[data-rv='in'] .hm-cc:nth-child(n + 4) { animation-delay: 0.21s; }
+}
+@keyframes hm-rise { from { opacity: 0; translate: 0 18px; } }
+@keyframes hm-bear { from { opacity: 0; translate: 0 14%; } }
+@keyframes hm-seat { from { opacity: 0; scale: var(--from, 0.3); } }
+/* Negative insets keep the raised block of the bar unclipped. */
+@keyframes hm-fillr { from { clip-path: inset(-12px 0 -2px 100%); } to { clip-path: inset(-12px 0 -2px 0); } }
+@keyframes hm-draw { from { clip-path: inset(-2px 100% -2px 0); } to { clip-path: inset(-2px 0 -2px 0); } }
+
+/* The first chart's title takes two lines from here down. */
+@media (max-width: 410px) {
+  .hm-skel__head { min-height: 96px; }
+}
+/* Likewise the names of the second and first index boxes. */
+@media (max-width: 399px) {
+  .hm-skel .hm-cell:nth-child(2) .hm-cell__n { height: 2.5em; }
+}
+@media (max-width: 382px) {
+  .hm-skel .hm-cell:nth-child(1) .hm-cell__n { height: 2.5em; }
 }
 
 @media (prefers-reduced-motion: reduce) {

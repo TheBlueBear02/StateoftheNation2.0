@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { formatSigned, yearOf } from '../charts/chartMath'
 import { changeAt, formatValue, pointPeriod, type HomeSeries } from './homeIndexes'
+import { useReveal } from './useReveal'
 
 const SPARK_YEARS = 5
 
@@ -25,9 +26,10 @@ function sparkPath({ values, labels }: HomeSeries): string {
 
 /** Four government index boxes (latest value, change vs previous period, sparkline) and a link to all indexes. */
 export function IndexLedger({ series, active }: { series: HomeSeries[]; active: number }) {
+  const reveal = useReveal<HTMLDivElement>()
   if (series.length === 0) return null
   return (
-    <div className="hm-ledger">
+    <div ref={reveal} className="hm-ledger">
       {series.slice(0, 4).map((s, i) => {
         const last = s.values.length - 1
         const change = changeAt(s, last)
