@@ -44,6 +44,12 @@ create table if not exists public.kpi_documents (
     check (parse_status in ('new','parsed','failed','ignored'))
 );
 
+-- Private bucket for those files and for uploads from the admin dashboard.
+-- Only the service key reads and writes it (no public access, no RLS policies needed).
+insert into storage.buckets (id, name, public)
+values ('kpi-sources', 'kpi-sources', false)
+on conflict (id) do nothing;
+
 alter table public.index_data_candidates
   drop constraint if exists index_data_candidates_document_fk;
 alter table public.index_data_candidates
