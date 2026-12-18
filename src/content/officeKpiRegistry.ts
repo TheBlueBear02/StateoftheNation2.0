@@ -77,14 +77,14 @@ export const OFFICE_KPI_REGISTRY: OfficeKpiRegistryEntry[] = [
     "office": "המשרד לביטחון לאומי",
     "kind": "kpi",
     "frequency": "yearly",
-    "adapterFamily": "manual_watch",
-    "automated": false,
+    "adapterFamily": "document",
+    "automated": true,
     "release": {
-      "window": "01-01..06-30",
-      "check_every_days": 14
+      "window": "05-01..10-31",
+      "check_every_days": 7
     },
     "labelRule": "yearly_jan1",
-    "tier": "D"
+    "tier": "C"
   },
   {
     "key": 63,

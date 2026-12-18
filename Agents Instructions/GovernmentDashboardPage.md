@@ -75,6 +75,10 @@ Shareable chart deep links: `/government/dashboard?office=<officeId>&index=<inde
 
 Client-side via `OFFICE_DASHBOARD_DISPLAY_ORDER` in `fetchOfficeDashboard.ts` (name substring match): ביטחון לאומי → תחבורה → אוצר → חינוך (National Security first on open / default selection). Display titles prefer `offices.name` over short `knesset_category_name` labels.
 
+### Duplicate ministries
+
+Every new government adds its own `offices` rows (`is_shown` defaults to true) while the indexes stay on the older row. `dropDuplicatePortfolios` keeps one row per portfolio, including renames (ביטחון פנים / ביטחון לאומי): the row with the most indexes, displayed under the newest row's name. Do not rename the row in the DB: the KPI pipeline matches offices by `offices.name`. A minister whose Knesset role has no letters (e.g. `.`) ranks below a titled minister and stays out of the eras timeline.
+
 ### Queries
 
 1. `offices` where `is_shown=true`

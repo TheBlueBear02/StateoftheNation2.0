@@ -4,13 +4,16 @@ import { useEffect, useRef, useState } from 'react'
 import { periodKey } from '../../../lib/adminCoverage'
 import { ADAPTER_FAMILY_HE } from '../../../lib/officeKpiPipeline'
 import { periodWords, timeAgo } from '../adminFormat'
-import { CELL_HE, HEALTH_HE, maxShift, yearCells, type MatrixRow } from './model'
+import { CELL_HE, HEALTH_HE, maxShift, needsAttention, yearCells, type MatrixRow } from './model'
 
 type Props = {
   rows: MatrixRow[]
   years: number[]
   selected: number | null
   onSelect: (indexId: number) => void
+  /** Indexes whose show/hide change is being saved. */
+  saving: ReadonlySet<number>
+  onToggleShown: (indexId: number, shown: boolean) => void
 }
 
 /** Wheel distance (px) that moves a row by one year. */
@@ -34,7 +37,7 @@ function cellTitle(key: string, state: keyof typeof CELL_HE): string {
  * Shift + wheel over a row moves only that row back in time, down to its first point.
  * Clicking an office name folds its rows.
  */
-export function CoverageMatrix({ rows, years, selected, onSelect }: Props) {
+export function CoverageMatrix({ rows, years, selected, onSelect, saving, onToggleShown }: Props) {
   const [collapsed, setCollapsed] = useState<Set<number>>(new Set())
   const [shift, setShift] = useState<Record<number, number>>({})
   const [hovered, setHovered] = useState<number | null>(null)
@@ -105,6 +108,9 @@ export function CoverageMatrix({ rows, years, selected, onSelect }: Props) {
         <thead>
           <tr>
             <th scope="col">מדד</th>
+            <th scope="col" className="ad-mx__show">
+              מוצג באתר
+            </th>
             <th scope="col" className="ad-mx__last">
               נקודה אחרונה
             </th>
@@ -116,12 +122,12 @@ export function CoverageMatrix({ rows, years, selected, onSelect }: Props) {
           </tr>
         </thead>
         {groups.map((group) => {
-          const attention = group.rows.filter((r) => r.health !== 'ok').length
+          const attention = group.rows.filter(needsAttention).length
           const open = !collapsed.has(group.officeId)
           return (
             <tbody key={group.officeId}>
               <tr className="ad-mx__office">
-                <th colSpan={years.length + 2} scope="colgroup">
+                <th colSpan={years.length + 3} scope="colgroup">
                   <button
                     type="button"
                     className="ad-mx__toggle"
@@ -143,7 +149,7 @@ export function CoverageMatrix({ rows, years, selected, onSelect }: Props) {
                     const lastKey = row.latest ? periodKey(row.latest.d, freq) : null
                     const rowYears = yearsFor(id)
                     const shifted = (shift[id] ?? 0) > 0
-                    const cls = ['ad-mx__row', selected === id ? 'is-on' : '', shifted ? 'is-shifted' : '']
+                    const cls = ['ad-mx__row', selected === id ? 'is-on' : '', shifted ? 'is-shifted' : '', row.index.shown ? '' : 'is-hidden']
                       .filter(Boolean)
                       .join(' ')
                     return (
@@ -163,6 +169,18 @@ export function CoverageMatrix({ rows, years, selected, onSelect }: Props) {
                               <small>{metaLine(row)}</small>
                             </span>
                           </button>
+                        </td>
+                        <td className="ad-mx__show" onClick={(e) => e.stopPropagation()}>
+                          <button
+                            type="button"
+                            role="switch"
+                            className="ad-switch"
+                            aria-checked={row.index.shown}
+                            aria-label={`הצגת ${row.index.name} באתר`}
+                            title={row.index.shown ? 'מוצג באתר. לחיצה תסתיר אותו' : 'מוסתר מהאתר. לחיצה תציג אותו'}
+                            disabled={saving.has(id)}
+                            onClick={() => onToggleShown(id, !row.index.shown)}
+                          />
                         </td>
                         <td className="ad-mx__last">
                           <b className="ad-num">{row.latest ? periodWords(row.latest.d, freq) : '—'}</b>

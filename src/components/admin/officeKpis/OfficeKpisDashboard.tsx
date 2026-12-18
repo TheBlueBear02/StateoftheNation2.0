@@ -7,6 +7,7 @@ import {
   ADAPTER_FAMILY_HE,
   fetchOfficeKpiCoverage,
   fetchOfficeKpiStatus,
+  setOfficeKpiShown,
   TIER_HE,
   type OfficeKpiCoverageOffice,
   type OfficeKpiPipelineRun,
@@ -16,7 +17,7 @@ import { CoverageMatrix, MatrixLegend } from './CoverageMatrix'
 import { IndexPanel } from './IndexPanel'
 import { RecentChanges } from './RecentChanges'
 import { StorageMeter } from '../StorageMeter'
-import { buildRows, matchesFilter, type MatrixFilter } from './model'
+import { buildRows, isOverdue, matchesFilter, needsAttention, type MatrixFilter } from './model'
 
 const YEARS_SHOWN = 8
 
@@ -115,6 +116,8 @@ export function OfficeKpisDashboard() {
   const [tier, setTier] = useState('all')
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<number | null>(null)
+  const [saving, setSaving] = useState<ReadonlySet<number>>(new Set())
+  const [toggleError, setToggleError] = useState<string | null>(null)
   const [loadedAt, setLoadedAt] = useState<string | null>(null)
   const today = useMemo(() => new Date(), [loadedAt]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -136,17 +139,44 @@ export function OfficeKpisDashboard() {
     void load()
   }, [load])
 
+  const toggleShown = useCallback(async (indexId: number, shown: boolean) => {
+    const apply = (value: boolean) =>
+      setOffices(
+        (prev) =>
+          prev?.map((o) => ({
+            ...o,
+            indexes: o.indexes.map((i) => (i.indexId === indexId ? { ...i, shown: value } : i)),
+          })) ?? null,
+      )
+    setToggleError(null)
+    setSaving((prev) => new Set(prev).add(indexId))
+    apply(shown)
+    const res = await setOfficeKpiShown(indexId, shown)
+    if (res.ok) {
+      apply(res.shown)
+    } else {
+      apply(!shown)
+      setToggleError(`השינוי לא נשמר: ${res.error}`)
+    }
+    setSaving((prev) => {
+      const next = new Set(prev)
+      next.delete(indexId)
+      return next
+    })
+  }, [])
+
   const years = useMemo(() => recentYears(today, YEARS_SHOWN), [today])
   const rows = useMemo(() => (offices ? buildRows(offices, today) : []), [offices, today])
 
   const counts = useMemo(() => {
-    const c = { all: rows.length, attention: 0, pending: 0, overdue: 0, error: 0, ok: 0, pendingValues: 0 }
+    const c = { all: rows.length, attention: 0, pending: 0, overdue: 0, error: 0, ok: 0, hidden: 0, pendingValues: 0 }
     for (const r of rows) {
-      if (r.health !== 'ok') c.attention += 1
+      if (needsAttention(r)) c.attention += 1
       if (r.pending > 0) c.pending += 1
-      if (r.health === 'overdue') c.overdue += 1
+      if (isOverdue(r)) c.overdue += 1
       if (r.health === 'error') c.error += 1
       if (r.health === 'ok') c.ok += 1
+      if (!r.index.shown) c.hidden += 1
       c.pendingValues += r.pending
     }
     return c
@@ -178,6 +208,7 @@ export function OfficeKpisDashboard() {
     { key: 'attention', label: 'דורש טיפול', n: counts.attention },
     { key: 'pending', label: 'ממתין לאישור', n: counts.pending },
     { key: 'overdue', label: 'באיחור', n: counts.overdue },
+    { key: 'hidden', label: 'מוסתרים מהאתר', n: counts.hidden },
   ]
 
   return (
@@ -280,8 +311,20 @@ export function OfficeKpisDashboard() {
           />
           <MatrixLegend />
         </div>
+        {toggleError ? (
+          <p className="ad-alert" role="alert">
+            {toggleError}
+          </p>
+        ) : null}
         {offices ? (
-          <CoverageMatrix rows={visible} years={years} selected={selected} onSelect={setSelected} />
+          <CoverageMatrix
+            rows={visible}
+            years={years}
+            selected={selected}
+            onSelect={setSelected}
+            saving={saving}
+            onToggleShown={(id, shown) => void toggleShown(id, shown)}
+          />
         ) : loading ? (
           <div aria-busy="true">
             {Array.from({ length: 8 }, (_, i) => (

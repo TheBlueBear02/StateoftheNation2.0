@@ -554,8 +554,8 @@ async function selectAll<T>(
 }
 
 /**
- * Everything the admin coverage matrix needs in one call: every shown index
- * with its registry entry, published points, open candidates and the latest
+ * Everything the admin coverage matrix needs in one call: every index of the
+ * shown offices (also the ones hidden from the site, so they can be turned back on) with its registry entry, published points, open candidates and the latest
  * kpi_check_state row.
  */
 async function handleCoverage(client: SupabaseClient) {
@@ -573,9 +573,8 @@ async function handleCoverage(client: SupabaseClient) {
 
   const { data: indexes, error: indexError } = await client
     .from('indexes')
-    .select('id, office_id, name, is_kpi, source')
+    .select('id, office_id, name, is_kpi, source, is_shown')
     .in('office_id', officeIds)
-    .eq('is_shown', true)
   if (indexError) return jsonError(indexError.message, 500)
 
   const indexRows = indexes ?? []
@@ -658,6 +657,8 @@ async function handleCoverage(client: SupabaseClient) {
       name: String(idx.name),
       kind: idx.is_kpi ? 'kpi' : 'policy',
       source: (idx.source as string | null) ?? null,
+      // Same rule as the public dashboard: only an explicit true is shown.
+      shown: idx.is_shown === true,
       registry: registry
         ? {
             key: registry.key,
@@ -822,6 +823,26 @@ async function handleReview(request: NextRequest, client: SupabaseClient) {
   }
 
   return jsonOk({ ok: true, status: 'published', value: nextValue })
+}
+
+/** Show or hide one index on the public site. The nightly pipeline keeps updating it either way. */
+async function handleVisibility(request: NextRequest, client: SupabaseClient) {
+  const body = (await request.json()) as { indexId?: unknown; shown?: unknown }
+  const indexId = body.indexId
+  if (typeof indexId !== 'number' || !Number.isInteger(indexId) || indexId < 1) {
+    return jsonError('מזהה מדד לא תקין', 400)
+  }
+  if (typeof body.shown !== 'boolean') return jsonError('מצב הצגה לא תקין', 400)
+
+  const { data, error } = await client
+    .from('indexes')
+    .update({ is_shown: body.shown })
+    .eq('id', indexId)
+    .select('id, is_shown')
+    .maybeSingle()
+  if (error) return jsonError(error.message, 500)
+  if (!data) return jsonError('מדד לא נמצא', 404)
+  return jsonOk({ ok: true, indexId, shown: data.is_shown === true })
 }
 
 // ── Source documents (kpi_documents + Storage bucket kpi-sources) ────────────
@@ -1077,6 +1098,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
   try {
     if (route === 'review') return await handleReview(request, client)
+    if (route === 'visibility') return await handleVisibility(request, client)
     if (route === 'site-update') return await handleSaveSiteUpdate(request, client)
     if (route === 'documents/upload-url') return await handleDocumentUploadUrl(request, client)
     if (route === 'documents/register') return await handleDocumentRegister(request, client)

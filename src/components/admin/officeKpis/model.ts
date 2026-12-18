@@ -84,19 +84,31 @@ export const CELL_HE: Record<CellState, string> = {
   none: 'לפני תחילת הסדרה',
 }
 
-export type MatrixFilter = 'all' | 'attention' | 'pending' | 'overdue' | 'error'
+export type MatrixFilter = 'all' | 'attention' | 'pending' | 'overdue' | 'error' | 'hidden'
+
+/** Late data matters only for an index the site shows. */
+export function isOverdue(row: MatrixRow): boolean {
+  return row.index.shown && row.health === 'overdue'
+}
+
+/** Anything to handle; a hidden index that is merely late does not count. */
+export function needsAttention(row: MatrixRow): boolean {
+  return row.health === 'overdue' ? isOverdue(row) : row.health !== 'ok'
+}
 
 export function matchesFilter(row: MatrixRow, filter: MatrixFilter): boolean {
   switch (filter) {
     case 'all':
       return true
     case 'attention':
-      return row.health !== 'ok'
+      return needsAttention(row)
     case 'pending':
       return row.pending > 0
     case 'overdue':
-      return row.health === 'overdue'
+      return isOverdue(row)
     case 'error':
       return row.health === 'error'
+    case 'hidden':
+      return !row.index.shown
   }
 }

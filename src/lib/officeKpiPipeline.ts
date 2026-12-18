@@ -352,6 +352,8 @@ export type OfficeKpiCoverageIndex = {
   name: string
   kind: 'kpi' | 'policy'
   source: string | null
+  /** Whether the public site shows this index (indexes.is_shown). */
+  shown: boolean
   registry: {
     key: number
     frequency: 'yearly' | 'monthly'
@@ -385,6 +387,26 @@ export type OfficeKpiCoverageOffice = {
   officeId: number
   officeName: string
   indexes: OfficeKpiCoverageIndex[]
+}
+
+/** Show or hide one index on the public site. */
+export async function setOfficeKpiShown(
+  indexId: number,
+  shown: boolean,
+): Promise<{ ok: true; shown: boolean } | { ok: false; error: string }> {
+  const fallback = 'שינוי ההצגה באתר נכשל'
+  try {
+    const response = await fetch('/api/office-kpis/visibility', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...secretHeaders() },
+      body: JSON.stringify({ indexId, shown }),
+    })
+    const body = (await response.json()) as { ok: true; shown: boolean } | { ok: false; error: string }
+    if (!response.ok) return body.ok === false ? body : { ok: false, error: fallback }
+    return body
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : fallback }
+  }
 }
 
 export async function fetchOfficeKpiCoverage(): Promise<

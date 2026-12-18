@@ -60,14 +60,14 @@ export const OFFICE_KPI_SOURCES: OfficeKpiSource[] = [
   },
   {
     "key": 18,
-    "adapter": "manual_watch:iwn",
-    "family": "manual_watch",
-    "docKey": null,
+    "adapter": "document:police_yearbook",
+    "family": "document",
+    "docKey": "police_yearbook",
     "params": {
-      "expected_month": 1
+      "anchor": "קורבנות רצח נשים"
     },
-    "currentSource": "https://iwn.org.il/",
-    "notes": "Israel Women's Network annual report."
+    "currentSource": "https://www.gov.il/he/departments/publications/reports/police_statistical_2025",
+    "notes": "All women murdered in the year, any motive (yearbook table 'קורבנות רצח נשים - כללי'). Not only by a partner. Police revise earlier years slightly."
   },
   {
     "key": 63,
@@ -620,6 +620,7 @@ export const OFFICE_KPI_DOCUMENTS: Record<string, OfficeKpiDocumentSpec> = {
       "https://www.policemuseum.org.il/wp-content/uploads/2025/07/IsraelPolice2022.pdf"
     ],
     "indexes": [
+      18,
       19,
       20,
       21,

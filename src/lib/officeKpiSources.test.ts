@@ -25,7 +25,7 @@ test('document key missing from documents.yaml is not active', () => {
 })
 
 test('manual watch has no active source but keeps the reference link', () => {
-  const { items } = sourcesFor(18)
+  const { items } = sourcesFor(2)
   assert.equal(items.some((i) => i.active), false)
   assert.ok(items.some((i) => i.kind === 'link'))
 })
