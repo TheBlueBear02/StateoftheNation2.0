@@ -7,7 +7,7 @@ import { OfficeDashboardPage } from '@/views/OfficeDashboardPage'
 export const metadata: Metadata = {
   title: 'דשבורד ממשלה',
   description:
-    'מדדי ביצוע ומדיניות במשרדי הממשלה המרכזיים — ביטחון לאומי, תחבורה, חינוך ואוצר.',
+    'מדדי ביצוע ומדיניות במשרדי הממשלה המרכזיים — ביטחון פנים, תחבורה, חינוך ואוצר.',
   alternates: { canonical: '/government/dashboard' },
 }
 
@@ -22,7 +22,7 @@ export default function Page() {
           '@type': 'WebPage',
           name: 'דשבורד ממשלה',
           description:
-            'מדדי ביצוע ומדיניות במשרדי הממשלה המרכזיים — ביטחון לאומי, תחבורה, חינוך ואוצר.',
+            'מדדי ביצוע ומדיניות במשרדי הממשלה המרכזיים — ביטחון פנים, תחבורה, חינוך ואוצר.',
           url: `${siteUrl}/government/dashboard`,
           inLanguage: 'he',
           breadcrumb: {

@@ -1,6 +1,7 @@
 # kpi_sources.yaml — automation registry for /government/dashboard indexes
 # Generated 2026-09-28 from office_dashboard_source.db (48 shown indexes).
 # Updated 2026-09-30: added נרצחים (key 63) — now 49 shown indexes.
+# Updated 2026-12-19: transport תקציב is 0040+0079; keys 23 and 70–89 add 2025 executed budgets for the other ministries.
 # tier: A=official API · A'=unofficial JSON · B=structured file · C=PDF+LLM · D=assisted manual
 # label_rule: yearly_jan1 (YYYY → YYYY-01-01) · month_start (01.MM.YYYY) · month_end (last day)
 # key: stable id from office_dashboard_source.db. The live Supabase index is resolved at runtime by office + name.
@@ -60,14 +61,14 @@
   office: "המשרד לביטחון לאומי"
   kind: kpi
   frequency: yearly
-  coverage: "2010 → 2024 (15 pts)"
-  tier: "D"
-  adapter: manual_watch:iwn
-  params: {"expected_month": 1}
+  coverage: "2016 → 2025 (10 pts)"
+  tier: "C"
+  adapter: document:police_yearbook
+  params: {"anchor": "קורבנות רצח נשים"}
   label_rule: yearly_jan1
-  release: {window: "01-01..06-30", check_every_days: 14}
-  current_source: "https://iwn.org.il/"
-  notes: "Israel Women's Network annual report."
+  release: {window: "05-01..10-31", check_every_days: 7}
+  current_source: "https://www.gov.il/he/departments/publications/reports/police_statistical_2025"
+  notes: "All women murdered in the year, any motive (yearbook table 'קורבנות רצח נשים - כללי'). Not only by a partner. Police revise earlier years slightly."
 
 - key: 63
   name: "נרצחים"
@@ -242,11 +243,12 @@
   coverage: "01.01.2015 → 01.06.2025 (126 pts)"
   tier: "B"
   adapter: document:iaa_monthly_stats
-  params: {"row": "total passengers"}
+  params: {"field": "international_passengers"}
   label_rule: month_start
   release: {min_lag_days: 3, max_lag_days: 35, check_every_days: 2}
   current_source: "https://www.iaa.gov.il/about/aeronautical-information/annualreport/"
-  notes: "IAA monthly statistics (xlsx/pdf). CBS airport series are national aggregates / charters — not a clean Ben-Gurion total match for site history. Stays document (Tier B file) for now."
+  bounds: [1000, 5000000]
+  notes: "IAA monthly activity reports, one PDF per month. International passengers (arriving + departing), excluding domestic flights and transit; this is the series the site has always shown. Parsed without an LLM and matches the site history 2021–2025 (within 1%, usually 0.02%)."
 
 - key: 31
   name: "נסיעות באוטובסים"
@@ -254,13 +256,14 @@
   kind: kpi
   frequency: yearly
   coverage: "2015 → 2023 (9 pts)"
-  tier: "C"
-  adapter: document:mot_public_transport_summary
-  params: {"anchor": "נסיעות"}
+  tier: "B"
+  adapter: document:cbs_public_transport_validations
+  params: {"section": "BUS SERVICES ON SCHEDULED LINES"}
   label_rule: yearly_jan1
-  release: {window: "03-01..12-31", check_every_days: 7}
-  current_source: "https://www.gov.il/BlobFolder/reports/special_reports/he/%D7%A8%D7%99%D7%9B%D7%95%D7%96%20%D7%A0%D7%AA%D7%95%D7%A0%D7%99%D7%9D%20%D7%9E%D7%A8%D7%9B%D7%96%D7%99%D7%99%D7%9D%20%D7%91%D7%AA%D7%97%D7%91%D7%95%D7%A8%D7%94%20%D7%94%D7%A6%D7%99%D7%91%D7%95%D7%A8%D7%99%D7%AA%20%D7%A2%D7%93%202023.pptx"
-  notes: "Annual MOT public-transport summary (pptx). No matching CBS bus-trips series found against site history. Stays document for now."
+  release: {window: "07-01..10-31", check_every_days: 7}
+  current_source: "https://www.cbs.gov.il/he/publications/Pages/2026/תחבורה-ובטיחות-בדרכים-שנתון-סטטיסטי-לישראל-2026-מספר-77.aspx"
+  bounds: [100000000, 2000000000]
+  notes: "CBS yearbook table of public transport trip validations (Ministry of Transport data), bus section, published every August. Read without an LLM. The site uses it from 2019, the first year CBS published (2019–2021 leave out East Jerusalem companies). 2015–2018 stay from the ministry's older summary (pptx)."
 
 - key: 34
   name: "נוסעים ברכבת"
@@ -295,14 +298,14 @@
   office: "משרד התחבורה והבטיחות בדרכים"
   kind: policy
   frequency: yearly
-  coverage: "2009 → 2023 (15 pts)"
+  coverage: "2009 → 2025 (17 pts)"
   tier: "A"
   adapter: obudget
-  params: {"codes": ["0040"], "field": "net_executed"}
+  params: {"codes": ["0040", "0079"], "field": "net_executed"}
   label_rule: yearly_jan1
   release: {window: "03-01..07-31", check_every_days: 7}
-  current_source: "https://next.obudget.org/i/budget/0040/2025?q=%D7%9E%D7%A9%D7%A8%D7%93%20%D7%94%D7%AA%D7%97%D7%91%D7%95%D7%A8%D7%94&dd=all"
-  notes: "FLAG: ministry section only (~₪0.5B)."
+  current_source: "https://next.obudget.org/i/budget/0040/2025"
+  notes: "Full office total: ordinary section 0040 plus development section 0079, net_executed / ביצוע בפועל. Child sections such as 004053, 004054, and 007951 are already inside those parents."
 
 - key: 27
   name: "תקציב התחבורה הציבורית"
@@ -695,3 +698,273 @@
   release: {window: "03-01..07-31", check_every_days: 7}
   current_source: "https://public.tableau.com/views/_17478098558190/sheet1?%3Alanguage=en-US&%3Asid=&%3Adisplay_count=n&%3Aorigin=viz_share_link&%3AshowVizHome=no"
   notes: "Existing values are rounded (620,000,000,000) — likely typed in manually."
+
+# ── ministry תקציב indexes added 2026-12-19 (2025 net_executed) ──
+- key: 23
+  name: "תקציב"
+  office: "משרד הביטחון"
+  kind: policy
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["0015"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/0015/2025"
+  notes: "Full ministry section 0015, net_executed / ביצוע בפועל."
+
+- key: 70
+  name: "תקציב"
+  office: "משרד ראש הממשלה"
+  kind: policy
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["0004"], "subtract": ["00045203", "00045212", "00045213"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/0004/2025"
+  notes: "Section 0004 minus diaspora 00045203, heritage 00045212, and settlement 00045213, which have their own office tiles."
+
+- key: 71
+  name: "תקציב"
+  office: "משרד האנרגיה והתשתיות"
+  kind: policy
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["0034"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/0034/2025"
+
+- key: 72
+  name: "תקציב"
+  office: "משרד הכלכלה והתעשייה"
+  kind: policy
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["0038"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/0038/2025"
+
+- key: 73
+  name: "תקציב"
+  office: "משרד המורשת, החוסן הלאומי והלכידות החברתית"
+  kind: policy
+  frequency: yearly
+  coverage: "2016 → 2025 (10 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["00045212"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/00045212/2025"
+
+- key: 74
+  name: "תקציב"
+  office: "משרד החדשנות, המדע והטכנולוגיה"
+  kind: policy
+  frequency: yearly
+  coverage: "2013 → 2025 (13 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["001940"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/001940/2025"
+  notes: "Science section only. Culture and sport stay on 001941–001943."
+
+- key: 75
+  name: "תקציב"
+  office: "משרד החקלאות וביטחון המזון"
+  kind: policy
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["0033"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/0033/2025"
+
+- key: 76
+  name: "תקציב"
+  office: "משרד המנהלות וההתיישבות"
+  kind: policy
+  frequency: yearly
+  coverage: "2021 → 2025 (5 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["00045213"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/00045213/2025"
+
+- key: 77
+  name: "תקציב"
+  office: "משרד הבריאות"
+  kind: policy
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["0024"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/0024/2025"
+  notes: "Section 0024 already includes HMO and hospital purchases. Do not add 0093 or 0094."
+
+- key: 79
+  name: "תקציב"
+  office: "משרד המשפטים"
+  kind: policy
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["0008"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/0008/2025"
+
+- key: 80
+  name: "תקציב"
+  office: "משרד העלייה, הקליטה והתפוצות"
+  kind: policy
+  frequency: yearly
+  coverage: "2013 → 2025 (13 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["0030", "00045203"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/0030/2025"
+  notes: "Aliyah section 0030 plus diaspora section 00045203."
+
+- key: 81
+  name: "תקציב"
+  office: "משרד החוץ"
+  kind: policy
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["0009"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/0009/2025"
+
+- key: 82
+  name: "תקציב"
+  office: "משרד התיירות"
+  kind: policy
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["0037"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/0037/2025"
+
+- key: 83
+  name: "תקציב"
+  office: "המשרד להגנת הסביבה"
+  kind: policy
+  frequency: yearly
+  coverage: "2009 → 2025 (15 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["0026"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/0026/2025"
+
+- key: 84
+  name: "תקציב"
+  office: "משרד העבודה והרווחה"
+  kind: policy
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["0023", "0036"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/0023/2025"
+  notes: "Labor 0023 plus welfare 0036."
+
+- key: 85
+  name: "תקציב"
+  office: "משרד התרבות והספורט"
+  kind: policy
+  frequency: yearly
+  coverage: "2013 → 2025 (13 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["001941", "001942", "001943"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/001941/2025"
+
+- key: 86
+  name: "תקציב"
+  office: "משרד התקשורת"
+  kind: policy
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["0039"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/0039/2025"
+
+- key: 87
+  name: "תקציב"
+  office: "משרד הבינוי והשיכון"
+  kind: policy
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["0029", "0070", "0042"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/0029/2025"
+  notes: "Ordinary housing 0029 plus development 0070 and grants 0042."
+
+- key: 88
+  name: "תקציב"
+  office: "משרד הפנים"
+  kind: policy
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["0006", "0018", "0068"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/0006/2025"
+  notes: "Interior 0006 plus local authorities 0018 and population authority 0068."
+
+- key: 89
+  name: "תקציב"
+  office: "המשרד לשירותי דת"
+  kind: policy
+  frequency: yearly
+  coverage: "2016 → 2025 (10 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["0022"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/0022/2025"
+

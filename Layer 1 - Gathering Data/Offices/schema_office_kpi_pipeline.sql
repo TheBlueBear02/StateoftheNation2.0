@@ -44,6 +44,15 @@ create table if not exists public.kpi_documents (
     check (parse_status in ('new','parsed','failed','ignored'))
 );
 
+-- Public link entered with an upload; becomes indexes.source when its value is approved.
+alter table public.kpi_documents add column if not exists public_url text;
+
+-- Private bucket for those files and for uploads from the admin dashboard.
+-- Only the service key reads and writes it (no public access, no RLS policies needed).
+insert into storage.buckets (id, name, public)
+values ('kpi-sources', 'kpi-sources', false)
+on conflict (id) do nothing;
+
 alter table public.index_data_candidates
   drop constraint if exists index_data_candidates_document_fk;
 alter table public.index_data_candidates

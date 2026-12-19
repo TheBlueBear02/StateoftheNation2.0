@@ -405,7 +405,7 @@ KPI definitions attached to a government office. Each index defines one trackabl
 
 **Data source:** Curated. Seeded from the old Flask `sn.db` by `Layer 1 - Gathering Data/knesset/seed_office_dashboard.py` (idempotent upsert by `office_id` + `name`). Definitions are curated; data points are refreshed by the office KPI pipeline.
 
-**Used by:** `/government/dashboard` via `fetchOfficeDashboard.ts`.
+**Used by:** `/government/dashboard` via `fetchOfficeDashboard.ts`, and the `/government` budget treemap via the shown **תקציב** indexes. Those series are Open Budget `net_executed` through 2025. Transport is sections `0040` + `0079`.
 
 ---
 

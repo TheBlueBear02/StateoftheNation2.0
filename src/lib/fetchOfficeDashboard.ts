@@ -209,7 +209,7 @@ function officeDisplayName(row: OfficeDashboardOfficeRow): string {
 
 function displayOrderRank(name: string): number {
   const idx = OFFICE_DASHBOARD_DISPLAY_ORDER.findIndex((needle) =>
-    name.includes(needle),
+    portfolioMatchTerms(needle).some((term) => name.includes(term)),
   )
   return idx === -1 ? 99 : idx
 }
@@ -305,8 +305,8 @@ function appointmentMatchesOffice(
   if (!apptName) return false
 
   for (const needle of OFFICE_DASHBOARD_DISPLAY_ORDER) {
-    if (!officeName.includes(needle)) continue
     const terms = portfolioMatchTerms(needle)
+    if (!terms.some((term) => officeName.includes(term))) continue
     if (terms.some((term) => apptName.includes(term))) {
       return true
     }
@@ -319,6 +319,9 @@ function ministerRank(row: GovernmentAppointmentRow): number {
   if (duty.startsWith('סגן') || duty.startsWith('סגנית')) return 40
   if (duty.includes('ממלא מקום') || duty.includes('מ"מ') || row.is_acting) return 30
   if (duty.startsWith('שר נוסף') || duty.startsWith('שרה נוספת')) return 20
+  // The Knesset sometimes sends a placeholder such as "." as the role: it must
+  // not outrank, or enter the timeline beside, someone titled שר.
+  if (duty && !/\p{L}/u.test(duty)) return 35
   return 0
 }
 
@@ -361,8 +364,9 @@ function pickMinisterForOffice(
 
 function portfolioNeedle(officeName: string): string | null {
   return (
-    OFFICE_DASHBOARD_DISPLAY_ORDER.find((needle) => officeName.includes(needle)) ??
-    null
+    OFFICE_DASHBOARD_DISPLAY_ORDER.find((needle) =>
+      portfolioMatchTerms(needle).some((term) => officeName.includes(term)),
+    ) ?? null
   )
 }
 
@@ -379,6 +383,34 @@ function officeMatchesNeedle(
   return portfolioMatchTerms(needle).some(
     (term) => name.includes(term) || category.includes(term),
   )
+}
+
+/**
+ * Each new government adds its own rows for the same ministries (shown by
+ * default), while the curated indexes stay on the older row. Keep one row per
+ * portfolio: the one that holds the most indexes, else the oldest. It takes the
+ * name of the newest row, so a ministry the new government renamed shows its
+ * current name (the pipeline still matches on the name stored in the DB).
+ */
+function dropDuplicatePortfolios(
+  offices: OfficeDashboardOfficeRow[],
+  indexCount: (officeId: number) => number,
+): OfficeDashboardOfficeRow[] {
+  const groups = new Map<string, OfficeDashboardOfficeRow[]>()
+  for (const row of offices) {
+    const key =
+      OFFICE_DASHBOARD_DISPLAY_ORDER.find((needle) =>
+        officeMatchesNeedle(row, needle),
+      ) ?? officeDisplayName(row)
+    groups.set(key, [...(groups.get(key) ?? []), row])
+  }
+  return [...groups.values()].map((rows) => {
+    const [kept] = [...rows].sort(
+      (a, b) => indexCount(b.id) - indexCount(a.id) || a.id - b.id,
+    )
+    const newest = rows.reduce((a, b) => (b.id > a.id ? b : a))
+    return { ...kept!, name: officeDisplayName(newest) }
+  })
 }
 
 type MembershipForEra = {
@@ -881,7 +913,10 @@ export async function fetchOfficeDashboard(): Promise<OfficeDashboardResult> {
 
   const primeMinisterHistory = buildMinisterEras(pmAppts, memberships, today)
 
-  const result: OfficeDashboardOffice[] = offices
+  const result: OfficeDashboardOffice[] = dropDuplicatePortfolios(
+    offices,
+    (id) => indexesByOffice.get(id)?.length ?? 0,
+  )
     .map((row) => {
       const name = officeDisplayName(row)
       const officeIndexes = indexesByOffice.get(row.id) ?? []

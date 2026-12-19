@@ -267,7 +267,7 @@ When `isDev` is true, the **צינור נתונים** panel runs OData sync:
 - While running, the active stage row is highlighted with a spinner; each stage shows its own elapsed time, and the status line also shows total run time (`usePipelineRunProgress`)
 - Per-stage **הרץ** buttons run a single stage. Standalone stage 7 needs a prior stage 6 that left pending changes
 - Post-sync: **בדוק קישורי סיעות** / **החל קישורי סיעות** (`fix_faction_links_all` logic)
-- **עדכן תמונות** runs `km_images` logic for the active Knesset folder `public/images/KM Images/הכנסת ה{n}` (also accepts `הכנסת ה-{n}`)
+- **עדכן תמונות** runs `km_images` logic for the active Knesset folder `public/images/KM Images/הכנסת ה{n}` (also accepts `הכנסת ה-{n}`). Files match `people.full_name`, and only people with a membership in that Knesset are updated, because names repeat across terms (two different אלי כהן, two ישראל כץ)
 
 Requires `npm run dev` (or `ENABLE_PIPELINE_API=1`), `SUPABASE_SERVICE_KEY`, and a server-only edit secret (`KNESSET_EDIT_SECRET`, or one of the fallbacks above). The pipeline panel is not rendered when `isDev` is false, and its routes stay closed in production.
 

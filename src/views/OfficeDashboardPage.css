@@ -63,13 +63,14 @@
 
 .office-dashboard__layout {
   display: grid;
-  grid-template-columns: 1fr;
+  /* minmax(0, …): a long index strip scrolls by itself instead of widening the page */
+  grid-template-columns: minmax(0, 1fr);
   gap: clamp(16px, 2.5vw, 24px);
   align-items: start;
 }
 
 .office-dashboard__layout--open {
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   /* Space between eras bar and the office boxes below */
   gap: clamp(40px, 5vw, 64px);
 }
@@ -495,7 +496,8 @@
   display: flex;
   flex-wrap: nowrap;
   align-items: stretch;
-  justify-content: center;
+  /* The track's auto margins center it; centering here would cut off its start on overflow */
+  justify-content: flex-start;
   width: 100%;
   max-width: 100%;
   padding: 0 4px;
@@ -523,6 +525,7 @@
   align-items: center;
   justify-content: center;
   gap: 12px;
+  flex-shrink: 0;
   width: max-content;
   max-width: none;
   min-height: 76px;

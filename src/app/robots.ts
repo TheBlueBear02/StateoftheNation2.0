@@ -14,6 +14,7 @@ export default function robots(): MetadataRoute.Robots {
           '/elections/dream-government/dashboard',
           '/knesset/edit',
           '/piplines',
+          '/admin',
           '/api/',
         ],
       },

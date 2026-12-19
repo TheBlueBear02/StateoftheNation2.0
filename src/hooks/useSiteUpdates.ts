@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { collapseRepeatedUpdates } from '../lib/siteUpdateDedupe'
 import { supabase, supabaseConfigError } from '../lib/supabase'
 
 export type SiteUpdateRow = {
@@ -10,6 +11,8 @@ export type SiteUpdateRow = {
 }
 
 const TARGET_COUNT = 10
+/** Read more than we show, since repeated headlines are collapsed. */
+const FETCH_COUNT = 100
 const JERUSALEM_TZ = 'Asia/Jerusalem'
 
 export type NewsStripItem = {
@@ -70,9 +73,9 @@ export function formatSiteUpdateWhen(occurredAt: string): string | null {
   return `${Number(day)}.${Number(month)}`
 }
 
-/** Map DB rows to strip items (newest first, capped at TARGET_COUNT). */
+/** Map DB rows to strip items (newest first, one per headline per day, capped at TARGET_COUNT). */
 export function mapSiteUpdateItems(rows: SiteUpdateRow[]): NewsStripItem[] {
-  return rows.slice(0, TARGET_COUNT).map((row) => ({
+  return collapseRepeatedUpdates(rows).slice(0, TARGET_COUNT).map((row) => ({
     key: `update-${row.id}`,
     headline: row.headline,
     href: row.href,
@@ -100,7 +103,7 @@ export function useSiteUpdates() {
       .from('site_updates')
       .select('id, event_type, headline, href, occurred_at')
       .order('occurred_at', { ascending: false })
-      .limit(TARGET_COUNT)
+      .limit(FETCH_COUNT)
 
     if (queryError) {
       setError(queryError.message)

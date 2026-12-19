@@ -100,6 +100,18 @@ def test_obudget_skips_unfinished_year(fixture_json):
     ]
 
 
+def test_obudget_subtracts_nested_sections():
+    entry = ENTRIES[70]
+    rows = [
+        {"year": 2025, "code": "0004", "value": 100.0},
+        {"year": 2025, "code": "00045203", "value": 10.0},
+        {"year": 2025, "code": "00045212", "value": 20.0},
+        {"year": 2025, "code": "00045213", "value": 5.0},
+    ]
+    obs = obudget_obs(FetchTask(entry, since=date(2025, 1, 1)), rows, "q")
+    assert [(o.period.year, o.value) for o in obs] == [(2025, 65.0)]
+
+
 def test_obudget_query_is_injection_safe():
     assert "raw_budget" in build_query(["0020"], "net_executed", 2020)
     with pytest.raises(AdapterError):

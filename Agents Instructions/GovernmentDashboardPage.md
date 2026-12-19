@@ -2,7 +2,7 @@
 
 > See [ProjectOverview.md](./ProjectOverview.md) for repo structure and [Database.md](./Database.md) for `indexes` / `index_data`.
 
-Office KPI/policy dashboard ported from the old Flask `/offices` page. Shows four curated ministries as a quadrant of bubbles; selecting an office opens an **inline detail panel** (not modals) with a scrollable icon-circle strip of indexes, an SVG trend chart, and a ministers eras bar under the chart. No RSS news feed.
+Office KPI/policy dashboard ported from the old Flask `/offices` page. Shows the shown ministries as bubbles; selecting an office opens an **inline detail panel** (not modals) with a scrollable icon-circle strip of indexes, an SVG trend chart, and a ministers eras bar under the chart. No RSS news feed. The original four ministries keep their full KPI sets. The other current ministries have a **תקציב** index from Open Budget 2025 ביצוע בפועל. Transport תקציב is `0040` + `0079`.
 
 Route: `/government/dashboard`  
 Ops / review: `/government/dashboard/edit` (pipeline password; linked from `/piplines` card `office-kpis`). Shows **pending** rows from `index_data_candidates` only — months the extractor never staged (no PDF, or dropped quotes) do not appear. Approving publishes to `index_data` and writes a homepage `site_updates` headline.
@@ -24,7 +24,7 @@ Shareable chart deep links: `/government/dashboard?office=<officeId>&index=<inde
 │    │     │     chart actions: share · מקור · values · PM │
 │    │     ├─ Ministers / PM eras bar (click to select)   │
 │    │     └─ Selected-era detail (avg · Δ · name/party)  │
-│    └─ Office picker (compact 4-across when open)        │
+│    └─ Office picker (compact grid when open)            │
 │          each: KPI/policy bubbles + minister portrait   │
 ├─────────────────────────────────────────────────────────┤
 │  Footer (shared SiteFooter)                             │
@@ -64,8 +64,8 @@ Shareable chart deep links: `/government/dashboard?office=<officeId>&index=<inde
 
 ### Tables
 
-- `offices` — `is_shown=true` for the four dashboard ministries; curated `info`
-- `indexes` — KPI (`is_kpi`) / policy metrics per office; `alert`, `higher_is_better`, `chart_type`, `source`. **כלי רכב חשמליים** info: share of new first-registrations that year (not the whole fleet). **נרצחים** (ביטחון לאומי, alert KPI): annual criminal homicide victims in Israel (`מספר קורבנות רצח פלילי בישראל בכל שנה`), yearly 2010–2025; registry key 63 / `manual_watch`; icon `kpi/מקרי רצח בחברה הערבית.png`. **רצח בחברה הערבית** uses `kpi/יד מדממת.png` (bloody handprint). **תקציב** (ביטחון לאומי, id 22): full ministry section `0007` ביצוע בפועל from [מפתח התקציב](https://next.obudget.org/i/budget/0007/2026), yearly 2009–2025 (not HQ-only `0010`).
+- `offices` — `is_shown=true` dashboard ministries; curated `info`. Duplicate government rows are collapsed in the client.
+- `indexes` — KPI (`is_kpi`) / policy metrics per office; `alert`, `higher_is_better`, `chart_type`, `source`. **כלי רכב חשמליים** info: share of new first-registrations that year (not the whole fleet). **נרצחים** (ביטחון לאומי, alert KPI): annual criminal homicide victims in Israel (`מספר קורבנות רצח פלילי בישראל בכל שנה`), yearly 2010–2025; registry key 63 / `manual_watch`; icon `kpi/מקרי רצח בחברה הערבית.png`. **רצח בחברה הערבית** uses `kpi/יד מדממת.png` (bloody handprint). **תקציב** (ביטחון לאומי, id 22): full ministry section `0007` ביצוע בפועל from [מפתח התקציב](https://next.obudget.org/i/budget/0007/2026), yearly 2009–2025 (not HQ-only `0010`). Transport **תקציב** (Supabase index 10, registry key 24): `0040` + `0079`, yearly through 2025. Other ministries: registry keys 23 and 70–89, same `net_executed` definition.
 - `index_data` — time series (`label`, `value`, `recorded_at`)
 - `minister_appointments` + `people` — current minister portrait for the active government (plus `partyName` from Knesset membership); full history across governments for the eras bar
 - `knesset_memberships` + `knesset_factions` — party/faction name + color per minister term
@@ -74,6 +74,10 @@ Shareable chart deep links: `/government/dashboard?office=<officeId>&index=<inde
 ### Display order
 
 Client-side via `OFFICE_DASHBOARD_DISPLAY_ORDER` in `fetchOfficeDashboard.ts` (name substring match): ביטחון לאומי → תחבורה → אוצר → חינוך (National Security first on open / default selection). Display titles prefer `offices.name` over short `knesset_category_name` labels.
+
+### Duplicate ministries
+
+Every new government adds its own `offices` rows (`is_shown` defaults to true) while the indexes stay on the older row. `dropDuplicatePortfolios` keeps one row per portfolio, including renames (ביטחון פנים / ביטחון לאומי): the row with the most indexes, displayed under the newest row's name. The pipeline matches offices by name and prefers the shown row that already owns the index. A minister whose Knesset role has no letters (e.g. `.`) ranks below a titled minister and stays out of the eras timeline.
 
 ### Queries
 

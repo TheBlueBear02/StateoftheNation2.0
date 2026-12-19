@@ -5,6 +5,9 @@ Order of attempts (per OfficeKpiPipeline.md §4.7):
   2. Plain requests against a listing page + link_regex
   3. Playwright (optional) when the page is JS-rendered / bot-blocked
 
+CBS yearbooks are different: the page is filled by JavaScript from a SharePoint folder,
+so we list that folder and find the table by its title (its number changes every year).
+
 Yearly docs (police yearbook): ``discover()`` returns the newest edition.
 Monthly one-period-per-file docs (Shabak): ``discover_all()`` returns every
 month PDF found; the adapter downloads each missing month separately.
@@ -17,7 +20,7 @@ import re
 from dataclasses import dataclass
 from datetime import date
 from typing import Any
-from urllib.parse import unquote, urljoin, urlparse
+from urllib.parse import quote, unquote, urljoin, urlparse
 
 import requests
 
@@ -64,7 +67,8 @@ HEBREW_MONTHS: dict[str, int] = {
 class DiscoveredDoc:
     url: str
     edition: str | None
-    method: str  # blob_template | page_scrape | playwright | seed
+    method: str  # blob_template | page_scrape | playwright | seed | sharepoint
+    page_url: str | None = None  # public page that lists the file, when known
 
     @property
     def period(self) -> date | None:
@@ -176,7 +180,25 @@ def _find_pdfs_in_folder(folder_url: str, link_regex: re.Pattern[str]) -> list[t
     return out
 
 
-def _scrape_page(page_url: str, link_regex: re.Pattern[str], prefer: re.Pattern[str] | None) -> list[tuple[str, str]]:
+def _add_heading_years(html: str, page_url: str, by_url: dict[str, str], heading: re.Pattern[str]) -> None:
+    """Append the year of the nearest heading above a link when its name has none."""
+    headings = [(m.start(), m.group(1)) for m in heading.finditer(html)]
+    for m in re.finditer(r'href=["\']([^"\']+)["\']', html, flags=re.I):
+        url = urljoin(page_url, m.group(1))
+        text = by_url.get(url)
+        if text is None or re.search(r"20\d{2}", f"{text} {unquote(url.rsplit('/', 1)[-1])}"):
+            continue
+        above = [year for pos, year in headings if pos < m.start()]
+        if above:
+            by_url[url] = f"{text} {above[-1]}"
+
+
+def _scrape_page(
+    page_url: str,
+    link_regex: re.Pattern[str],
+    prefer: re.Pattern[str] | None,
+    year_heading: re.Pattern[str] | None = None,
+) -> list[tuple[str, str]]:
     try:
         r = SESSION.get(page_url, timeout=30)
         r.raise_for_status()
@@ -207,6 +229,8 @@ def _scrape_page(page_url: str, link_regex: re.Pattern[str], prefer: re.Pattern[
         clean = re.sub(r"\s+", " ", clean).strip()
         if link_regex.search(abs_url) or link_regex.search(clean) or link_regex.search(href):
             by_url[abs_url] = clean or href
+    if year_heading:
+        _add_heading_years(html, page_url, by_url, year_heading)
     items = list(by_url.items())
     if prefer:
         preferred = [(u, t) for u, t in items if prefer.search(u) or prefer.search(t)]
@@ -246,6 +270,65 @@ def _playwright_links(page_url: str, link_regex: re.Pattern[str]) -> list[tuple[
     return out
 
 
+def _sharepoint_list(site: str, folder: str, what: str) -> list[dict[str, Any]]:
+    """Names (and titles) in a public SharePoint folder; [] when the folder doesn't exist."""
+    url = f"{site}/_api/web/GetFolderByServerRelativeUrl('{quote(folder)}')/{what}"
+    r = SESSION.get(url, timeout=60, headers={"Accept": "application/json;odata=nometadata"})
+    if r.status_code == 404:
+        return []
+    r.raise_for_status()
+    return r.json().get("value") or []
+
+
+def _public_page(template: str | None, year: int) -> str | None:
+    """The edition's page, if it is really up (CBS answers 200 for missing pages too)."""
+    if not template:
+        return None
+    url = template.format(year=year, number=year - 1949)  # edition 76 = 2025
+    try:
+        r = SESSION.get(url, timeout=60)
+        title = re.search(r"<title>(.*?)</title>", r.content.decode("utf-8", "replace"), re.S)
+        if r.ok and title and str(year) in title[1]:
+            return r.url
+    except requests.RequestException as exc:
+        log.warning("page check failed %s: %s", url, exc)
+    return None
+
+
+def _sharepoint_newest(cfg: dict[str, Any], today: date, years_back: int) -> list[DiscoveredDoc]:
+    """The table's file in the newest yearbook that has it."""
+    site = str(cfg["site"]).rstrip("/")
+    folder_re = re.compile(str(cfg["folder_regex"]), re.I)
+    title_re = re.compile(str(cfg["title_regex"]))
+    for year in _years(today, years_back):
+        folders = _sharepoint_list(site, str(cfg["root"]).format(year=year), "folders?$top=5000")
+        for folder in folders:
+            if not folder_re.search(folder["Name"]):
+                continue
+            files = _sharepoint_list(
+                site,
+                folder["ServerRelativeUrl"],
+                "files?$select=Name,ServerRelativeUrl&$expand=ListItemAllFields",
+            )
+            hits = [
+                f for f in files
+                if f["Name"].lower().endswith(".xlsx")
+                and title_re.search((f.get("ListItemAllFields") or {}).get("Title") or "")
+            ]
+            if len(hits) > 1:
+                raise DiscoverError(f"{year}: {len(hits)} files match {title_re.pattern!r}")
+            if hits:
+                return [
+                    DiscoveredDoc(
+                        url=urljoin(site, quote(hits[0]["ServerRelativeUrl"])),
+                        edition=str(year),
+                        method="sharepoint",
+                        page_url=_public_page(cfg.get("page_template"), year),
+                    )
+                ]
+    return []
+
+
 def _collect_candidates(spec: DocSpec, today: date) -> list[DiscoveredDoc]:
     """Gather every matching edition URL (deduped by URL, best edition wins)."""
     cfg = spec.discover
@@ -253,7 +336,11 @@ def _collect_candidates(spec: DocSpec, today: date) -> list[DiscoveredDoc]:
     prefer_re = re.compile(str(cfg["prefer_regex"]), re.I) if cfg.get("prefer_regex") else None
     edition_from = str(cfg.get("edition_from") or "url_year")
     years_back = int(cfg.get("years_back") or 3)
+    heading_re = re.compile(str(cfg["year_heading_regex"])) if cfg.get("year_heading_regex") else None
     found: list[DiscoveredDoc] = []
+
+    if cfg.get("sharepoint"):
+        found.extend(_sharepoint_newest(cfg["sharepoint"], today, years_back))
 
     # 1) BlobFolder / URL templates by year
     for year in _years(today, years_back):
@@ -290,7 +377,7 @@ def _collect_candidates(spec: DocSpec, today: date) -> list[DiscoveredDoc]:
         if page_url in seen_pages:
             continue
         seen_pages.add(page_url)
-        links = _scrape_page(page_url, link_re, prefer_re)
+        links = _scrape_page(page_url, link_re, prefer_re, heading_re)
         method = "page_scrape"
         if not links:
             links = _playwright_links(page_url, link_re)

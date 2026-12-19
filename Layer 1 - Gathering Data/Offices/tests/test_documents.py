@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
@@ -353,7 +354,7 @@ def test_llm_items_map_to_observations_and_quote_rule():
 
 
 def test_xlsx_requires_configured_layout():
-    spec = DOCS["iaa_monthly_stats"]
+    spec = replace(DOCS["iaa_monthly_stats"], extractor="xlsx_table", table={})
     # Create a tiny dummy file so openpyxl path isn't the failure mode.
     import tempfile
 
