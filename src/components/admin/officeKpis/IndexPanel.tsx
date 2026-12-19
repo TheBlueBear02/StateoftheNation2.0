@@ -15,6 +15,7 @@ import {
 } from '../../../lib/officeKpiPipeline'
 import { publicLink } from '../../../lib/officeKpiSourceLink'
 import { formatDate, formatDateTime, formatNumber, periodWords, timeAgo } from '../adminFormat'
+import { AUTOMATION_HE, AUTOMATION_HINT_HE, automationOf } from './automation'
 import { bulkApprovable } from './bulkApprove'
 import type { MatrixRow } from './model'
 import { SourcesSection } from './SourcesSection'
@@ -433,7 +434,10 @@ export function IndexPanel({
             <dt>מקור</dt>
             <dd>
               {reg ? `${ADAPTER_FAMILY_HE[reg.adapterFamily] ?? reg.adapterFamily} (${TIER_HE[reg.tier] ?? reg.tier})` : 'לא רשום'}
-              {reg && !reg.automated ? ' · עדיין לא אוטומטי' : ''}
+            </dd>
+            <dt>עדכון</dt>
+            <dd>
+              {AUTOMATION_HE[automationOf(reg)]}. {AUTOMATION_HINT_HE[automationOf(reg)]}.
             </dd>
             <dt>תדירות</dt>
             <dd>{freq === 'monthly' ? 'חודשית' : 'שנתית'}</dd>

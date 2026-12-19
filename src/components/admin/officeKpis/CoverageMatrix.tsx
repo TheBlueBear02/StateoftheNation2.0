@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { periodKey } from '../../../lib/adminCoverage'
 import { ADAPTER_FAMILY_HE } from '../../../lib/officeKpiPipeline'
 import { periodWords, timeAgo } from '../adminFormat'
+import { AUTOMATION_HE, AUTOMATION_HINT_HE, AUTOMATION_ROW_HE, automationOf, type Automation } from './automation'
 import { CELL_HE, HEALTH_HE, maxShift, needsAttention, yearCells, type MatrixRow } from './model'
 
 type Props = {
@@ -22,9 +23,7 @@ const WHEEL_STEP = 60
 function metaLine(row: MatrixRow): string {
   const reg = row.index.registry
   if (!reg) return 'לא רשום בצינור'
-  const parts = [reg.frequency === 'monthly' ? 'חודשי' : 'שנתי', ADAPTER_FAMILY_HE[reg.adapterFamily] ?? reg.adapterFamily]
-  if (!reg.automated) parts.push('לא אוטומטי')
-  return parts.join(' · ')
+  return `${reg.frequency === 'monthly' ? 'חודשי' : 'שנתי'} · ${ADAPTER_FAMILY_HE[reg.adapterFamily] ?? reg.adapterFamily}`
 }
 
 function cellTitle(key: string, state: keyof typeof CELL_HE): string {
@@ -108,6 +107,9 @@ export function CoverageMatrix({ rows, years, selected, onSelect, saving, onTogg
         <thead>
           <tr>
             <th scope="col">מדד</th>
+            <th scope="col" className="ad-mx__auto">
+              עדכון
+            </th>
             <th scope="col" className="ad-mx__show">
               מוצג באתר
             </th>
@@ -127,7 +129,7 @@ export function CoverageMatrix({ rows, years, selected, onSelect, saving, onTogg
           return (
             <tbody key={group.officeId}>
               <tr className="ad-mx__office">
-                <th colSpan={years.length + 3} scope="colgroup">
+                <th colSpan={years.length + 4} scope="colgroup">
                   <button
                     type="button"
                     className="ad-mx__toggle"
@@ -148,6 +150,7 @@ export function CoverageMatrix({ rows, years, selected, onSelect, saving, onTogg
                     const freq = row.index.registry?.frequency ?? 'yearly'
                     const lastKey = row.latest ? periodKey(row.latest.d, freq) : null
                     const rowYears = yearsFor(id)
+                    const automation = automationOf(row.index.registry)
                     const shifted = (shift[id] ?? 0) > 0
                     const cls = ['ad-mx__row', selected === id ? 'is-on' : '', shifted ? 'is-shifted' : '', row.index.shown ? '' : 'is-hidden']
                       .filter(Boolean)
@@ -169,6 +172,12 @@ export function CoverageMatrix({ rows, years, selected, onSelect, saving, onTogg
                               <small>{metaLine(row)}</small>
                             </span>
                           </button>
+                        </td>
+                        <td className="ad-mx__auto">
+                          <span className={`ad-auto ad-auto--${automation}`} title={AUTOMATION_HINT_HE[automation]}>
+                            {AUTOMATION_ROW_HE[automation]}
+                            {automation === 'review' ? <span className="ad-sr">, באישור</span> : null}
+                          </span>
                         </td>
                         <td className="ad-mx__show" onClick={(e) => e.stopPropagation()}>
                           <button
@@ -233,6 +242,11 @@ export function MatrixLegend() {
   ]
   return (
     <div className="ad-legend" aria-label="מקרא">
+      {(Object.keys(AUTOMATION_HE) as Automation[]).map((k) => (
+        <span key={k} className={`ad-auto ad-auto--${k}`} title={AUTOMATION_HINT_HE[k]}>
+          {AUTOMATION_HE[k]}
+        </span>
+      ))}
       {items.map((i) => (
         <span key={i.state}>
           <span className={`ad-c ad-c--${i.state}`} />

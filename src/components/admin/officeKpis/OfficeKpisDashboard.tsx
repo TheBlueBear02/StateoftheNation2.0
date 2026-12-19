@@ -13,6 +13,7 @@ import {
   type OfficeKpiPipelineRun,
 } from '../../../lib/officeKpiPipeline'
 import { formatDateTime, timeAgo } from '../adminFormat'
+import { AUTOMATION_HE, automationOf, type Automation } from './automation'
 import { CoverageMatrix, MatrixLegend } from './CoverageMatrix'
 import { IndexPanel } from './IndexPanel'
 import { RecentChanges } from './RecentChanges'
@@ -114,6 +115,7 @@ export function OfficeKpisDashboard() {
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState<MatrixFilter>('all')
   const [tier, setTier] = useState('all')
+  const [automation, setAutomation] = useState<'all' | Automation>('all')
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<number | null>(null)
   const [saving, setSaving] = useState<ReadonlySet<number>>(new Set())
@@ -182,6 +184,12 @@ export function OfficeKpisDashboard() {
     return c
   }, [rows])
 
+  const automationCounts = useMemo(() => {
+    const c: Record<Automation, number> = { auto: 0, review: 0, manual: 0 }
+    for (const r of rows) c[automationOf(r.index.registry)] += 1
+    return c
+  }, [rows])
+
   const lastErrors = Object.keys(runs[0]?.summary?.errors ?? {})
   const failing = counts.error + lastErrors.length
 
@@ -191,9 +199,10 @@ export function OfficeKpisDashboard() {
       (r) =>
         matchesFilter(r, filter) &&
         (tier === 'all' || r.index.registry?.tier === tier) &&
+        (automation === 'all' || automationOf(r.index.registry) === automation) &&
         (!q || r.index.name.includes(q) || r.officeName.includes(q)),
     )
-  }, [rows, filter, tier, query])
+  }, [rows, filter, tier, automation, query])
 
   const selectedRow = rows.find((r) => r.index.indexId === selected) ?? null
 
@@ -298,6 +307,19 @@ export function OfficeKpisDashboard() {
             {Object.entries(TIER_HE).map(([k, label]) => (
               <option key={k} value={k}>
                 {label}
+              </option>
+            ))}
+          </select>
+          <select
+            className="ad-select"
+            value={automation}
+            onChange={(e) => setAutomation(e.target.value as 'all' | Automation)}
+            aria-label="אופן העדכון"
+          >
+            <option value="all">כל אופני העדכון</option>
+            {(Object.keys(AUTOMATION_HE) as Automation[]).map((k) => (
+              <option key={k} value={k}>
+                {AUTOMATION_HE[k]} ({automationCounts[k]})
               </option>
             ))}
           </select>
