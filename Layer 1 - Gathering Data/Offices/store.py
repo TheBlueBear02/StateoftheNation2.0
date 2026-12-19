@@ -52,6 +52,7 @@ class Store(Protocol):
     def history(self, index_ids: list[int]) -> dict[int, list[tuple[date, float]]]: ...
     def staged_latest(self, index_ids: list[int]) -> dict[int, date]: ...
     def staged_periods(self, index_ids: list[int]) -> dict[int, set[date]]: ...
+    def approved_tables(self, index_ids: list[int]) -> set[int]: ...
     def check_states(self, index_ids: list[int]) -> dict[tuple[int, date], CheckState]: ...
     def save_candidates(self, cands: list[Candidate]) -> None: ...
     def save_check_states(self, rows: list[dict]) -> None: ...
@@ -156,6 +157,18 @@ class SupabaseStore:
             d = date.fromisoformat(r["recorded_at"][:10])
             out.setdefault(r["index_id"], set()).add(d)
         return out
+
+    def approved_tables(self, index_ids: list[int]) -> set[int]:
+        """Indexes where a person already approved a value read from a file table."""
+        rows = self._all(
+            lambda: self.sb.table("index_data_candidates")
+            .select("index_id")
+            .in_("index_id", index_ids)
+            .eq("method", "table")
+            .eq("status", "published")
+            .not_.is_("reviewed_by", "null")
+        )
+        return {r["index_id"] for r in rows}
 
     def check_states(self, index_ids: list[int]) -> dict[tuple[int, date], CheckState]:
         rows = self._all(
@@ -336,6 +349,9 @@ class OfflineStore:
 
     def staged_periods(self, index_ids: list[int]) -> dict[int, set[date]]:
         return {i: set() for i in index_ids}
+
+    def approved_tables(self, index_ids: list[int]) -> set[int]:
+        return set()
 
     def check_states(self, index_ids: list[int]) -> dict[tuple[int, date], CheckState]:
         return {}

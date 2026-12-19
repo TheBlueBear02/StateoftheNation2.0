@@ -31,6 +31,8 @@ def validate(
     entry: Entry,
     history: list[tuple[date, float]],   # sorted (recorded_at, value), existing published points
     today: date,
+    *,
+    table_approved: bool = False,        # a value from this index's table was approved before
 ) -> Candidate:
     obs = cand.obs
     v = obs.value
@@ -76,6 +78,8 @@ def validate(
         cand.flags.append(f"low_confidence_{obs.confidence:.2f}")
 
     cand.auto_publish = (
-        cand.kind != "same" and obs.method in AUTO_METHODS and not cand.flags
+        cand.kind != "same"
+        and (obs.method in AUTO_METHODS or (obs.method == "table" and table_approved))
+        and not cand.flags
     )
     return cand

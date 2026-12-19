@@ -78,8 +78,9 @@ jobs:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           # Document (PDF/Excel) sources, including files uploaded from the admin
-          # dashboard, run only when the repo variable OFFICE_KPI_DOCUMENTS=true.
-          OFFICE_KPI_DOCUMENTS: ${{ vars.OFFICE_KPI_DOCUMENTS }}
+          # dashboard, run when the repo variable OFFICE_KPI_DOCUMENTS is true (all) or lists their
+          # doc_keys. The airport reports need no LLM or browser, so they are the default.
+          OFFICE_KPI_DOCUMENTS: ${{ vars.OFFICE_KPI_DOCUMENTS || 'iaa_monthly_stats' }}
           PIPELINE_RUN_SOURCE: github-actions
 
       - name: Update "needs attention" issue

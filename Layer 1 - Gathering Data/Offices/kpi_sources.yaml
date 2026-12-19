@@ -242,11 +242,12 @@
   coverage: "01.01.2015 → 01.06.2025 (126 pts)"
   tier: "B"
   adapter: document:iaa_monthly_stats
-  params: {"row": "total passengers"}
+  params: {"field": "international_passengers"}
   label_rule: month_start
   release: {min_lag_days: 3, max_lag_days: 35, check_every_days: 2}
   current_source: "https://www.iaa.gov.il/about/aeronautical-information/annualreport/"
-  notes: "IAA monthly statistics (xlsx/pdf). CBS airport series are national aggregates / charters — not a clean Ben-Gurion total match for site history. Stays document (Tier B file) for now."
+  bounds: [1000, 5000000]
+  notes: "IAA monthly activity reports, one PDF per month. International passengers (arriving + departing), excluding domestic flights and transit; this is the series the site has always shown. Parsed without an LLM and matches the site history 2021–2025 (within 1%, usually 0.02%)."
 
 - key: 31
   name: "נסיעות באוטובסים"

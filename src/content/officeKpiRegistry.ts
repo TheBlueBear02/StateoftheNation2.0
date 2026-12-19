@@ -273,7 +273,7 @@ export const OFFICE_KPI_REGISTRY: OfficeKpiRegistryEntry[] = [
     "kind": "kpi",
     "frequency": "monthly",
     "adapterFamily": "document",
-    "automated": false,
+    "automated": true,
     "release": {
       "min_lag_days": 3,
       "max_lag_days": 35,

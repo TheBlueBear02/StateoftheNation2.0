@@ -1,6 +1,7 @@
 """Document adapter — discover → download (sha256 dedupe) → extract.
 
-Enabled when OFFICE_KPI_DOCUMENTS=true (or --documents on the CLI). Until then the
+Enabled when OFFICE_KPI_DOCUMENTS=true (or --documents on the CLI), or for chosen
+sources only: OFFICE_KPI_DOCUMENTS=iaa_monthly_stats,police_yearbook. Until then the
 planner keeps document indexes as no_adapter so the nightly API run stays unchanged.
 
 params on each kpi_sources entry stay small (anchor/field); per-document discovery
@@ -32,6 +33,7 @@ from doc_cache import CACHE_ROOT, download, download_local, persist_to_store
 from discover import DiscoveredDoc, discover, discover_all
 from documents_registry import DocSpec, load_documents
 from extractors.pdf_llm import extract_pdf_llm
+from extractors.pdf_table import extract_pdf_table
 from extractors.shabak_slides import extract_shabak_slides
 from extractors.xlsx_table import extract_xlsx_table
 from models import Observation
@@ -83,7 +85,23 @@ def uploads_by_month(rows: list[dict]) -> dict[date, dict]:
 def documents_enabled(flag: bool | None = None) -> bool:
     if flag is not None:
         return flag
-    return os.environ.get("OFFICE_KPI_DOCUMENTS", "").strip().lower() in {"1", "true", "yes"}
+    return _documents_setting() in _ON or bool(enabled_doc_keys())
+
+
+_ON = {"1", "true", "yes"}
+_OFF = {"", "0", "false", "no"}
+
+
+def _documents_setting() -> str:
+    return os.environ.get("OFFICE_KPI_DOCUMENTS", "").strip().lower()
+
+
+def enabled_doc_keys() -> set[str] | None:
+    """The doc_keys listed in OFFICE_KPI_DOCUMENTS, or None when it is a plain on/off."""
+    raw = _documents_setting()
+    if raw in _ON | _OFF:
+        return None
+    return {k.strip() for k in raw.split(",") if k.strip()}
 
 
 def _fixture_for(doc_key: str) -> Path | None:
@@ -123,12 +141,14 @@ class DocumentAdapter:
         history_by_key: dict[int, list[tuple[date, float]]] | None = None,
         filled_months_by_key: dict[int, set[date]] | None = None,
         force_refresh: bool = False,
+        save_documents: bool = True,
     ) -> None:
         self.store = store
         self.docs = docs if docs is not None else load_documents()
         self.history_by_key = history_by_key or {}
         self.filled_months_by_key = filled_months_by_key or {}
         self.force_refresh = force_refresh
+        self.save_documents = save_documents  # False in a dry run: uploads are read, nothing is stored
         # Registry key → months past their release window that this run could not read.
         self.gaps: dict[int, list[date]] = {}
 
@@ -168,7 +188,7 @@ class DocumentAdapter:
         if fixture is not None:
             log.info("document[%s]: using fixture %s", doc_key, fixture)
             cached = download_local(fixture, doc_key, edition=None)
-            if self.store is not None:
+            if self.store is not None and self.save_documents:
                 cached = persist_to_store(self.store, cached)
             since = min(t.since for t in tasks)
             return self._extract(spec, cached, entries, since=since, today=today)
@@ -220,7 +240,7 @@ class DocumentAdapter:
     ) -> list[Observation]:
         found = discover(spec, today)
         cached = download(found, spec.key)
-        if self.store is not None:
+        if self.store is not None and self.save_documents:
             cached = persist_to_store(self.store, cached)
         since = min(t.since for t in tasks)
         return self._extract(spec, cached, entries, since=since, today=today)
@@ -283,10 +303,11 @@ class DocumentAdapter:
         # so re-reading an old one can only add wrong "revisions".
         missing = [(m, d) for m, d in selected if not self._month_complete(m, entries)]
         uploaded = [(m, d) for m, d in selected if d.method == "upload" and (m, d) not in missing]
+        cap = int(spec.raw.get("max_docs_per_run") or MAX_MONTHLY_DOCS)
         queue = missing + uploaded
         if self.force_refresh and not missing:
-            queue = selected[-MAX_MONTHLY_DOCS:]
-        queue = queue[:MAX_MONTHLY_DOCS]
+            queue = selected[-cap:]
+        queue = queue[:cap]
 
         log.info(
             "document[%s]: extracting %d monthly PDF(s): %s",
@@ -302,7 +323,7 @@ class DocumentAdapter:
                     cached = self._load_upload(spec.key, uploads[month])
                 else:
                     cached = download(found, spec.key)
-                    if self.store is not None:
+                    if self.store is not None and self.save_documents:
                         cached = persist_to_store(self.store, cached)
                 month_end = period_end(month, "monthly")
                 obs = self._extract(
@@ -317,7 +338,7 @@ class DocumentAdapter:
             except Exception as exc:  # noqa: BLE001
                 log.exception("document[%s] month %s failed: %s", spec.key, month, exc)
 
-        self._record_gaps(spec, entries, needed, {m for m, _ in missing[MAX_MONTHLY_DOCS:]}, out, today)
+        self._record_gaps(spec, entries, needed, {m for m, _ in missing[cap:]}, out, today)
         return out
 
     def _has_month(self, key: int, month: date) -> bool:
@@ -387,6 +408,10 @@ class DocumentAdapter:
                     raise
                 log.exception("document[%s]: LLM failed, keeping layout values", spec.key)
                 return read
+        if spec.extractor == "pdf_table":
+            return extract_pdf_table(
+                spec, cached, entries, since=since, today=today, history_by_key=self.history_by_key
+            )
         if spec.extractor == "xlsx_table":
             return extract_xlsx_table(spec, cached, entries, since=since, today=today)
         raise AdapterError(f"document[{spec.key}]: unsupported extractor {spec.extractor!r}")

@@ -6,6 +6,7 @@ tzdata>=2024.1
 openai>=1.0
 pytest>=8.0
 pdfplumber>=0.11
+pypdfium2>=4.30
 openpyxl>=3.1
 # JS-rendered report lists (Shabak). Also needs: python -m playwright install chromium
 playwright>=1.40

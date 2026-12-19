@@ -17,6 +17,7 @@ WORKING_DOC_KEYS = frozenset(
     {
         "shabak_monthly",
         "police_yearbook",
+        "iaa_monthly_stats",
     }
 )
 

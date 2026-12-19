@@ -176,7 +176,25 @@ def _find_pdfs_in_folder(folder_url: str, link_regex: re.Pattern[str]) -> list[t
     return out
 
 
-def _scrape_page(page_url: str, link_regex: re.Pattern[str], prefer: re.Pattern[str] | None) -> list[tuple[str, str]]:
+def _add_heading_years(html: str, page_url: str, by_url: dict[str, str], heading: re.Pattern[str]) -> None:
+    """Append the year of the nearest heading above a link when its name has none."""
+    headings = [(m.start(), m.group(1)) for m in heading.finditer(html)]
+    for m in re.finditer(r'href=["\']([^"\']+)["\']', html, flags=re.I):
+        url = urljoin(page_url, m.group(1))
+        text = by_url.get(url)
+        if text is None or re.search(r"20\d{2}", f"{text} {unquote(url.rsplit('/', 1)[-1])}"):
+            continue
+        above = [year for pos, year in headings if pos < m.start()]
+        if above:
+            by_url[url] = f"{text} {above[-1]}"
+
+
+def _scrape_page(
+    page_url: str,
+    link_regex: re.Pattern[str],
+    prefer: re.Pattern[str] | None,
+    year_heading: re.Pattern[str] | None = None,
+) -> list[tuple[str, str]]:
     try:
         r = SESSION.get(page_url, timeout=30)
         r.raise_for_status()
@@ -207,6 +225,8 @@ def _scrape_page(page_url: str, link_regex: re.Pattern[str], prefer: re.Pattern[
         clean = re.sub(r"\s+", " ", clean).strip()
         if link_regex.search(abs_url) or link_regex.search(clean) or link_regex.search(href):
             by_url[abs_url] = clean or href
+    if year_heading:
+        _add_heading_years(html, page_url, by_url, year_heading)
     items = list(by_url.items())
     if prefer:
         preferred = [(u, t) for u, t in items if prefer.search(u) or prefer.search(t)]
@@ -264,6 +284,7 @@ def _collect_candidates(spec: DocSpec, today: date) -> list[DiscoveredDoc]:
     prefer_re = re.compile(str(cfg["prefer_regex"]), re.I) if cfg.get("prefer_regex") else None
     edition_from = str(cfg.get("edition_from") or "url_year")
     years_back = int(cfg.get("years_back") or 3)
+    heading_re = re.compile(str(cfg["year_heading_regex"])) if cfg.get("year_heading_regex") else None
     found: list[DiscoveredDoc] = []
 
     # 1) BlobFolder / URL templates by year
@@ -301,7 +322,7 @@ def _collect_candidates(spec: DocSpec, today: date) -> list[DiscoveredDoc]:
         if page_url in seen_pages:
             continue
         seen_pages.add(page_url)
-        links = _scrape_page(page_url, link_re, prefer_re)
+        links = _scrape_page(page_url, link_re, prefer_re, heading_re)
         method = "page_scrape"
         if not links:
             links = _playwright_links(page_url, link_re)

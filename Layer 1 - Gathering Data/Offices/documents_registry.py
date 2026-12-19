@@ -9,7 +9,7 @@ from typing import Any
 import yaml
 
 DOCUMENTS_PATH = Path(__file__).resolve().parent / "documents.yaml"
-EXTRACTORS = ("pdf_llm", "xlsx_table")
+EXTRACTORS = ("pdf_llm", "pdf_table", "xlsx_table")
 
 
 class DocumentsRegistryError(ValueError):
