@@ -35,6 +35,7 @@ from documents_registry import DocSpec, load_documents
 from extractors.pdf_llm import extract_pdf_llm
 from extractors.pdf_table import extract_pdf_table
 from extractors.shabak_slides import extract_shabak_slides
+from extractors.xlsx_sections import extract_xlsx_sections
 from extractors.xlsx_table import extract_xlsx_table
 from models import Observation
 from periods import next_period, period_end, release_window
@@ -414,4 +415,6 @@ class DocumentAdapter:
             )
         if spec.extractor == "xlsx_table":
             return extract_xlsx_table(spec, cached, entries, since=since, today=today)
+        if spec.extractor == "xlsx_sections":
+            return extract_xlsx_sections(spec, cached, entries, since=since, today=today)
         raise AdapterError(f"document[{spec.key}]: unsupported extractor {spec.extractor!r}")

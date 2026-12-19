@@ -255,13 +255,14 @@
   kind: kpi
   frequency: yearly
   coverage: "2015 → 2023 (9 pts)"
-  tier: "C"
-  adapter: document:mot_public_transport_summary
-  params: {"anchor": "נסיעות"}
+  tier: "B"
+  adapter: document:cbs_public_transport_validations
+  params: {"section": "BUS SERVICES ON SCHEDULED LINES"}
   label_rule: yearly_jan1
-  release: {window: "03-01..12-31", check_every_days: 7}
-  current_source: "https://www.gov.il/BlobFolder/reports/special_reports/he/%D7%A8%D7%99%D7%9B%D7%95%D7%96%20%D7%A0%D7%AA%D7%95%D7%A0%D7%99%D7%9D%20%D7%9E%D7%A8%D7%9B%D7%96%D7%99%D7%99%D7%9D%20%D7%91%D7%AA%D7%97%D7%91%D7%95%D7%A8%D7%94%20%D7%94%D7%A6%D7%99%D7%91%D7%95%D7%A8%D7%99%D7%AA%20%D7%A2%D7%93%202023.pptx"
-  notes: "Annual MOT public-transport summary (pptx). No matching CBS bus-trips series found against site history. Stays document for now."
+  release: {window: "07-01..10-31", check_every_days: 7}
+  current_source: "https://www.cbs.gov.il/he/publications/Pages/2026/תחבורה-ובטיחות-בדרכים-שנתון-סטטיסטי-לישראל-2026-מספר-77.aspx"
+  bounds: [100000000, 2000000000]
+  notes: "CBS yearbook table of public transport trip validations (Ministry of Transport data), bus section, published every August. Read without an LLM. The site uses it from 2019, the first year CBS published (2019–2021 leave out East Jerusalem companies). 2015–2018 stay from the ministry's older summary (pptx)."
 
 - key: 34
   name: "נוסעים ברכבת"

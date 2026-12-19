@@ -162,6 +162,30 @@ iaa_monthly_stats:
   indexes:
     30: {label: "נוסעים בנתב\"ג", definition: "סה״כ נוסעים בטיסות בינלאומיות בנתב״ג לחודש (נכנסים + יוצאים, ללא מעבר וללא טיסות פנים)", field: international_passengers}
 
+cbs_public_transport_validations:
+  title: "תיקופי נסיעות בתחבורה ציבורית – שנתון סטטיסטי לישראל (הלמ״ס)"
+  # Excel table, read without an LLM. The data comes from the Ministry of Transport.
+  extractor: xlsx_sections
+  frequency: yearly
+  discover:
+    years_back: 2
+    sharepoint:
+      site: "https://www.cbs.gov.il/he/publications"
+      root: "DocLib/{year}"
+      folder_regex: 'shnaton.*transport'
+      # By title: the table number moves between editions.
+      title_regex: 'תיקופי נסיעות בשירותי תחבורה ציבורית'
+      page_template: "https://www.cbs.gov.il/he/publications/Pages/{year}/תחבורה-ובטיחות-בדרכים-שנתון-סטטיסטי-לישראל-{year}-מספר-{number}.aspx"
+  table:
+    title_regex: 'תיקופי נסיעות בשירותי תחבורה ציבורית'
+    total_header: "סך הכל"
+    # The site keeps whole thousands, cut and not rounded (681,710,587 → 681,710,000).
+    floor_to: 1000
+    # CBS has no bus trip counts before 2019 (first published in July 2025).
+    first_year: 2019
+  indexes:
+    31: {label: "נסיעות באוטובסים", definition: "סה״כ תיקופי נסיעות באוטובוסים בקווים קבועים בשנה (ללא רכבת, רכבת קלה, כרמלית ורכבלית)", section: "BUS SERVICES ON SCHEDULED LINES"}
+
 btl_poverty_report:
   title: "דוח העוני של הביטוח הלאומי"
   extractor: pdf_llm

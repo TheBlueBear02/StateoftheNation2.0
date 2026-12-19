@@ -62,7 +62,8 @@ nightly cron → planner (what's due tonight?) → group by source
 - [x] Tune police yearbook prompts/anchors so series match history (all 6 indexes match 2023 fixture: 19/20/21/26/39/40)
 - [x] Shabak confusion guard: prompt + `avoid_anchors` (מעצרים) + per-index `quote_must_include` / `quote_must_not_include` so מעצרי פעילי טרור cannot pass as index 1 פיגועים
 - [x] Shabak monthly: one PDF per month — `discover_all` + Hebrew month editions; download/extract each missing month (cap `MAX_MONTHLY_DOCS_PER_NIGHT=6`). Playwright required (Cloudflare)
-- [ ] Enable in GitHub Action: set `OFFICE_KPI_DOCUMENTS=true` + `playwright install chromium` once ready
+- [x] CBS bus trips (31): yearbook Excel table, read without an LLM (`extractors/xlsx_sections.py`)
+- [x] Document sources run in the GitHub Action without a repo variable (every entry in `documents.yaml`)
 
 ### 6. Test before production
 - [x] Unit tests (planner dates, label rules, validation)

@@ -289,13 +289,13 @@ export const OFFICE_KPI_REGISTRY: OfficeKpiRegistryEntry[] = [
     "kind": "kpi",
     "frequency": "yearly",
     "adapterFamily": "document",
-    "automated": false,
+    "automated": true,
     "release": {
-      "window": "03-01..12-31",
+      "window": "07-01..10-31",
       "check_every_days": 7
     },
     "labelRule": "yearly_jan1",
-    "tier": "C"
+    "tier": "B"
   },
   {
     "key": 34,
