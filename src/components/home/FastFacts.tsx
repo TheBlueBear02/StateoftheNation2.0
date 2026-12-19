@@ -32,15 +32,21 @@ export function FastFacts({ facts }: { facts: FastFact[] }) {
           <div className="hm-ff__ar">
             <button type="button" aria-label="העובדה הקודמת" onClick={() => go(-1)}>
               <span>
-                <svg viewBox="0 0 24 24" aria-hidden="true">
+                <svg className="hm-ff__ar-v" viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M12 19V5M5 12l7-7 7 7" />
+                </svg>
+                <svg className="hm-ff__ar-h" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M19 12H5M12 5l-7 7 7 7" />
                 </svg>
               </span>
             </button>
             <button type="button" aria-label="העובדה הבאה" onClick={() => go(1)}>
               <span>
-                <svg viewBox="0 0 24 24" aria-hidden="true">
+                <svg className="hm-ff__ar-v" viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M12 5v14M5 12l7 7 7-7" />
+                </svg>
+                <svg className="hm-ff__ar-h" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 12h14M12 5l7 7-7 7" />
                 </svg>
               </span>
             </button>

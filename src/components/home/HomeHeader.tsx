@@ -1,15 +1,33 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type MouseEvent } from 'react'
 import { getHeaderDateLabels } from '../../lib/headerDates'
+import { HOME_FAQ_HREF, HOME_FAQ_ID } from '../../lib/homeFaq'
 
 const HOME_NAV = [
   { label: 'מדדי הממשלה', href: '/government/dashboard' },
   { label: 'הכנסת', href: '/knesset' },
   { label: 'ממשלת ישראל', href: '/government' },
+  { label: 'שאלות ותשובות', href: HOME_FAQ_HREF },
   { label: 'אודות', href: '/about' },
 ] as const
+
+function scrollToFaq() {
+  const el = document.getElementById(HOME_FAQ_ID)
+  if (!el) return false
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  el.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' })
+  history.replaceState(null, '', HOME_FAQ_HREF)
+  return true
+}
+
+function onFaqClick(e: MouseEvent<HTMLAnchorElement>, closeDrawer?: () => void) {
+  closeDrawer?.()
+  if (window.location.pathname !== '/') return
+  if (!scrollToFaq()) return
+  e.preventDefault()
+}
 
 /** `ממשלת ישראל ה38` → `ממשלת ישראל ה־38` (maqaf before ordinal numbers). */
 function withMaqaf(label: string): string {
@@ -36,7 +54,12 @@ export function HomeHeader({ termLabel }: { termLabel: string }) {
           <ul className="hm-menu">
             {HOME_NAV.map((item) => (
               <li key={item.href}>
-                <Link href={item.href}>{item.label}</Link>
+                <Link
+                  href={item.href}
+                  onClick={item.href === HOME_FAQ_HREF ? (e) => onFaqClick(e) : undefined}
+                >
+                  {item.label}
+                </Link>
               </li>
             ))}
           </ul>
@@ -64,7 +87,14 @@ export function HomeHeader({ termLabel }: { termLabel: string }) {
       </div>
       <nav id="hm-drawer" className={open ? 'hm-drawer is-open' : 'hm-drawer'} aria-label="תפריט ראשי">
         {HOME_NAV.map((item) => (
-          <Link key={item.href} href={item.href} onClick={() => setOpen(false)}>
+          <Link
+            key={item.href}
+            href={item.href}
+            onClick={(e) => {
+              if (item.href === HOME_FAQ_HREF) onFaqClick(e, () => setOpen(false))
+              else setOpen(false)
+            }}
+          >
             {item.label}
           </Link>
         ))}

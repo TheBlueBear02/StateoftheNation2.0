@@ -1,3 +1,4 @@
+import type { SourceLinkResult } from './officeKpiSourceLink'
 import { getPipelineEditSecret } from './runtimeEnv'
 import type { ChangeReview } from './runChangeReview'
 
@@ -73,6 +74,10 @@ export type OfficeKpiCandidate = {
   method: string
   confidence: number
   sourceUrl: string | null
+  /** False for API values: approving them never changes the index's link. */
+  canReplaceSource: boolean
+  /** Link the index gets when this value is approved; null when there is none to show. */
+  publicSourceUrl: string | null
   evidence: Record<string, unknown> | null
   flags: string[]
   kind: string
@@ -205,7 +210,10 @@ export async function reviewOfficeKpiCandidate(input: {
   candidateId: number
   action: 'approve' | 'reject'
   value?: number
-}): Promise<{ ok: true; status: string } | { ok: false; error: string }> {
+  sourceUrl?: string
+  /** False skips the homepage update row (used by approve-all). */
+  announce?: boolean
+}): Promise<{ ok: true; status: string; source?: SourceLinkResult } | { ok: false; error: string }> {
   try {
     const response = await fetch('/api/office-kpis/review', {
       method: 'POST',
@@ -216,7 +224,7 @@ export async function reviewOfficeKpiCandidate(input: {
       body: JSON.stringify(input),
     })
     const body = await parseJson<
-      | { ok: true; status: string }
+      | { ok: true; status: string; source?: SourceLinkResult }
       | { ok: false; error: string }
     >(response)
     if (!response.ok) {
@@ -460,6 +468,8 @@ export type OfficeKpiDocument = {
   /** Original file name for uploads. */
   filename: string | null
   uploaded: boolean
+  /** Public page or file entered with an upload. */
+  publicUrl: string | null
   sha256: string
   edition: string | null
   fetchedAt: string
@@ -504,6 +514,7 @@ export async function uploadOfficeKpiDocument(input: {
   docKey: string
   edition: string
   file: File
+  publicUrl: string
 }): Promise<{ ok: true; replaced: boolean } | { ok: false; error: string }> {
   try {
     const { supabase } = await import('./supabase')
@@ -513,6 +524,7 @@ export async function uploadOfficeKpiDocument(input: {
       doc: input.docKey,
       edition: input.edition,
       filename: input.file.name,
+      publicUrl: input.publicUrl,
       sha256: await sha256Hex(input.file),
     }
     const post = async <T,>(route: string) => {

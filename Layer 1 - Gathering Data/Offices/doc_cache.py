@@ -44,6 +44,7 @@ class CachedDocument:
     fetched_at: str
     discover_method: str
     db_id: int | None = None
+    page_url: str | None = None  # public page that lists the file, when known
 
     @property
     def suffix(self) -> str:
@@ -154,6 +155,7 @@ def download(discovered: DiscoveredDoc, doc_key: str, *, timeout: int = 120) -> 
         content_type=content_type,
         fetched_at=meta["fetched_at"],
         discover_method=discovered.method,
+        page_url=discovered.page_url,
     )
 
 

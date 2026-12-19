@@ -4,9 +4,38 @@
 
 > **`/` on this branch** is the redesigned homepage: `src/app/page.tsx` renders `src/components/home/HomePage.tsx` (prototype r7). The numbered sections further down describe the previous teaser homepage and are not what `/` renders. The Knesset block on the redesigned page is documented in the next section.
 
+Redesigned `/` order: navbar, hero, fast facts, government, quote, Knesset seats, committees, **שאלות ותשובות** (`#qa`), footer.
+
+## Redesigned homepage — fast facts
+
+`src/components/home/FastFacts.tsx` is the blue **עובדות בקצרה** band under the hero. One fact shows at a time; the previous and next facts sit faded above and below. From 641px up, the previous/next controls are a stacked pair of white circles on the inline-start side, with up/down arrows. From 641px to 1020px, each circle is sized so the pair, including the 4px gap, matches two lines of the fact text (`--fs` × 1.22 × 2). From 1021px up, each circle is **54px**, and the pair sits **8px** below the top of the current fact. The fact column starts after that circle width. At **640px and below**, those controls move to the bottom of the band as a horizontal pair of 48px circles with left/right arrows (previous on the physical left, next on the physical right). The fact text then uses the full content width.
+
+## Redesigned homepage — hero chart
+
+`src/components/home/HeroIndexChart.tsx` is the main chart in the hero. It auto-advances through the hot indexes every **4s**. Instagram-style story lines sit above the chart (`direction: ltr`); the active segment fills, then the next index loads.
+
+A small pause/resume toggle sits on the **visual left** of those story lines. **השהה** holds the current slide and freezes the fill. **המשך** restarts auto-advance, including after the reader has scrubbed or stepped through the data (that interaction otherwise stops auto-advance). On desktop, hover, focus inside the chart, and the expand popup hold the fill; focusing the toggle itself does not, so resume actually starts playback. At **640px and below**, hover does not hold auto-advance, so the charts keep swapping while the pointer is over the chart. Focus, the popup, scrubbing, and the pause toggle still hold. `prefers-reduced-motion: reduce` disables auto-advance and hides the toggle. The loading skeleton reserves the same toggle space so the story lines do not jump.
+
+## Redesigned homepage — government
+
+`src/components/home/GovernmentSection.tsx` uses the same party strip and member portrait as `/government`:
+
+- `GovernmentStatsPanel` with `partyLabels="legend"` — proportional color bar; wrapping `■ name count` chips underneath (no colliding in-column labels).
+- Strip segments expand on hover and update the portrait on click (`activePersonId` / `onSelectMember`).
+- Portrait **auto-rotates every 3s** through `summary.members` (pauses under `prefers-reduced-motion`; a click jumps to that member and restarts the timer).
+- Layout (desktop, RTL): party strip on the right with the CTA on its left; tallies under the strip; member card under the CTA. Card (photo **and** caption) is absolutely filled to the tallies row so it starts on the stats top rule and ends on the bottom rule with no overflow. Mobile stacks strip → tallies → centered square card (CTA hidden; title link remains).
+
 ## Redesigned homepage — quote
 
 `src/components/home/QuoteSection.tsx`, between the government and Knesset sections. Static: the quote, author and role are in the `QUOTE` constant. Large quote on the right, the podium bear on the left, standing on the Knesset section's top rule; at 640px and below the bear goes under the quote. The image is `public/home/podium-bear.webp`, a cropped, compressed copy of `public/homepage podium bear no-bg.png`.
+
+## Redesigned homepage — Q&A
+
+`src/components/home/FaqSection.tsx` sits at the bottom of `/`, after the committees section and before the footer. The section id is `qa`. Copy lives in `src/lib/homeFaq.ts` (`HOME_FAQS`): what the site is, what it shows, sources, no political line, who built it (with a link to `/about`), funding, and how to report a wrong figure. The first four answers use the author's homepage wording; the last three stay as the shorter About/Terms lines. FAQ JSON-LD uses the same answer text and appends each answer's link label.
+
+Each question is a native `<details>` / `<summary>` accordion. Every question starts closed. Opening a question closes any other open one. Clicking the open question closes it, so every question can be closed. The questions list keeps the height of the tallest single-open state, so the section height does not jump when a question opens or closes. The title sits above the questions. An ink rule runs only above the questions column. From 1021px the questions sit on the right in a slightly narrower column and the podium bear (`/home/podium-bear.webp`) sits on the left, a bit larger and slightly lower than the rule. Below that they stack: title, rule, questions, then the bear. There is no subtitle. The homepage `WebSite` JSON-LD is joined by a `FAQPage` block built from the same answers.
+
+The redesigned navbar (`HomeHeader`, also used on `/government`) includes **שאלות ותשובות**, linking to `/#qa`. On `/` the click scrolls to the section; from another page it opens the homepage at that hash. Arrival with `#qa` re-scrolls briefly while the sections above finish loading.
 
 ## Redesigned homepage — scroll reveals
 

@@ -5,10 +5,13 @@
 export function HeroChartSkeleton() {
   return (
     <div className="hm-chartbox hm-skel" aria-busy="true" aria-label="טוען גרף">
-      <div className="hm-prog" aria-hidden="true">
-        {Array.from({ length: 5 }, (_, i) => (
-          <span key={i} className="hm-skel__seg" />
-        ))}
+      <div className="hm-prog-row" aria-hidden="true">
+        <span className="hm-skel__pause" />
+        <div className="hm-prog">
+          {Array.from({ length: 5 }, (_, i) => (
+            <span key={i} className="hm-skel__seg" />
+          ))}
+        </div>
       </div>
       <div className="hm-skel__head" aria-hidden="true">
         <span className="hm-skel__line hm-skel__line--sm" />

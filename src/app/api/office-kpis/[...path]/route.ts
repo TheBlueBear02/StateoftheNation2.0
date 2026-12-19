@@ -7,6 +7,14 @@ import {
   type Frequency,
 } from '@/lib/officeKpiPeriods'
 import {
+  canReplaceSource,
+  candidateDocumentId,
+  candidateLink,
+  isNewestPoint,
+  publicLink,
+  type SourceLinkResult,
+} from '@/lib/officeKpiSourceLink'
+import {
   groupCandidates,
   reviewOf,
   type ChangeKey,
@@ -257,9 +265,30 @@ async function handleSaveSiteUpdate(
   return jsonOk({ ok: true, siteUpdate: data })
 }
 
+/** Public link of each candidate's stored document (kpi_documents.public_url), by document id. */
+async function loadDocumentLinks(client: SupabaseClient, rows: CandidateRow[]) {
+  const ids = [...new Set(rows.map(candidateDocumentId).filter((id): id is number => id !== null))]
+  const links = new Map<number, string>()
+  for (let i = 0; i < ids.length; i += 200) {
+    // select('*'): public_url is missing until add_kpi_document_public_url.sql is run.
+    const { data, error } = await client.from('kpi_documents').select('*').in('id', ids.slice(i, i + 200))
+    if (error) throw new Error(error.message)
+    for (const d of data ?? []) {
+      const link = publicLink(d.public_url)
+      if (link) links.set(d.id as number, link)
+    }
+  }
+  return links
+}
+
+function linkOf(row: CandidateRow, links: Map<number, string>): string | null {
+  return candidateLink(row, links.get(candidateDocumentId(row) ?? -1))
+}
+
 function mapCandidate(
   row: CandidateRow,
   meta: { name: string; officeName: string } | undefined,
+  links: Map<number, string>,
 ) {
   const flags = Array.isArray(row.validation?.flags)
     ? (row.validation!.flags as string[])
@@ -280,6 +309,8 @@ function mapCandidate(
     method: row.method,
     confidence: row.confidence,
     sourceUrl: row.source_url,
+    canReplaceSource: canReplaceSource(row),
+    publicSourceUrl: linkOf(row, links),
     evidence: row.evidence,
     flags,
     kind: row.kind,
@@ -323,7 +354,8 @@ async function handleCandidates(request: NextRequest, client: SupabaseClient) {
     rows.map((r) => r.index_id),
   )
 
-  const candidates = rows.map((row) => mapCandidate(row, indexMap.get(row.index_id)))
+  const links = await loadDocumentLinks(client, rows)
+  const candidates = rows.map((row) => mapCandidate(row, indexMap.get(row.index_id), links))
 
   return jsonOk({ ok: true, candidates })
 }
@@ -631,6 +663,7 @@ async function handleCoverage(client: SupabaseClient) {
   const officeNameById = new Map<number, string>()
   for (const o of officeRows) officeNameById.set(o.id as number, String(o.name))
 
+  const links = await loadDocumentLinks(client, candidates)
   const candidatesByIndex = new Map<number, CandidateRow[]>()
   for (const c of candidates) {
     const list = candidatesByIndex.get(c.index_id) ?? []
@@ -681,7 +714,7 @@ async function handleCoverage(client: SupabaseClient) {
             lastError: check.last_error,
           }
         : null,
-      candidates: (candidatesByIndex.get(idx.id as number) ?? []).map((c) => mapCandidate(c, meta)),
+      candidates: (candidatesByIndex.get(idx.id as number) ?? []).map((c) => mapCandidate(c, meta, links)),
     })
     byOffice.set(officeId, bucket)
   }
@@ -735,11 +768,44 @@ async function publishCandidate(
     .neq('id', candidate.id)
 }
 
+/** Point the index's public source link at the source of a value that just went live. */
+async function updateIndexSource(
+  client: SupabaseClient,
+  candidate: CandidateRow,
+  link: string | null,
+): Promise<SourceLinkResult> {
+  if (!link) return 'none'
+  const { data: newest, error: newestError } = await client
+    .from('index_data')
+    .select('recorded_at')
+    .eq('index_id', candidate.index_id)
+    .order('recorded_at', { ascending: false })
+    .limit(1)
+  if (newestError) throw new Error(newestError.message)
+  if (!isNewestPoint(candidate.recorded_at, (newest?.[0]?.recorded_at as string) ?? null)) return 'older'
+
+  const { data: index, error: indexError } = await client
+    .from('indexes')
+    .select('source')
+    .eq('id', candidate.index_id)
+    .maybeSingle()
+  if (indexError) throw new Error(indexError.message)
+  if (index?.source === link) return 'unchanged'
+
+  const { error } = await client.from('indexes').update({ source: link }).eq('id', candidate.index_id)
+  if (error) throw new Error(error.message)
+  return 'updated'
+}
+
 async function handleReview(request: NextRequest, client: SupabaseClient) {
   const body = (await request.json()) as {
     candidateId?: number
     action?: 'approve' | 'reject'
     value?: number
+    /** Public link from the review card; leave out to use the candidate's own source. */
+    sourceUrl?: string
+    /** False for all but one value of an approve-all, so the homepage strip gets one row. */
+    announce?: boolean
   }
 
   const candidateId = Number(body.candidateId)
@@ -787,10 +853,32 @@ async function handleReview(request: NextRequest, client: SupabaseClient) {
     return jsonError('ערך לא תקין', 400)
   }
 
+  const typedLink = typeof body.sourceUrl === 'string' ? body.sourceUrl.trim() : null
+  if (typedLink && !publicLink(typedLink)) {
+    return jsonError('קישור המקור צריך להתחיל ב־https://', 400)
+  }
+
   try {
     await publishCandidate(client, candidate, nextValue)
   } catch (err) {
     return jsonError(err instanceof Error ? err.message : 'פרסום נכשל', 500)
+  }
+
+  // The value is already live, so a failure here is reported and doesn't undo the approval.
+  let source: SourceLinkResult = 'failed'
+  try {
+    const link = !canReplaceSource(candidate)
+      ? null
+      : typedLink !== null
+        ? publicLink(typedLink)
+        : linkOf(candidate, await loadDocumentLinks(client, [candidate]))
+    source = await updateIndexSource(client, candidate, link)
+  } catch (err) {
+    console.warn('office-kpis review: source link update failed', err)
+  }
+
+  if (body.announce === false) {
+    return jsonOk({ ok: true, status: 'published', value: nextValue, source })
   }
 
   // Homepage news strip — LLM values only land here after approve.
@@ -822,7 +910,7 @@ async function handleReview(request: NextRequest, client: SupabaseClient) {
     console.warn('office-kpis review: site_updates emit failed', err)
   }
 
-  return jsonOk({ ok: true, status: 'published', value: nextValue })
+  return jsonOk({ ok: true, status: 'published', value: nextValue, source })
 }
 
 /** Show or hide one index on the public site. The nightly pipeline keeps updating it either way. */
@@ -863,6 +951,8 @@ type DocumentRow = {
   edition: string | null
   fetched_at: string
   parse_status: string
+  /** Missing until add_kpi_document_public_url.sql is run. */
+  public_url?: string | null
 }
 
 function uploadExt(filename: string): string | null {
@@ -881,7 +971,7 @@ async function handleDocuments(request: NextRequest, client: SupabaseClient) {
 
   const { data, error } = await client
     .from('kpi_documents')
-    .select('id, doc_key, url, sha256, storage_path, edition, fetched_at, parse_status')
+    .select('*')
     .eq('doc_key', docKey)
     .order('fetched_at', { ascending: false })
     .limit(40)
@@ -907,6 +997,7 @@ async function handleDocuments(request: NextRequest, client: SupabaseClient) {
         url: uploaded ? null : r.url,
         filename: uploaded ? r.url.slice(UPLOAD_PREFIX.length) : null,
         uploaded,
+        publicUrl: publicLink(r.public_url),
         sha256: r.sha256,
         edition: r.edition,
         fetchedAt: r.fetched_at,
@@ -917,7 +1008,7 @@ async function handleDocuments(request: NextRequest, client: SupabaseClient) {
   })
 }
 
-type UploadBody = { doc?: unknown; edition?: unknown; filename?: unknown; sha256?: unknown }
+type UploadBody = { doc?: unknown; edition?: unknown; filename?: unknown; sha256?: unknown; publicUrl?: unknown }
 
 function readUpload(body: UploadBody) {
   const doc = typeof body.doc === 'string' ? body.doc : ''
@@ -929,7 +1020,10 @@ function readUpload(body: UploadBody) {
   const ext = uploadExt(filename)
   if (!ext) return { error: 'אפשר להעלות PDF, Excel או CSV' }
   if (!SHA_RE.test(sha)) return { error: 'sha256 לא תקין' }
-  return { doc, edition, filename, sha, ext, path: documentObjectName(doc, edition, sha, ext) }
+  const typed = typeof body.publicUrl === 'string' ? body.publicUrl.trim() : ''
+  const publicUrl = publicLink(typed)
+  if (typed && !publicUrl) return { error: 'הקישור למקור צריך להתחיל ב־https://' }
+  return { doc, edition, filename, sha, ext, publicUrl, path: documentObjectName(doc, edition, sha, ext) }
 }
 
 /** Step 1 of an upload: a signed URL the browser sends the file to directly (no size cap from this route). */
@@ -951,6 +1045,12 @@ async function handleDocumentUploadUrl(request: NextRequest, client: SupabaseCli
     )
   }
   return jsonOk({ ok: true, path: data.path, token: data.token })
+}
+
+function documentSaveError(message: string): string {
+  return message.includes('public_url')
+    ? 'חסרה העמודה public_url בטבלה kpi_documents. יש להריץ את add_kpi_document_public_url.sql'
+    : message
 }
 
 /** Step 2: after the file is in Storage, record it in kpi_documents. */
@@ -975,6 +1075,8 @@ async function handleDocumentRegister(request: NextRequest, client: SupabaseClie
     edition: u.edition,
     fetched_at: new Date().toISOString(),
     parse_status: 'new',
+    // Left out when empty, so uploading the same file again keeps its link.
+    ...(u.publicUrl ? { public_url: u.publicUrl } : {}),
   }
   const { data: existing, error: findError } = await client
     .from('kpi_documents')
@@ -985,11 +1087,11 @@ async function handleDocumentRegister(request: NextRequest, client: SupabaseClie
 
   if (existing && existing.length > 0) {
     const { error } = await client.from('kpi_documents').update(row).eq('id', existing[0]!.id)
-    if (error) throw new Error(error.message)
+    if (error) throw new Error(documentSaveError(error.message))
     return jsonOk({ ok: true, id: existing[0]!.id, replaced: true })
   }
   const { data: saved, error } = await client.from('kpi_documents').insert(row).select('id').single()
-  if (error) throw new Error(error.message)
+  if (error) throw new Error(documentSaveError(error.message))
   return jsonOk({ ok: true, id: saved.id, replaced: false })
 }
 

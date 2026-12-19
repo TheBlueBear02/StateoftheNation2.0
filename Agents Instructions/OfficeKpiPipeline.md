@@ -1,11 +1,11 @@
 # OfficeKpiPipeline
 
-> Architecture for automatically refreshing the 48 existing office indexes shown on `/government/dashboard`.
+> Architecture for automatically refreshing the office indexes shown on `/government/dashboard`.
 > See [GovernmentDashboardPage.md](./GovernmentDashboardPage.md) for the UI and [Database.md](./Database.md) for `indexes` / `index_data`.
 > Code: `Layer 1 - Gathering Data/Offices/` (registry `kpi_sources.yaml`, one entry per index). Short version + to-do: [OfficeKpiPlan.md](./OfficeKpiPlan.md).
 > Registry entries use `key` = the index id in `office_dashboard_source.db`; the live Supabase index is resolved at runtime by office + name.
 
-**Scope of v1:** refresh data for the shown office indexes (originally 4×12; now 49 registry keys including **נרצחים**). The design is built so that a new index is added with a registry entry and no new code, as long as its source type already has an adapter.
+**Scope of v1:** refresh data for the shown office indexes (69 registry keys, including **נרצחים** and the ministry **תקציב** series). The design is built so that a new index is added with a registry entry and no new code, as long as its source type already has an adapter. Live Supabase matching prefers the shown office that already owns an index with that name, then the matching office with the most indexes, so a newer duplicate government row does not hide the curated series.
 
 ---
 
@@ -27,11 +27,11 @@
 4. **Idempotent and revision-aware:** re-running a job doesn't change anything. If a source revises a past value (CBS does this often), we record it as a *revision* rather than silently overwriting it.
 5. **Fits the existing ops stack:** Python in `Layer 1 - Gathering Data/`, GitHub Actions cron, `record_pipeline_run`, `review_queue` → GitHub issue, `emit_site_updates` for the homepage strip, and a card in the `PIPELINES` registry on `/piplines`.
 
-## 3. Source tiers (the 49 indexes)
+## 3. Source tiers (the 69 indexes)
 
 | Tier | Method | Count | Auto-publish? | Examples |
 |------|--------|-------|---------------|----------|
-| **A — API** | Official JSON/SQL API, deterministic | ~17 (+5 unofficial) | Yes, if validation passes | obudget budgets (8), CBS CPI / housing, World Bank GDP per capita, data.gov.il vehicle registry (EV share) |
+| **A — API** | Official JSON/SQL API, deterministic | obudget ministry budgets plus the earlier API indexes | Yes, if validation passes | obudget budgets, CBS CPI / housing, World Bank GDP per capita, data.gov.il vehicle registry (EV share) |
 | **A′ — unofficial JSON** | Internal JSON behind a gov web app (found via the browser network tab) | 5 | Yes, but monitored because it can break silently | shkifut.education.gov.il: class size, total students, Haredi share, cost per student, 5-unit math |
 | **B — structured file** | Find the newest XLSX/CSV/table on a publisher page → parse with a fixed column mapping | ~7 | After the first approved run for that file layout | IAA monthly passengers, CBS yearbook tables (rail, graduates), fuel price |
 | **C — PDF + LLM** | Find the newest PDF → extract text/tables → LLM structured extraction with evidence | ~14 | **No**, review queue | Police statistical yearbook (6 indexes), Shabak monthly report (2), BTL poverty report (Gini), Road Safety Authority annual summary, MOF monthly deficit |
@@ -40,7 +40,7 @@
 The full mapping is in `kpi_sources.yaml`.
 
 ### Verified during design (2026-09-28)
-- `next.obudget.org/api/query?query=<SQL>` → the `raw_budget` table has `net_executed` by `code` and `year` through **2025** (2026 has the revised budget only). Works unauthenticated **after a session warm-up** against `https://next.obudget.org/` with browser-like headers; a cold GET returns HTTP 200 with `status: ["Bot detected"]` and empty rows (the adapter handles this).
+- `next.obudget.org/api/query?query=<SQL>` → the `raw_budget` table has `net_executed` by `code` and `year` through **2025** (2026 has the revised budget only). Works unauthenticated **after a session warm-up** against `https://next.obudget.org/` with browser-like headers; a cold GET returns HTTP 200 with `status: ["Bot detected"]` and empty rows (the adapter handles this). The adapter sums `codes` and can subtract nested `subtract` codes in the same year.
 - `api.cbs.gov.il/index/data/price?id=40010&format=json&last=N` → housing price index on the **1993 average base**, the same base as the site's series. The API has data through **06/2026**; the site stops at 06/2025.
 - `api.cbs.gov.il/index/data/price?id=120010…` → CPI (2024 base). Monthly `percentYear` is available, so the Dec value = annual inflation.
 - `apis.cbs.gov.il/series/data/list?id=…` → CBS statistical series (implemented as `cbs_series`):
@@ -113,6 +113,8 @@ Layer 1 - Gathering Data/Offices/
   extractors/
     pdf_pages.py              # pdfplumber + Hebrew RTL heuristic + anchor windowing
     xlsx_table.py             # fixed mapping per file layout
+    xlsx_sections.py          # yearly table in sections (CBS public transport validations)
+    pdf_table.py              # summary table read by arithmetic, no LLM (IAA Ben Gurion reports)
     pdf_llm.py                # pdf text → OpenAI structured output (quote evidence)
   prompts/<doc_key>.md        # per-document extraction prompt, e.g. police_yearbook.md
   normalize.py                # labels/recorded_at rules, units, scale
@@ -122,7 +124,7 @@ Layer 1 - Gathering Data/Offices/
   requirements.txt            # requests, pyyaml, pdfplumber, openpyxl, openai, supabase
 ```
 
-**Opt-in:** document indexes stay `no_adapter` until `OFFICE_KPI_DOCUMENTS=true` or `python run_office_kpi_pipeline.py --documents …`. Local fixture override: `OFFICE_KPI_DOC_FIXTURES=/dir` with `{doc_key}.pdf`. LLM model: `OFFICE_KPI_LLM_MODEL` (default `gpt-4.1-mini`). Budget: `MAX_LLM_CALLS_PER_NIGHT` (default 20).
+**On/off:** the nightly Action runs every source in `documents.yaml` (`OFFICE_KPI_DOCUMENTS: 'true'` is written in the workflow, so a new source needs no GitHub variable). Locally document indexes stay `no_adapter` until you set `OFFICE_KPI_DOCUMENTS` to `true` or to a list of doc_keys, or pass `--documents`. Local fixture override: `OFFICE_KPI_DOC_FIXTURES=/dir` with `{doc_key}.pdf`. LLM model: `OFFICE_KPI_LLM_MODEL` (default `gpt-4.1-mini`). Budget: `MAX_LLM_CALLS_PER_NIGHT` (default 20).
 
 ### 4.2 Core data contract
 
@@ -217,7 +219,11 @@ publish automatically if all validations passed and:
 otherwise → pending review
 ```
 
+Table layouts (`method == "table"`) count as approved once a person has approved one value of that index on the edit page; before that, every value waits for review (`store.approved_tables`).
+
 LLM-extracted values are **never** auto-published in v1. After ~6 months of review history, look at the per-document approval rate and consider auto-publishing a document key that has been ≥ 98% approved.
+
+**Source link follows the approval.** Approving a value in the dashboard also sets `indexes.source` (the מקור link on the site) to that value's source, when the value is the newest point of the index. Approving an older year leaves the link alone. The link is, in order: what the reviewer typed on the review card, `kpi_documents.public_url` (entered with an upload), the address the pipeline downloaded from. Values from APIs never change it, and neither do values that publish automatically or come from `pdf_table` reports, whose link stays on the page that lists every month. Rules: `src/lib/officeKpiSourceLink.ts`; write: `updateIndexSource` in the office-kpis API route.
 
 ### 4.6 LLM extraction (tier C)
 
@@ -250,8 +256,12 @@ police_yearbook:
 
 - gov.il pages are JS-rendered and sometimes protected by bot checks. Handle them in this order: (1) the gov.il `BlobFolder` direct URL pattern with the year substituted, (2) plain `requests`, (3) Playwright (optional dependency) as the last resort. Record which path worked (`DiscoveredDoc.method`).
 - A new `sha256` creates a `kpi_documents` row (when writing to Supabase) and a local `.kpi_cache/` entry; LLM extraction JSON is cached per sha so re-runs are cheap.
-- **Same nightly pipeline** as API sources; enable with `OFFICE_KPI_DOCUMENTS=true` / `--documents` when ready (do not flip in GHA until fixtures + dry-runs look good).
+- **Same nightly pipeline** as API sources; a source added to `documents.yaml` runs the next night, so check it with a fixture and a local `--documents --dry-run` before pushing.
 - **Monthly vs yearly documents:** police yearbook = one annual PDF (newest edition). Shabak = **one PDF per month** with data only for that month — `discover_all` lists every month link, parses Hebrew month+year into `YYYY-MM`, then downloads/extracts each *missing* month (not only the newest), capped by `MAX_MONTHLY_DOCS_PER_NIGHT`. A month is skipped only when **every** index on that doc already has it in `index_data` or pending candidates (so May can re-run for נרצחים even if פיגועים is already pending). `--force` also sets `force_refresh` so stale LLM extraction JSON is re-run. Year-only editions (no month) are ignored so they cannot collapse onto January. Needed months with no discovered PDF are logged as a warning. Zero values are kept (killed counts are often 0); bare-digit attack quotes are soft-flagged for review instead of dropped.
+
+- **IAA monthly reports (`iaa_monthly_stats`, index 30):** one PDF per month on a plain HTML page. When a file name has no year, `year_heading_regex` takes it from the section heading above the link. `pdf_table` reads the summary page with pypdfium2 (pdfplumber garbles the digits in some 2026 files) and ignores the Hebrew, which is often unreadable. It accepts a value only if arriving + departing = total in all four columns for both aircraft and passengers, total + domestic = all passengers, and every printed % change matches. A last-year figure more than 3% away from ours lowers the confidence, so the value goes to review. `max_docs_per_run: 24` closes a long gap in one night, and nothing is downloaded when there is no new month. Aug–Oct 2023 are scans without text and can't be read.
+
+- **CBS bus trips (`cbs_public_transport_validations`, index 31):** one Excel table in the yearly statistical abstract (August). The yearbook page is filled by JavaScript, so `discover.sharepoint` lists its public SharePoint folder and picks the file by title, because the table number changes between editions. `xlsx_sections` reads the bus section and checks that the passenger profiles add up to each total. Values are cut to whole thousands like the existing series. `source_url` is the yearbook page, and the file itself is in `evidence.file_url`.
 
 ### 4.8 Scheduling: one nightly workflow + a planner
 
@@ -354,15 +364,16 @@ For debugging, the same command runs locally: `python run_office_kpi_pipeline.py
 - `src/content/pipelines/officeKpis.ts` → a new card on `/piplines` with its schedule and docs.
 - `/government/dashboard/edit` (same password gate as `/knesset/edit`):
   - **Review queue**: each candidate side by side with a mini chart of the existing series + the new point, the evidence quote/page, and a link to the stored PDF page. Actions: Approve / Edit value / Reject.
-  - **Freshness table**: 48 rows showing the latest point, expected next release, last checked time, and status (🟢 fresh / 🟡 due / 🔴 overdue / ⚪ manual).
+  - **Approve all** (`אישור הכול`, side panel in `/admin/pipelines/office-kpis`): publishes every pending value of one index, oldest first, after a confirm click. It keeps values corrected in the cards, skips periods with competing values, stops at the first error, and posts one homepage update (`announce: false` on the rest).
+  - **Freshness table**: one row per registry index, showing the latest point, expected next release, last checked time, and status (🟢 fresh / 🟡 due / 🔴 overdue / ⚪ manual).
   - **Manual entry** for tier D. It writes a candidate with `method='manual'` so the same publish path and audit apply.
 - `emit_site_updates` is called when the run **staged pending or published** candidates (LLM values included), with facts like `{"page": "דשבורד הממשלה", "updated_indexes": ["פיגועים", …], "pending_review": N}`. Approving on `/government/dashboard/edit` also emits. Dedupe key is `office-kpis:{pipeline_run_id}:{sorted index keys}` so each meaningful run gets its own homepage ticker row. Months with no discovered PDF never create candidates and will not appear on the pending page.
 
 ## 5. Data-quality flags found while mapping (curation decisions needed)
 
-1. **ביטחון לאומי › תקציב (id 22)**: resolved — uses obudget section **`0007`** (`net_executed` / ביצוע בפועל) for the **full** ministry budget ([מפתח התקציב](https://next.obudget.org/i/budget/0007/2026)), not HQ-only `0010`/`00105101`. Series is 2009–2025 (2026 has revised allocation only). **תחבורה › תקציב (id 24)** (~₪0.5B) is still ministry section `0040` only — same open question.
+1. **ביטחון לאומי › תקציב (id 22)**: resolved — uses obudget section **`0007`** (`net_executed` / ביצוע בפועל) for the **full** ministry budget ([מפתח התקציב](https://next.obudget.org/i/budget/0007/2026)), not HQ-only `0010`/`00105101`. Series is 2009–2025 (2026 has revised allocation only). **תחבורה › תקציב (id 24)** is the full office total: `0040` + `0079` (2025 executed 41,506,074,295). The other ministries use the same 2025 executed definition; keys **23** and **70–89**. Prime Minister’s Office subtracts nested diaspora, heritage, and settlement sections.
 2. **כלי רכב חשמליים (id 29)**: values are share of **new first-registrations** (`moed_aliya_lakvish`, fuel=`חשמל`), not of the whole fleet. `indexes.info` and the datagov adapter match that definition; only complete calendar years are published.
-3. **תחבורה still on document**: נוסעים בנתב"ג (30), נסיעות באוטובוסים (31), תאונות דרכים (26) — no CBS/data.gov series matched site history; IAA/MOT/police file extractors are the next step. Vehicles/1000 (28), fuel Jan (32), road fatalities (36) use `curated`; rail passengers (34) uses CBS monthly series `1617` summed ×1000.
+3. **תחבורה**: נוסעים בנתב"ג (30) is automated from the IAA monthly PDFs: international passengers only, without domestic flights. נסיעות באוטובוסים (31) is automated from the CBS yearbook's public transport validations table; the site uses CBS from 2019, its first published year (2019–2021 leave out East Jerusalem companies). 2015–2018 stay from an older ministry file, so the series has a small break at 2019. Old 2019–2021 values: 756,513,000, 444,815,000, 605,148,000. Still waiting for an extractor: תאונות דרכים (26) — no CBS/data.gov series matched site history; MOT/police file extractors are the next step. Vehicles/1000 (28), fuel Jan (32), road fatalities (36) use `curated`; rail passengers (34) uses CBS monthly series `1617` summed ×1000.
 4. **Freshness ≠ last label on site**: a card is green only while the *next* expected period is still inside its release window. Fuel (32) uses `year_offset: 0` and window `01-01..02-15`, so after publishing January 2025 it immediately expects January 2026 — with 2025 on site and today past mid-Feb 2026 the box is correctly red until 2026 is curated. Vehicles (28) stays red until new CBS rates are hand-added to `curated_series.yaml` (no live series id yet); catch-up through 2025 is in YAML (421 / 427).
 3. **שכר ממוצע (id 58)** and **אחוז אבטלה (id 60)** now resolve via `cbs_series` (IDs 615908 / 493549). Update live `indexes.source` URLs to the CBS series endpoints when publishing.
 4. **Monthly day convention**: ids 1 and 14 should share the same `recorded_at` per month (one has `30.08.2025`, the other `31.08.2025`). Normalize this in the first migration.

@@ -12,6 +12,12 @@ Rules:
 - If the document does not clearly state a value, omit that index.
 - The "Recent known values" are from our dashboard history — use them to pick the **matching series**. If a candidate is wildly larger/smaller than those points (e.g. 5×), it is the wrong row.
 
+## Index 18 — רצח נשים
+- All women murdered in the year, any motive: the total of the table קורבנות רצח נשים - כללי.
+- NOT only women murdered by a partner, and not all murder victims.
+- The table lists several years: take the edition year only.
+- Typical magnitude ~17–46 (2025 = 46; 2024 = 35; 2023 = 32).
+
 ## Index 19 — תיקים במשטרה
 - Total investigation files opened nationally that year (תיקים שנפתחו / סה״כ תיקים).
 - Typical magnitude ~280k–310k (2023 ≈ 302,946).

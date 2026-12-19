@@ -211,21 +211,21 @@ export const OFFICE_KPI_SOURCES: OfficeKpiSource[] = [
     "family": "document",
     "docKey": "iaa_monthly_stats",
     "params": {
-      "row": "total passengers"
+      "field": "international_passengers"
     },
     "currentSource": "https://www.iaa.gov.il/about/aeronautical-information/annualreport/",
-    "notes": "IAA monthly statistics (xlsx/pdf). CBS airport series are national aggregates / charters — not a clean Ben-Gurion total match for site history. Stays document (Tier B file) for now."
+    "notes": "IAA monthly activity reports, one PDF per month. International passengers (arriving + departing), excluding domestic flights and transit; this is the series the site has always shown. Parsed without an LLM and matches the site history 2021–2025 (within 1%, usually 0.02%)."
   },
   {
     "key": 31,
-    "adapter": "document:mot_public_transport_summary",
+    "adapter": "document:cbs_public_transport_validations",
     "family": "document",
-    "docKey": "mot_public_transport_summary",
+    "docKey": "cbs_public_transport_validations",
     "params": {
-      "anchor": "נסיעות"
+      "section": "BUS SERVICES ON SCHEDULED LINES"
     },
-    "currentSource": "https://www.gov.il/BlobFolder/reports/special_reports/he/%D7%A8%D7%99%D7%9B%D7%95%D7%96%20%D7%A0%D7%AA%D7%95%D7%A0%D7%99%D7%9D%20%D7%9E%D7%A8%D7%9B%D7%96%D7%99%D7%99%D7%9D%20%D7%91%D7%AA%D7%97%D7%91%D7%95%D7%A8%D7%94%20%D7%94%D7%A6%D7%99%D7%91%D7%95%D7%A8%D7%99%D7%AA%20%D7%A2%D7%93%202023.pptx",
-    "notes": "Annual MOT public-transport summary (pptx). No matching CBS bus-trips series found against site history. Stays document for now."
+    "currentSource": "https://www.cbs.gov.il/he/publications/Pages/2026/תחבורה-ובטיחות-בדרכים-שנתון-סטטיסטי-לישראל-2026-מספר-77.aspx",
+    "notes": "CBS yearbook table of public transport trip validations (Ministry of Transport data), bus section, published every August. Read without an LLM. The site uses it from 2019, the first year CBS published (2019–2021 leave out East Jerusalem companies). 2015–2018 stay from the ministry's older summary (pptx)."
   },
   {
     "key": 34,
@@ -258,12 +258,13 @@ export const OFFICE_KPI_SOURCES: OfficeKpiSource[] = [
     "docKey": null,
     "params": {
       "codes": [
-        "0040"
+        "0040",
+        "0079"
       ],
       "field": "net_executed"
     },
-    "currentSource": "https://next.obudget.org/i/budget/0040/2025?q=%D7%9E%D7%A9%D7%A8%D7%93%20%D7%94%D7%AA%D7%97%D7%91%D7%95%D7%A8%D7%94&dd=all",
-    "notes": "FLAG: ministry section only (~₪0.5B)."
+    "currentSource": "https://next.obudget.org/i/budget/0040/2025",
+    "notes": "Full office total: ordinary section 0040 plus development section 0079, net_executed / ביצוע בפועל. Child sections such as 004053, 004054, and 007951 are already inside those parents."
   },
   {
     "key": 27,
@@ -602,6 +603,299 @@ export const OFFICE_KPI_SOURCES: OfficeKpiSource[] = [
     },
     "currentSource": "https://public.tableau.com/views/_17478098558190/sheet1?%3Alanguage=en-US&%3Asid=&%3Adisplay_count=n&%3Aorigin=viz_share_link&%3AshowVizHome=no",
     "notes": "Existing values are rounded (620,000,000,000) — likely typed in manually."
+  },
+  {
+    "key": 23,
+    "adapter": "obudget",
+    "family": "obudget",
+    "docKey": null,
+    "params": {
+      "codes": [
+        "0015"
+      ],
+      "field": "net_executed"
+    },
+    "currentSource": "https://next.obudget.org/i/budget/0015/2025",
+    "notes": "Full ministry section 0015, net_executed / ביצוע בפועל."
+  },
+  {
+    "key": 70,
+    "adapter": "obudget",
+    "family": "obudget",
+    "docKey": null,
+    "params": {
+      "codes": [
+        "0004"
+      ],
+      "subtract": [
+        "00045203",
+        "00045212",
+        "00045213"
+      ],
+      "field": "net_executed"
+    },
+    "currentSource": "https://next.obudget.org/i/budget/0004/2025",
+    "notes": "Section 0004 minus diaspora 00045203, heritage 00045212, and settlement 00045213, which have their own office tiles."
+  },
+  {
+    "key": 71,
+    "adapter": "obudget",
+    "family": "obudget",
+    "docKey": null,
+    "params": {
+      "codes": [
+        "0034"
+      ],
+      "field": "net_executed"
+    },
+    "currentSource": "https://next.obudget.org/i/budget/0034/2025",
+    "notes": null
+  },
+  {
+    "key": 72,
+    "adapter": "obudget",
+    "family": "obudget",
+    "docKey": null,
+    "params": {
+      "codes": [
+        "0038"
+      ],
+      "field": "net_executed"
+    },
+    "currentSource": "https://next.obudget.org/i/budget/0038/2025",
+    "notes": null
+  },
+  {
+    "key": 73,
+    "adapter": "obudget",
+    "family": "obudget",
+    "docKey": null,
+    "params": {
+      "codes": [
+        "00045212"
+      ],
+      "field": "net_executed"
+    },
+    "currentSource": "https://next.obudget.org/i/budget/00045212/2025",
+    "notes": null
+  },
+  {
+    "key": 74,
+    "adapter": "obudget",
+    "family": "obudget",
+    "docKey": null,
+    "params": {
+      "codes": [
+        "001940"
+      ],
+      "field": "net_executed"
+    },
+    "currentSource": "https://next.obudget.org/i/budget/001940/2025",
+    "notes": "Science section only. Culture and sport stay on 001941–001943."
+  },
+  {
+    "key": 75,
+    "adapter": "obudget",
+    "family": "obudget",
+    "docKey": null,
+    "params": {
+      "codes": [
+        "0033"
+      ],
+      "field": "net_executed"
+    },
+    "currentSource": "https://next.obudget.org/i/budget/0033/2025",
+    "notes": null
+  },
+  {
+    "key": 76,
+    "adapter": "obudget",
+    "family": "obudget",
+    "docKey": null,
+    "params": {
+      "codes": [
+        "00045213"
+      ],
+      "field": "net_executed"
+    },
+    "currentSource": "https://next.obudget.org/i/budget/00045213/2025",
+    "notes": null
+  },
+  {
+    "key": 77,
+    "adapter": "obudget",
+    "family": "obudget",
+    "docKey": null,
+    "params": {
+      "codes": [
+        "0024"
+      ],
+      "field": "net_executed"
+    },
+    "currentSource": "https://next.obudget.org/i/budget/0024/2025",
+    "notes": "Section 0024 already includes HMO and hospital purchases. Do not add 0093 or 0094."
+  },
+  {
+    "key": 79,
+    "adapter": "obudget",
+    "family": "obudget",
+    "docKey": null,
+    "params": {
+      "codes": [
+        "0008"
+      ],
+      "field": "net_executed"
+    },
+    "currentSource": "https://next.obudget.org/i/budget/0008/2025",
+    "notes": null
+  },
+  {
+    "key": 80,
+    "adapter": "obudget",
+    "family": "obudget",
+    "docKey": null,
+    "params": {
+      "codes": [
+        "0030",
+        "00045203"
+      ],
+      "field": "net_executed"
+    },
+    "currentSource": "https://next.obudget.org/i/budget/0030/2025",
+    "notes": "Aliyah section 0030 plus diaspora section 00045203."
+  },
+  {
+    "key": 81,
+    "adapter": "obudget",
+    "family": "obudget",
+    "docKey": null,
+    "params": {
+      "codes": [
+        "0009"
+      ],
+      "field": "net_executed"
+    },
+    "currentSource": "https://next.obudget.org/i/budget/0009/2025",
+    "notes": null
+  },
+  {
+    "key": 82,
+    "adapter": "obudget",
+    "family": "obudget",
+    "docKey": null,
+    "params": {
+      "codes": [
+        "0037"
+      ],
+      "field": "net_executed"
+    },
+    "currentSource": "https://next.obudget.org/i/budget/0037/2025",
+    "notes": null
+  },
+  {
+    "key": 83,
+    "adapter": "obudget",
+    "family": "obudget",
+    "docKey": null,
+    "params": {
+      "codes": [
+        "0026"
+      ],
+      "field": "net_executed"
+    },
+    "currentSource": "https://next.obudget.org/i/budget/0026/2025",
+    "notes": null
+  },
+  {
+    "key": 84,
+    "adapter": "obudget",
+    "family": "obudget",
+    "docKey": null,
+    "params": {
+      "codes": [
+        "0023",
+        "0036"
+      ],
+      "field": "net_executed"
+    },
+    "currentSource": "https://next.obudget.org/i/budget/0023/2025",
+    "notes": "Labor 0023 plus welfare 0036."
+  },
+  {
+    "key": 85,
+    "adapter": "obudget",
+    "family": "obudget",
+    "docKey": null,
+    "params": {
+      "codes": [
+        "001941",
+        "001942",
+        "001943"
+      ],
+      "field": "net_executed"
+    },
+    "currentSource": "https://next.obudget.org/i/budget/001941/2025",
+    "notes": null
+  },
+  {
+    "key": 86,
+    "adapter": "obudget",
+    "family": "obudget",
+    "docKey": null,
+    "params": {
+      "codes": [
+        "0039"
+      ],
+      "field": "net_executed"
+    },
+    "currentSource": "https://next.obudget.org/i/budget/0039/2025",
+    "notes": null
+  },
+  {
+    "key": 87,
+    "adapter": "obudget",
+    "family": "obudget",
+    "docKey": null,
+    "params": {
+      "codes": [
+        "0029",
+        "0070",
+        "0042"
+      ],
+      "field": "net_executed"
+    },
+    "currentSource": "https://next.obudget.org/i/budget/0029/2025",
+    "notes": "Ordinary housing 0029 plus development 0070 and grants 0042."
+  },
+  {
+    "key": 88,
+    "adapter": "obudget",
+    "family": "obudget",
+    "docKey": null,
+    "params": {
+      "codes": [
+        "0006",
+        "0018",
+        "0068"
+      ],
+      "field": "net_executed"
+    },
+    "currentSource": "https://next.obudget.org/i/budget/0006/2025",
+    "notes": "Interior 0006 plus local authorities 0018 and population authority 0068."
+  },
+  {
+    "key": 89,
+    "adapter": "obudget",
+    "family": "obudget",
+    "docKey": null,
+    "params": {
+      "codes": [
+        "0022"
+      ],
+      "field": "net_executed"
+    },
+    "currentSource": "https://next.obudget.org/i/budget/0022/2025",
+    "notes": null
   }
 ]
 
@@ -658,8 +952,8 @@ export const OFFICE_KPI_DOCUMENTS: Record<string, OfficeKpiDocumentSpec> = {
   },
   "iaa_monthly_stats": {
     "docKey": "iaa_monthly_stats",
-    "title": "סטטיסטיקה חודשית רשות שדות התעופה",
-    "extractor": "xlsx_table",
+    "title": "דוחות פעילות חודשיים – נתב״ג (רשות שדות התעופה)",
+    "extractor": "pdf_table",
     "frequency": "monthly",
     "pages": [
       "https://www.iaa.gov.il/about/aeronautical-information/annualreport/"
@@ -667,6 +961,17 @@ export const OFFICE_KPI_DOCUMENTS: Record<string, OfficeKpiDocumentSpec> = {
     "seedUrls": [],
     "indexes": [
       30
+    ]
+  },
+  "cbs_public_transport_validations": {
+    "docKey": "cbs_public_transport_validations",
+    "title": "תיקופי נסיעות בתחבורה ציבורית – שנתון סטטיסטי לישראל (הלמ״ס)",
+    "extractor": "xlsx_sections",
+    "frequency": "yearly",
+    "pages": [],
+    "seedUrls": [],
+    "indexes": [
+      31
     ]
   },
   "btl_poverty_report": {

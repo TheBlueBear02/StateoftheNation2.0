@@ -21,6 +21,7 @@ import { IndexLedger } from './IndexLedger'
 import { HeroChartSkeleton, IndexLedgerSkeleton } from './HomeSkeletons'
 import { KnessetSeats } from './KnessetSeats'
 import { GovernmentSection } from './GovernmentSection'
+import { FaqSection } from './FaqSection'
 import { QuoteSection } from './QuoteSection'
 import { usePeopleGender } from './usePeopleGender'
 import { buildGovSummary } from '../../lib/homeGovernment'
@@ -191,6 +192,8 @@ export function HomePage() {
           knessetId={activeKnesset?.id ?? null}
           knessetNumber={activeKnesset?.knessetNumber ?? null}
         />
+
+        <FaqSection />
       </main>
       <SiteFooter />
     </div>

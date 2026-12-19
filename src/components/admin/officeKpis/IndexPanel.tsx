@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { releaseWindow } from '../../../lib/officeKpiPeriods'
 import { keyStart, nextKey, periodKey } from '../../../lib/adminCoverage'
 import {
@@ -13,7 +13,9 @@ import {
   TIER_HE,
   type OfficeKpiCandidate,
 } from '../../../lib/officeKpiPipeline'
+import { publicLink } from '../../../lib/officeKpiSourceLink'
 import { formatDate, formatDateTime, formatNumber, periodWords, timeAgo } from '../adminFormat'
+import { bulkApprovable } from './bulkApprove'
 import type { MatrixRow } from './model'
 import { SourcesSection } from './SourcesSection'
 
@@ -86,7 +88,7 @@ function Spark({ row }: { row: MatrixRow }) {
       <path className="ad-spark__line" d={line} />
       {lastI >= 0 ? <circle className="ad-spark__last" cx={x(lastI)} cy={y(pts[lastI]!.v)} r="3.5" /> : null}
       {extra.map((p, i) => (
-        <circle key={p.d} className="ad-spark__new" cx={x(pts.length + i)} cy={y(p.v)} r="5" />
+        <circle key={`${p.d}-${i}`} className="ad-spark__new" cx={x(pts.length + i)} cy={y(p.v)} r="5" />
       ))}
       <text className="ad-spark__lab" x={x(0)} y={H - 6} textAnchor="start">
         {periodWords(all[0]!.d, freq)}
@@ -98,26 +100,48 @@ function Spark({ row }: { row: MatrixRow }) {
   )
 }
 
+/** What is typed in each card now, so approve-all publishes corrections and not the original value. */
+type Drafts = Map<number, { value: string; link: string }>
+
 function CandidateReview({
   candidate,
   frequency,
+  drafts,
+  locked,
   onDone,
 }: {
   candidate: OfficeKpiCandidate
   frequency: 'yearly' | 'monthly'
+  drafts: RefObject<Drafts>
+  /** True while approve-all is running. */
+  locked: boolean
   onDone: () => void
 }) {
   const [value, setValue] = useState(String(candidate.value))
+  const [link, setLink] = useState(candidate.publicSourceUrl ?? '')
   const [busy, setBusy] = useState<null | 'approve' | 'reject'>(null)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const quote = typeof candidate.evidence?.quote === 'string' ? candidate.evidence.quote : null
   const page = candidate.evidence?.page
   const changed = Number(value) !== candidate.value
+  const off = locked || busy !== null
+
+  useEffect(() => {
+    const map = drafts.current
+    map.set(candidate.id, { value, link })
+    return () => {
+      map.delete(candidate.id)
+    }
+  }, [drafts, candidate.id, value, link])
 
   async function act(action: 'approve' | 'reject') {
     const n = Number(value)
     if (action === 'approve' && !Number.isFinite(n)) {
       setMsg({ ok: false, text: 'הערך אינו מספר' })
+      return
+    }
+    if (action === 'approve' && link.trim() && !publicLink(link)) {
+      setMsg({ ok: false, text: 'קישור המקור צריך להתחיל ב־https://' })
       return
     }
     setBusy(action)
@@ -126,10 +150,15 @@ function CandidateReview({
       candidateId: candidate.id,
       action,
       value: action === 'approve' && changed ? n : undefined,
+      sourceUrl: action === 'approve' && candidate.canReplaceSource ? link.trim() : undefined,
     })
     setBusy(null)
     if (!res.ok) {
       setMsg({ ok: false, text: res.error })
+      return
+    }
+    if (res.source === 'failed') {
+      setMsg({ ok: false, text: 'הערך פורסם, אבל קישור המקור לא עודכן' })
       return
     }
     setMsg({ ok: true, text: action === 'approve' ? 'פורסם באתר' : 'נדחה' })
@@ -179,6 +208,23 @@ function CandidateReview({
           פתיחת המקור לבדיקה
         </a>
       ) : null}
+      {candidate.canReplaceSource ? (
+        <label className="ad-link-field">
+          <span>קישור למקור באתר</span>
+          <input
+            type="url"
+            value={link}
+            onChange={(e) => setLink(e.target.value)}
+            placeholder="https://"
+            disabled={off}
+          />
+          <small>
+            {link.trim()
+              ? 'באישור, הקישור של המדד יתעדכן אם זו הנקודה האחרונה בסדרה.'
+              : 'בלי קישור, המקור שמוצג באתר לא ישתנה.'}
+          </small>
+        </label>
+      ) : null}
       <div className="ad-review">
         <label className="ad-sr" htmlFor={`v${candidate.id}`}>
           ערך לפרסום
@@ -188,16 +234,114 @@ function CandidateReview({
           inputMode="decimal"
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          disabled={busy !== null}
+          disabled={off}
         />
-        <button type="button" className="ad-btn ad-btn--blue" disabled={busy !== null} onClick={() => act('approve')}>
+        <button type="button" className="ad-btn ad-btn--blue" disabled={off} onClick={() => act('approve')}>
           {busy === 'approve' ? 'מפרסם…' : changed ? 'פרסום הערך המתוקן' : 'אישור ופרסום'}
         </button>
-        <button type="button" className="ad-btn" disabled={busy !== null} onClick={() => act('reject')}>
+        <button type="button" className="ad-btn" disabled={off} onClick={() => act('reject')}>
           {busy === 'reject' ? 'דוחה…' : 'דחייה'}
         </button>
         {msg ? <span className={msg.ok ? 'ad-review__msg is-ok' : 'ad-review__msg is-bad'}>{msg.text}</span> : null}
       </div>
+    </div>
+  )
+}
+
+/** Publishes every pending value of the index, oldest first, after a second click. */
+function ApproveAll({
+  candidates,
+  frequency,
+  drafts,
+  busy,
+  setBusy,
+  onDone,
+}: {
+  candidates: OfficeKpiCandidate[]
+  frequency: 'yearly' | 'monthly'
+  drafts: RefObject<Drafts>
+  busy: boolean
+  setBusy: (busy: boolean) => void
+  onDone: () => void
+}) {
+  const [asking, setAsking] = useState(false)
+  const [done, setDone] = useState(0)
+  const [error, setError] = useState<string | null>(null)
+  const { list, skipped } = bulkApprovable(candidates)
+  const flagged = list.filter((c) => c.flags.length > 0).length
+
+  async function run() {
+    const items = list.map((c) => {
+      const draft = drafts.current.get(c.id)
+      return { c, value: draft ? draft.value.trim() : String(c.value), link: draft?.link.trim() ?? c.publicSourceUrl ?? '' }
+    })
+    const bad = items.find(
+      (i) => !i.value || !Number.isFinite(Number(i.value)) || (i.c.canReplaceSource && i.link && !publicLink(i.link)),
+    )
+    setError(null)
+    setAsking(false)
+    if (bad) {
+      setError(`הערך או הקישור של ${periodWords(bad.c.recordedAt, frequency)} לא תקינים. שום ערך לא פורסם.`)
+      return
+    }
+    setBusy(true)
+    setDone(0)
+    let published = 0
+    let linkFailed = false
+    for (const { c, value, link } of items) {
+      const res = await reviewOfficeKpiCandidate({
+        candidateId: c.id,
+        action: 'approve',
+        value: Number(value) !== c.value ? Number(value) : undefined,
+        sourceUrl: c.canReplaceSource ? link : undefined,
+        announce: published === 0,
+      })
+      if (!res.ok) {
+        setError(`פורסמו ${published} מתוך ${items.length}. נעצר ב־${periodWords(c.recordedAt, frequency)}: ${res.error}`)
+        break
+      }
+      linkFailed ||= res.source === 'failed'
+      published += 1
+      setDone(published)
+    }
+    if (published === items.length && linkFailed) setError('הערכים פורסמו, אבל קישור המקור לא עודכן')
+    setBusy(false)
+    if (published > 0) onDone()
+  }
+
+  if (list.length < 2 && !busy && !error) return null
+  return (
+    <div className="ad-bulk">
+      {busy ? (
+        <button type="button" className="ad-btn ad-btn--blue" disabled>
+          <span role="status">{`מפרסם ${done} מתוך ${list.length}…`}</span>
+        </button>
+      ) : asking ? (
+        <>
+          <p>
+            {`לפרסם באתר ${list.length} ערכים?`}
+            {flagged > 0 ? ` ${flagged === 1 ? 'אחד מהם מסומן' : `${flagged} מהם מסומנים`} כחריג.` : ''}
+          </p>
+          <button type="button" className="ad-btn ad-btn--blue" onClick={run}>
+            כן, לפרסם הכול
+          </button>
+          <button type="button" className="ad-btn" onClick={() => setAsking(false)}>
+            ביטול
+          </button>
+        </>
+      ) : list.length >= 2 ? (
+        <button type="button" className="ad-btn ad-btn--blue" onClick={() => setAsking(true)}>
+          {`אישור הכול (${list.length})`}
+        </button>
+      ) : null}
+      {skipped > 0 && !busy ? (
+        <small>{`${skipped} ערכים לא נכללים, כי יש כמה ערכים לאותה תקופה. צריך לבחור ביניהם ידנית.`}</small>
+      ) : null}
+      {error ? (
+        <p className="is-bad" role="alert">
+          {error}
+        </p>
+      ) : null}
     </div>
   )
 }
@@ -215,6 +359,8 @@ export function IndexPanel({
   onReviewed: () => void
 }) {
   const closeRef = useRef<HTMLButtonElement>(null)
+  const drafts = useRef<Drafts>(new Map())
+  const [bulkBusy, setBulkBusy] = useState(false)
   const reg = row.index.registry
   const check = row.index.check
   const freq = reg?.frequency ?? 'yearly'
@@ -251,8 +397,23 @@ export function IndexPanel({
           {row.index.candidates.length > 0 ? (
             <>
               <h3>לאישור</h3>
+              <ApproveAll
+                candidates={row.index.candidates}
+                frequency={freq}
+                drafts={drafts}
+                busy={bulkBusy}
+                setBusy={setBulkBusy}
+                onDone={onReviewed}
+              />
               {row.index.candidates.map((c) => (
-                <CandidateReview key={c.id} candidate={c} frequency={freq} onDone={onReviewed} />
+                <CandidateReview
+                  key={c.id}
+                  candidate={c}
+                  frequency={freq}
+                  drafts={drafts}
+                  locked={bulkBusy}
+                  onDone={onReviewed}
+                />
               ))}
             </>
           ) : null}

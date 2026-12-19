@@ -36,6 +36,8 @@ police_yearbook:
     - "מתנדבי"
     - "תאונות דרכים"
     - "תאונות"
+    - "קורבנות רצח נשים"
+    - "רצח נשים"
     # Reversed-Hebrew forms (pdfplumber often emits RTL tables backwards)
     - "בכר שומש הבינג"
     - "בכר ךותמ הבינג"
@@ -43,8 +45,12 @@ police_yearbook:
     - "םדא חוכ"
     - "םירצעמ"
     - "םיבדנתמ"
+    - "םישנ חצר"
   prompt: prompts/police_yearbook.md
   indexes:
+    18:
+      label: "רצח נשים"
+      definition: "סה״כ נשים שנרצחו בשנה, מכל מניע (לוח קורבנות רצח נשים - כללי). לא רק רצח בידי בן זוג. אופייני ~17–46 (2025≈46)."
     19:
       label: "תיקים במשטרה"
       definition: "סה״כ תיקי חקירה שנפתחו במשטרה בשנה (ארצי). לא קבוצת עבירה בודדת. אופייני ~280k–310k (2023≈302946)."
@@ -127,22 +133,46 @@ shabak_monthly:
       quote_must_not_include: ["מעצר", "םירצעמ", "פצוע", "םיעוצפ"]
 
 iaa_monthly_stats:
-  title: "סטטיסטיקה חודשית רשות שדות התעופה"
-  extractor: xlsx_table
+  title: "דוחות פעילות חודשיים – נתב״ג (רשות שדות התעופה)"
+  # One PDF per month; the summary page is read by arithmetic, without an LLM.
+  extractor: pdf_table
   frequency: monthly
   discover:
     page: "https://www.iaa.gov.il/about/aeronautical-information/annualreport/"
-    link_regex: '(?i)(passenger|נוסעים|statistics|סטטיסטי).*\.(xlsx|xls|csv)$|\.(xlsx|xls)$'
-    edition_from: link_text
-  # Layout confirmed after first successful parse + review approval.
+    link_regex: '/media/.+\.pdf$'
+    edition_from: hebrew_month_year
+    # Some file names leave the year out; it is in the section heading above the link.
+    year_heading_regex: 'לשנת\s*(20\d{2})'
+  # No LLM cost, so a long gap closes in one night.
+  max_docs_per_run: 24
   table:
-    sheet: 0
-    # Placeholder — fill once a real IAA workbook is captured.
-    header_row: 0
-    date_column: null
-    value_columns: {}
+    max_pages: 8
   indexes:
-    30: {label: "נוסעים בנתב\"ג", definition: "סה״כ נוסעים בנתב״ג לחודש", field: total_passengers}
+    30: {label: "נוסעים בנתב\"ג", definition: "סה״כ נוסעים בטיסות בינלאומיות בנתב״ג לחודש (נכנסים + יוצאים, ללא מעבר וללא טיסות פנים)", field: international_passengers}
+
+cbs_public_transport_validations:
+  title: "תיקופי נסיעות בתחבורה ציבורית – שנתון סטטיסטי לישראל (הלמ״ס)"
+  # Excel table, read without an LLM. The data comes from the Ministry of Transport.
+  extractor: xlsx_sections
+  frequency: yearly
+  discover:
+    years_back: 2
+    sharepoint:
+      site: "https://www.cbs.gov.il/he/publications"
+      root: "DocLib/{year}"
+      folder_regex: 'shnaton.*transport'
+      # By title: the table number moves between editions.
+      title_regex: 'תיקופי נסיעות בשירותי תחבורה ציבורית'
+      page_template: "https://www.cbs.gov.il/he/publications/Pages/{year}/תחבורה-ובטיחות-בדרכים-שנתון-סטטיסטי-לישראל-{year}-מספר-{number}.aspx"
+  table:
+    title_regex: 'תיקופי נסיעות בשירותי תחבורה ציבורית'
+    total_header: "סך הכל"
+    # The site keeps whole thousands, cut and not rounded (681,710,587 → 681,710,000).
+    floor_to: 1000
+    # CBS has no bus trip counts before 2019 (first published in July 2025).
+    first_year: 2019
+  indexes:
+    31: {label: "נסיעות באוטובסים", definition: "סה״כ תיקופי נסיעות באוטובוסים בקווים קבועים בשנה (ללא רכבת, רכבת קלה, כרמלית ורכבלית)", section: "BUS SERVICES ON SCHEDULED LINES"}
 
 btl_poverty_report:
   title: "דוח העוני של הביטוח הלאומי"

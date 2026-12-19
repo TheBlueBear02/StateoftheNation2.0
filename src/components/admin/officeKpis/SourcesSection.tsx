@@ -9,6 +9,7 @@ import {
   type OfficeKpiDocument,
 } from '../../../lib/officeKpiPipeline'
 import { hostOf, sourcesFor, type SourceKind } from '../../../lib/officeKpiSources'
+import { publicLink } from '../../../lib/officeKpiSourceLink'
 import { formatDate, timeAgo } from '../adminFormat'
 import { fileInUse } from './fileInUse'
 
@@ -45,16 +46,19 @@ function Upload({
   const fileRef = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<File | null>(null)
   const [edition, setEdition] = useState(() => defaultEdition(frequency, new Date()))
+  const [link, setLink] = useState('')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const monthly = frequency === 'monthly'
   const editionOk = monthly ? /^20\d{2}-(0[1-9]|1[0-2])$/.test(edition) : /^20\d{2}$/.test(edition)
 
+  const linkOk = !link.trim() || publicLink(link) !== null
+
   async function send() {
-    if (!file || !editionOk) return
+    if (!file || !editionOk || !linkOk) return
     setBusy(true)
     setMsg(null)
-    const res = await uploadOfficeKpiDocument({ docKey, edition, file })
+    const res = await uploadOfficeKpiDocument({ docKey, edition, file, publicUrl: link.trim() })
     setBusy(false)
     if (!res.ok) {
       setMsg({ ok: false, text: res.error })
@@ -62,6 +66,7 @@ function Upload({
     }
     setMsg({ ok: true, text: res.replaced ? 'הקובץ כבר היה ברשימה, עודכן' : 'הועלה' })
     setFile(null)
+    setLink('')
     if (fileRef.current) fileRef.current.value = ''
     onUploaded()
   }
@@ -93,10 +98,22 @@ function Upload({
             aria-invalid={!editionOk}
           />
         </label>
-        <button type="button" className="ad-btn ad-btn--blue" disabled={!file || !editionOk || busy} onClick={send}>
+        <button type="button" className="ad-btn ad-btn--blue" disabled={!file || !editionOk || !linkOk || busy} onClick={send}>
           {busy ? 'מעלה…' : 'העלאה'}
         </button>
       </div>
+      <label className="ad-link-field">
+        <span>קישור ציבורי למקור</span>
+        <input
+          type="url"
+          value={link}
+          onChange={(e) => setLink(e.target.value)}
+          placeholder="https://"
+          disabled={busy}
+          aria-invalid={!linkOk}
+        />
+        <small>יוצג באתר אחרי שתאשר ערך חדש מהקובץ. הקובץ עצמו לא ציבורי.</small>
+      </label>
       <p className="ad-up__note">
         PDF, Excel או CSV.{' '}
         {PIPELINE_READS_UPLOADS
@@ -159,6 +176,11 @@ function Files({ docKey, frequency }: { docKey: string; frequency: string | null
                 ) : (
                   <span className="ad-files__n">{name}</span>
                 )}
+                {d.publicUrl ? (
+                  <a className="ad-files__n" href={d.publicUrl} target="_blank" rel="noreferrer">
+                    קישור ציבורי: {hostOf(d.publicUrl)}
+                  </a>
+                ) : null}
               </li>
             )
           })}

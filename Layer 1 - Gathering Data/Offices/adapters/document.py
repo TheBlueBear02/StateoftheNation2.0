@@ -1,6 +1,7 @@
 """Document adapter — discover → download (sha256 dedupe) → extract.
 
-Enabled when OFFICE_KPI_DOCUMENTS=true (or --documents on the CLI). Until then the
+Enabled when OFFICE_KPI_DOCUMENTS=true (or --documents on the CLI), or for chosen
+sources only: OFFICE_KPI_DOCUMENTS=iaa_monthly_stats,police_yearbook. Until then the
 planner keeps document indexes as no_adapter so the nightly API run stays unchanged.
 
 params on each kpi_sources entry stay small (anchor/field); per-document discovery
@@ -26,6 +27,8 @@ from doc_cache import download, download_local, persist_to_store
 from discover import DiscoveredDoc, discover, discover_all
 from documents_registry import DocSpec, load_documents
 from extractors.pdf_llm import extract_pdf_llm
+from extractors.pdf_table import extract_pdf_table
+from extractors.xlsx_sections import extract_xlsx_sections
 from extractors.xlsx_table import extract_xlsx_table
 from models import Observation
 from periods import next_period, period_end
@@ -40,7 +43,23 @@ MAX_MONTHLY_DOCS = int(os.environ.get("MAX_MONTHLY_DOCS_PER_NIGHT", "6"))
 def documents_enabled(flag: bool | None = None) -> bool:
     if flag is not None:
         return flag
-    return os.environ.get("OFFICE_KPI_DOCUMENTS", "").strip().lower() in {"1", "true", "yes"}
+    return _documents_setting() in _ON or bool(enabled_doc_keys())
+
+
+_ON = {"1", "true", "yes"}
+_OFF = {"", "0", "false", "no"}
+
+
+def _documents_setting() -> str:
+    return os.environ.get("OFFICE_KPI_DOCUMENTS", "").strip().lower()
+
+
+def enabled_doc_keys() -> set[str] | None:
+    """The doc_keys listed in OFFICE_KPI_DOCUMENTS, or None when it is a plain on/off."""
+    raw = _documents_setting()
+    if raw in _ON | _OFF:
+        return None
+    return {k.strip() for k in raw.split(",") if k.strip()}
 
 
 def _fixture_for(doc_key: str) -> Path | None:
@@ -213,8 +232,13 @@ class DocumentAdapter:
             return True
 
         missing = [(m, d) for m, d in selected if not _month_complete(m)]
-        queue = missing if missing else selected[-MAX_MONTHLY_DOCS:]
-        queue = queue[:MAX_MONTHLY_DOCS]
+        if not missing and spec.extractor == "pdf_table" and not self.force_refresh:
+            # Re-reading the same files gives the same numbers; wait for the next report.
+            log.info("document[%s]: no new monthly report yet", spec.key)
+            return []
+        cap = int(spec.raw.get("max_docs_per_run") or MAX_MONTHLY_DOCS)
+        queue = missing if missing else selected[-cap:]
+        queue = queue[:cap]
 
         log.info(
             "document[%s]: extracting %d monthly PDF(s): %s",
@@ -224,6 +248,7 @@ class DocumentAdapter:
         )
 
         out: list[Observation] = []
+        errors: list[str] = []
         for month, found in queue:
             try:
                 cached = download(found, spec.key)
@@ -241,6 +266,10 @@ class DocumentAdapter:
                 out.extend(obs)
             except Exception as exc:  # noqa: BLE001
                 log.exception("document[%s] month %s failed: %s", spec.key, month, exc)
+                errors.append(f"{month:%Y-%m}: {exc}")
+        if errors and not out:
+            # Every file failed (e.g. a new layout): show it in the attention report.
+            raise AdapterError("; ".join(errors))
         return out
 
     def _extract(
@@ -262,6 +291,12 @@ class DocumentAdapter:
                 history_by_key=self.history_by_key,
                 force_refresh=self.force_refresh,
             )
+        if spec.extractor == "pdf_table":
+            return extract_pdf_table(
+                spec, cached, entries, since=since, today=today, history_by_key=self.history_by_key
+            )
         if spec.extractor == "xlsx_table":
             return extract_xlsx_table(spec, cached, entries, since=since, today=today)
+        if spec.extractor == "xlsx_sections":
+            return extract_xlsx_sections(spec, cached, entries, since=since, today=today)
         raise AdapterError(f"document[{spec.key}]: unsupported extractor {spec.extractor!r}")

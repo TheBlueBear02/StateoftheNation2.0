@@ -37,11 +37,31 @@ function rangeOptions(series: HomeSeries): RangeOption[] {
       ]
 }
 
+function StoryPauseIcon() {
+  return (
+    <svg viewBox="0 0 12 12" aria-hidden="true">
+      <rect x="2" y="1.5" width="2.6" height="9" />
+      <rect x="7.4" y="1.5" width="2.6" height="9" />
+    </svg>
+  )
+}
+
+function StoryPlayIcon() {
+  return (
+    <svg viewBox="0 0 12 12" aria-hidden="true">
+      <path d="M3.2 1.6v8.8L10.4 6 3.2 1.6z" />
+    </svg>
+  )
+}
+
 /**
  * Hero "story line" chart: auto-advancing carousel over the hot indexes,
  * built on the shared mechanic-C pieces (scrub, readout, expand popup, table).
  * Auto-advance pauses on hover / focus, while the popup is open, and stops
- * for good once the reader scrubs or steps through the data.
+ * for good once the reader scrubs or steps through the data. On phone
+ * viewports hover does not hold the fill, so the charts keep swapping.
+ * A pause/resume toggle on the left of the story lines holds or restarts
+ * auto-advance.
  */
 export function HeroIndexChart({
   slides,
@@ -58,6 +78,7 @@ export function HeroIndexChart({
   const [hover, setHover] = useState(false)
   const [focusWithin, setFocusWithin] = useState(false)
   const [interacted, setInteracted] = useState(false)
+  const [userPaused, setUserPaused] = useState(false)
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const phone = useMediaQuery('(max-width: 640px)')
   const gutter = phone ? 28 : 34
@@ -82,8 +103,17 @@ export function HeroIndexChart({
 
   if (!slide || !series) return null
 
-  const held = hover || focusWithin || open || interacted
+  const stopped = userPaused || interacted
+  const held = (hover && !phone) || focusWithin || open || stopped
   const autoplay = !reducedMotion && count > 1
+  const toggleAutoplay = () => {
+    if (stopped) {
+      setUserPaused(false)
+      setInteracted(false)
+    } else {
+      setUserPaused(true)
+    }
+  }
 
   const readout = (mode: ChartMode) => {
     const floor = mode === 'popup' ? win.start : 0
@@ -171,33 +201,49 @@ export function HeroIndexChart({
       aria-label="מדדי הממשלה"
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
-      onFocus={() => setFocusWithin(true)}
+      onFocus={(event) => {
+        const target = event.target as HTMLElement
+        setFocusWithin(!target.closest('.hm-prog__toggle'))
+      }}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocusWithin(false)
       }}
     >
       {count > 1 ? (
-        <div className="hm-prog" role="tablist" aria-label="בחירת גרף">
-          {slides.map((s, i) => (
+        <div className="hm-prog-row">
+          {autoplay ? (
             <button
-              key={`${s.series.key}-${i === active ? 'on' : 'off'}`}
               type="button"
-              role="tab"
-              aria-selected={i === active}
-              aria-label={`${s.series.office}: ${s.series.title}`}
-              className={
-                i < active ? 'is-done' : i === active ? (autoplay ? 'is-active' : 'is-done') : undefined
-              }
-              style={{ ['--slide-ms' as string]: `${SLIDE_MS}ms` }}
-              onClick={() => {
-                setInteracted(false)
-                onActiveChange(i)
-              }}
-              onAnimationEnd={() => {
-                if (i === active) onActiveChange((active + 1) % count)
-              }}
-            />
-          ))}
+              className="hm-prog__toggle"
+              aria-label={stopped ? 'המשך' : 'השהה'}
+              title={stopped ? 'המשך' : 'השהה'}
+              onClick={toggleAutoplay}
+            >
+              {stopped ? <StoryPlayIcon /> : <StoryPauseIcon />}
+            </button>
+          ) : null}
+          <div className="hm-prog" role="tablist" aria-label="בחירת גרף">
+            {slides.map((s, i) => (
+              <button
+                key={`${s.series.key}-${i === active ? 'on' : 'off'}`}
+                type="button"
+                role="tab"
+                aria-selected={i === active}
+                aria-label={`${s.series.office}: ${s.series.title}`}
+                className={
+                  i < active ? 'is-done' : i === active ? (autoplay ? 'is-active' : 'is-done') : undefined
+                }
+                style={{ ['--slide-ms' as string]: `${SLIDE_MS}ms` }}
+                onClick={() => {
+                  setInteracted(false)
+                  onActiveChange(i)
+                }}
+                onAnimationEnd={() => {
+                  if (i === active) onActiveChange((active + 1) % count)
+                }}
+              />
+            ))}
+          </div>
         </div>
       ) : null}
 

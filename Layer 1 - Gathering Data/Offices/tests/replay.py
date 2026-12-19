@@ -61,6 +61,7 @@ class ReplayObudget:
         out = []
         for t in tasks:
             codes = {str(c) for c in t.entry.params["codes"]}
+            codes.update(str(c) for c in t.entry.params.get("subtract") or [])
             out += obudget_obs(t, [r for r in self.rows if r["code"] in codes], "replay")
         return out
 

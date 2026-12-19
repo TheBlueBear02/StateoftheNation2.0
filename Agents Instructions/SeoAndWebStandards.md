@@ -45,7 +45,7 @@ Set `robots: { index: false, follow: false }` on:
 
 ## JSON-LD
 
-- Home: `WebSite` + nested `Organization` publisher.
+- Home: `WebSite` + nested `Organization` publisher, plus `FAQPage` from the homepage Q&A (`src/lib/homeFaq.ts`).
 - Elections index: `WebPage` + `BreadcrumbList` + `ItemList` of confirmed parties.
 - Polls: `WebPage` + `BreadcrumbList` + `ItemList` of last-N seat averages (links to party URLs).
 - Party pages: `WebPage` with `about: PoliticalParty`, `BreadcrumbList`, and candidate `ItemList` when loaded.

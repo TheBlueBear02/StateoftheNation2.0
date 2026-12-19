@@ -84,7 +84,8 @@ def plan(
         def item(action: str, reason: str, overdue: bool = False) -> PlanItem:
             return PlanItem(e, latest, target, window, action, reason, overdue, attempts)
 
-        has_adapter = e.adapter_family in implemented
+        # A single document source can be on by itself ("document:iaa_monthly_stats").
+        has_adapter = e.adapter_family in implemented or e.adapter in implemented
         overdue = today > window[1]
 
         if not has_adapter:

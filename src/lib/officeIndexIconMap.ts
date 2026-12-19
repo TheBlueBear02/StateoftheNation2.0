@@ -2,6 +2,12 @@
 export const OFFICE_INDEX_ICON_BY_NAME: Record<string, string> = {
   "אחוז אבטלה": "/images/offices/משרד האוצר/אבטלה.svg",
   "אינפלציה": "/images/offices/משרד האוצר/אינפלציה.svg",
+  "שיעור הפשיעה": "/images/offices/המשרד לביטחון לאומי/kpi/שיעור הפשיעה.svg",
+  "פריצות לבתים": "/images/offices/המשרד לביטחון לאומי/kpi/התפרצויות לבתי דירה.svg",
+  "שוטרים שעזבו את המשטרה": "/images/offices/המשרד לביטחון לאומי/kpi/שוטרים שעזבו.svg",
+  "סחיטה ודמי חסות": "/images/offices/המשרד לביטחון לאומי/kpi/סחיטה ודמי חסות.svg",
+  "תאונות דרכים חמורות": "/images/offices/משרד התחבורה/תאונות דרכים חמורות.svg",
+  "דוחות תנועה": "/images/offices/המשרד לביטחון לאומי/policy/דוחות תנועה.svg",
   "אמון במשטרה": "/images/offices/המשרד לביטחון לאומי/kpi/אמון במשטרה.svg",
   "בוגרי תואר ראשון": "/images/offices/משרד החינוך/בוגרי תואר ראשון.svg",
   "בוגרי תואר שלישי": "/images/offices/משרד החינוך/בוגרי תואר שלישי.svg",
