@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { NextRequest } from 'next/server'
 import { OFFICE_KPI_REGISTRY } from '@/content/officeKpiRegistry'
+import { israelDay } from '@/lib/siteUpdateDedupe'
 import {
   isCurrentThroughExpected,
   officesMatch,
@@ -887,8 +888,10 @@ async function handleReview(request: NextRequest, client: SupabaseClient) {
       candidate.index_id,
     )
     const indexName = meta?.name ?? `מדד ${candidate.index_id}`
-    const dedupeKey = `${PIPELINE_ID}:publish:${candidate.id}:${candidate.recorded_at}`
-    const headline = `דשבורד הממשלה עודכן — ${indexName}`
+    const now = new Date()
+    // One row per index per day: approving more values only moves its time forward.
+    const dedupeKey = `${PIPELINE_ID}:publish:${candidate.index_id}:${israelDay(now)}`
+    const headline = `נתונים חדשים נוספו למדד ${indexName}`
     await client.from('site_updates').upsert(
       {
         event_type: PIPELINE_ID,
@@ -902,7 +905,7 @@ async function handleReview(request: NextRequest, client: SupabaseClient) {
           published: 1,
         },
         dedupe_key: dedupeKey,
-        occurred_at: new Date().toISOString(),
+        occurred_at: now.toISOString(),
       },
       { onConflict: 'dedupe_key' },
     )
