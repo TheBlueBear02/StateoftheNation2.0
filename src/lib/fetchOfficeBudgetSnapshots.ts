@@ -170,6 +170,11 @@ export async function fetchOfficeBudgetSnapshots(_officeIds: number[] = []): Pro
       period: periodForLabel(latest.label),
       display,
       href: `/government/dashboard?office=${row.office_id}&index=${row.id}`,
+      years: points.map((p) => ({
+        year: Number(yearOf(p.label)) || Number(p.recorded_at.slice(0, 4)),
+        value: toNumber(p.value),
+        label: p.label,
+      })),
     }
     byOfficeId.set(row.office_id, snap)
     for (const officeName of namesById.get(row.office_id) ?? []) {

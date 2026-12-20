@@ -1,4 +1,4 @@
-import { normalizeGovernmentDutyDesc } from './governmentStructure'
+import { deputyPositionTitle, normalizeGovernmentDutyDesc } from './governmentStructure'
 import type { MinisterAppointmentRow, OfficeRow } from './supabase'
 
 const GENERIC_KM_DUTIES = new Set(['חבר כנסת', 'חברת כנסת'])
@@ -28,9 +28,11 @@ export function formatMembershipDuty(dutyDesc: string | null | undefined): strin
 }
 
 export function formatMinisterAppointmentRole(
-  appointment: Pick<MinisterAppointmentRow, 'duty_desc' | 'is_acting' | 'office'>,
+  appointment: Pick<MinisterAppointmentRow, 'duty_desc' | 'position_type_id' | 'is_acting' | 'office'>,
 ): string | null {
-  const duty = normalizeGovernmentDutyDesc(appointment.duty_desc)
+  const duty =
+    normalizeGovernmentDutyDesc(appointment.duty_desc) ||
+    deputyPositionTitle(appointment.position_type_id)
 
   if (duty) {
     return duty

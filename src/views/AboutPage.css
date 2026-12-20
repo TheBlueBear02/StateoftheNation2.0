@@ -1,0 +1,75 @@
+/* /about in the redesigned style. Tokens and shared hm-* pieces come from home.css. */
+
+.hm-about { display: flex; flex-direction: column; min-height: 100vh; }
+.hm-about main { flex: 1; }
+
+.hm-ab-hero { padding-block: clamp(28px, 4vw, 48px) clamp(36px, 4.6vw, 64px); }
+.hm-ab-hero__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 7.4fr) minmax(0, 4.6fr);
+  column-gap: clamp(28px, 5vw, 72px);
+  align-items: center;
+}
+.hm-ab-hero__bear { display: block; width: min(100%, 340px); height: auto; justify-self: center; }
+/* home.css centres .hm-h1 on phones; here it heads right-aligned text. */
+.hm-about .hm-ab-hero .hm-h1 { text-align: start; }
+.hm-ab-lead {
+  margin: 0 0 18px;
+  max-width: 34em;
+  font-size: clamp(18px, 1.5vw, 21px);
+  font-weight: 500;
+  line-height: 1.6;
+}
+.hm-ab-text {
+  margin: 0 0 30px;
+  max-width: 34em;
+  font-size: clamp(18px, 1.5vw, 21px);
+  line-height: 1.6;
+  color: var(--ink2);
+}
+
+.hm-ab-author { border-top: 1px solid var(--rule); padding-block: clamp(34px, 4.6vw, 64px) clamp(48px, 6vw, 80px); }
+.hm-ab-card {
+  display: flex;
+  align-items: center;
+  gap: clamp(22px, 3vw, 40px);
+  padding: clamp(16px, 1.8vw, 24px);
+  background: #f4f5f6;
+  border-radius: 16px;
+}
+.hm-ab-card__photo {
+  flex: none;
+  display: block;
+  width: 210px;
+  height: 280px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+.hm-ab-card__body { min-width: 0; }
+.hm-ab-card__body h2 { margin: 0 0 12px; font-size: clamp(24px, 2.2vw, 30px); line-height: 1.25; }
+.hm-ab-card__body p { margin: 0; max-width: 42em; font-size: 17px; line-height: 1.7; color: var(--ink2); }
+.hm-ab-socials { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0 0; padding: 0; list-style: none; }
+.hm-ab-socials a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  transition: color 0.15s;
+}
+.hm-ab-socials a:hover { color: var(--blue-ink); }
+
+@media (max-width: 1020px) {
+  .hm-ab-hero__grid { grid-template-columns: minmax(0, 1fr); row-gap: 32px; }
+  .hm-ab-hero__bear { width: min(100%, 220px); }
+  .hm-ab-lead, .hm-ab-text { max-width: none; }
+}
+@media (max-width: 640px) {
+  .hm-ab-card { flex-direction: column; align-items: stretch; }
+  /* 4:5 also crops away the rounded corners baked into the image file. */
+  .hm-ab-card__photo { width: 100%; height: auto; aspect-ratio: 4 / 5; }
+}

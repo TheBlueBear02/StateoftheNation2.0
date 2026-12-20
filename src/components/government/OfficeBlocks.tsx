@@ -4,12 +4,20 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import type { GovernmentAppointment, GovernmentOfficeGroup } from '../../lib/governmentStructure'
 import { getInitials, resolveFactionColor, tintColor } from '../../lib/hemicycle'
+import { useMediaQuery } from '../home/useMediaQuery'
 import { useReveal } from '../home/useReveal'
 
 const PAGE_SIZE = 9
+const PHONE_PAGE_SIZE = 6
+/** More than this makes cards uneven; the office page lists everyone. */
+const MAX_PEOPLE = 2
 
 function officeLead(group: GovernmentOfficeGroup): GovernmentAppointment | null {
   return group.ministers[0] ?? group.deputies[0] ?? null
+}
+
+function officeSize(group: GovernmentOfficeGroup): number {
+  return group.ministers.length + group.deputies.length
 }
 
 function officeKey(group: GovernmentOfficeGroup): string {
@@ -21,21 +29,27 @@ type OfficeBlocksProps = {
   loading: boolean
 }
 
-/** Office cards on `/government`: lead minister portrait + office name. */
+/** Office cards on `/government`: lead minister portrait, office name, and its first people with their roles. */
 export function OfficeBlocks({ officeGroups, loading }: OfficeBlocksProps) {
   const reveal = useReveal<HTMLUListElement>()
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
+  // Same breakpoint as the one-column grid in government-home.css.
+  const pageSize = useMediaQuery('(max-width: 640px)') ? PHONE_PAGE_SIZE : PAGE_SIZE
+  const [pages, setPages] = useState(1)
+  const visibleCount = pages * pageSize
   const officeSetKey = officeGroups.map(officeKey).join('|')
 
   useEffect(() => {
-    setVisibleCount(PAGE_SIZE)
+    setPages(1)
   }, [officeSetKey])
 
   if (!loading && officeGroups.length === 0) return null
 
-  const shown = officeGroups.slice(0, visibleCount)
+  // Most ministers and deputies first; ties keep the incoming order.
+  const shown = [...officeGroups]
+    .sort((a, b) => officeSize(b) - officeSize(a))
+    .slice(0, visibleCount)
   const hasMore = visibleCount < officeGroups.length
-  const showingAll = officeGroups.length > PAGE_SIZE && !hasMore
+  const showingAll = officeGroups.length > pageSize && !hasMore
 
   return (
     <section className="hm-gov-offices" aria-labelledby="hm-gov-offices-h">
@@ -44,7 +58,7 @@ export function OfficeBlocks({ officeGroups, loading }: OfficeBlocksProps) {
       </h2>
       {loading && officeGroups.length === 0 ? (
         <ul className="hm-gov-offices__grid" aria-hidden="true">
-          {Array.from({ length: PAGE_SIZE }, (_, i) => (
+          {Array.from({ length: pageSize }, (_, i) => (
             <li key={i} className="hm-gov-office hm-gov-office--skel" />
           ))}
         </ul>
@@ -56,6 +70,7 @@ export function OfficeBlocks({ officeGroups, loading }: OfficeBlocksProps) {
               const color = lead
                 ? resolveFactionColor(lead.factionId, lead.factionColor, lead.factionName)
                 : '#c5c9cf'
+              const people = [...group.ministers, ...group.deputies].slice(0, MAX_PEOPLE)
               const body = (
                 <>
                   <span className="hm-gov-office__pic">
@@ -73,7 +88,15 @@ export function OfficeBlocks({ officeGroups, loading }: OfficeBlocksProps) {
                   </span>
                   <span className="hm-gov-office__text">
                     <strong>{group.officeName}</strong>
-                    {lead ? <small>{lead.fullName}</small> : null}
+                    {people.map((person) => (
+                      <span key={person.id} className="hm-gov-office__person">
+                        <b>{person.fullName}</b>
+                        {/* With no role on record, roleTitle falls back to the office name. */}
+                        {person.roleTitle !== person.officeName ? (
+                          <small>{person.roleTitle}</small>
+                        ) : null}
+                      </span>
+                    ))}
                   </span>
                 </>
               )
@@ -94,7 +117,7 @@ export function OfficeBlocks({ officeGroups, loading }: OfficeBlocksProps) {
             <button
               type="button"
               className="hm-gov-offices__more"
-              onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
+              onClick={() => setPages((count) => count + 1)}
             >
               הצג עוד
             </button>
@@ -104,7 +127,7 @@ export function OfficeBlocks({ officeGroups, loading }: OfficeBlocksProps) {
               type="button"
               className="hm-gov-offices__more"
               onClick={() => {
-                setVisibleCount(PAGE_SIZE)
+                setPages(1)
                 document.getElementById('hm-gov-offices-h')?.scrollIntoView({ block: 'start' })
               }}
             >

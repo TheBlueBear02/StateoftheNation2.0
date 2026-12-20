@@ -14,6 +14,7 @@ import { useCurrentTermLabel } from '../hooks/useCurrentTermLabel'
 import { useGovernmentList } from '../hooks/useGovernmentList'
 import { useGovernmentMinisters } from '../hooks/useGovernmentMinisters'
 import { useOfficeBudgets } from '../hooks/useOfficeBudgets'
+import { budgetsForYear, budgetYearForTerm } from '../lib/governmentOfficeBudget'
 import { buildGovSummary } from '../lib/homeGovernment'
 import type { GovernmentOption } from '../lib/supabase'
 import '../components/home/home.css'
@@ -60,6 +61,21 @@ export function GovernmentPage() {
     loading: budgetsLoading,
     error: budgetsError,
   } = useOfficeBudgets(officeIds)
+
+  const termStart = selectedGovernment?.startDate ?? null
+  const termEnd = selectedGovernment?.endDate ?? null
+  const budgetYear = useMemo(
+    () => budgetYearForTerm(byOfficeId.values(), termStart, termEnd),
+    [byOfficeId, termStart, termEnd],
+  )
+  const yearBudgetsById = useMemo(
+    () => budgetsForYear(byOfficeId, budgetYear),
+    [byOfficeId, budgetYear],
+  )
+  const yearBudgetsByName = useMemo(
+    () => budgetsForYear(byOfficeName, budgetYear),
+    [byOfficeName, budgetYear],
+  )
 
   const govPersonIds = useMemo(
     () => [...new Set(appointments.map((a) => a.personId))],
@@ -131,8 +147,10 @@ export function GovernmentPage() {
               <OfficeBlocks officeGroups={officeGroups} loading={pageLoading} />
               <OfficeTreemapBoard
                 officeGroups={officeGroups}
-                budgetsByOfficeId={byOfficeId}
-                budgetsByOfficeName={byOfficeName}
+                governmentNumber={selectedGovernment?.governmentNumber ?? null}
+                budgetYear={budgetYear}
+                budgetsByOfficeId={yearBudgetsById}
+                budgetsByOfficeName={yearBudgetsByName}
                 loading={pageLoading || budgetsLoading}
               />
             </div>

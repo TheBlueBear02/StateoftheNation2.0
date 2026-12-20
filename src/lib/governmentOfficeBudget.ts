@@ -1,5 +1,11 @@
 import type { IndexDisplay } from '../components/home/homeIndexes'
 
+export type OfficeBudgetYear = {
+  year: number
+  value: number
+  label: string
+}
+
 export type OfficeBudgetSnapshot = {
   officeId: number
   indexId: number
@@ -8,6 +14,8 @@ export type OfficeBudgetSnapshot = {
   period: string
   display: IndexDisplay
   href: string
+  /** Every budget year on record, oldest first. */
+  years: OfficeBudgetYear[]
 }
 
 export type OfficeBudgetLabel = {
@@ -31,6 +39,36 @@ const SECURITY_MATCH_KEYS = [
   'משטרה',
   'משרד המשטרה',
 ] as const
+
+/**
+ * Earlier names of the same ministry, matched exactly. Only list a name when the budget
+ * series has the same scope: standalone welfare or labor (series sums both), aliyah without
+ * diaspora, and the old industry-trade-employment ministry are left out on purpose.
+ */
+const RENAMED_OFFICES: readonly (readonly string[])[] = [
+  ['משרד החקלאות וביטחון המזון', 'משרד החקלאות ופיתוח הכפר'],
+  [
+    'משרד האנרגיה והתשתיות',
+    'משרד האנרגיה',
+    'משרד האנרגיה והמים',
+    'משרד התשתיות הלאומיות, האנרגיה והמים',
+    'משרד התשתיות הלאומיות',
+  ],
+  ['משרד הכלכלה והתעשייה', 'משרד הכלכלה'],
+  ['משרד העבודה והרווחה', 'משרד העבודה, הרווחה והשירותים החברתיים'],
+  [
+    'משרד החדשנות, המדע והטכנולוגיה',
+    'משרד המדע והטכנולוגיה',
+    'משרד המדע, הטכנולוגיה והחלל',
+  ],
+  ['משרד הבינוי והשיכון', 'משרד הבינוי'],
+  [
+    'משרד התחבורה והבטיחות בדרכים',
+    'משרד התחבורה, התשתיות הלאומיות והבטיחות בדרכים',
+  ],
+  ['משרד המורשת, החוסן הלאומי והלכידות החברתית', 'משרד המורשת'],
+  ['משרד המנהלות וההתיישבות', 'משרד ההתיישבות', 'משרד ההתיישבות והמשימות הלאומיות'],
+]
 
 function normalizeOfficeName(name: string): string {
   return name.replace(/\s+/g, ' ').trim()
@@ -57,6 +95,9 @@ export function officeBudgetMatchKeys(name: string): string[] {
   if (stripped) keys.add(stripped)
   if (isSecurityOfficeName(base) || (stripped && isSecurityOfficeName(stripped))) {
     for (const alias of SECURITY_MATCH_KEYS) keys.add(alias)
+  }
+  for (const names of RENAMED_OFFICES) {
+    if (names.includes(base)) for (const name of names) keys.add(name)
   }
   return [...keys]
 }
@@ -87,6 +128,50 @@ export function resolveOfficeBudget(
     if (match) return match
   }
   return null
+}
+
+/**
+ * The one budget year shown for a government: the latest year on record inside the term
+ * (start and end years included). A government newer than the data gets the newest year;
+ * one that ended before the data starts gets null.
+ */
+export function budgetYearForTerm(
+  budgets: Iterable<OfficeBudgetSnapshot>,
+  startDate: string | null,
+  endDate: string | null,
+): number | null {
+  if (!startDate) return null
+  const years = new Set<number>()
+  for (const snap of budgets) {
+    for (const y of snap.years) if (y.value > 0) years.add(y.year)
+  }
+  if (years.size === 0) return null
+  const newest = Math.max(...years)
+  const from = Number(startDate.slice(0, 4))
+  if (from > newest) return newest
+  const to = endDate ? Number(endDate.slice(0, 4)) : Infinity
+  const inTerm = [...years].filter((year) => year >= from && year <= to)
+  return inTerm.length > 0 ? Math.max(...inTerm) : null
+}
+
+/** Budgets of one year. Offices with no budget that year are dropped. */
+export function budgetsForYear<K>(
+  budgets: ReadonlyMap<K, OfficeBudgetSnapshot>,
+  year: number | null,
+): Map<K, OfficeBudgetSnapshot> {
+  const result = new Map<K, OfficeBudgetSnapshot>()
+  if (year == null) return result
+  for (const [key, snap] of budgets) {
+    const match = snap.years.find((y) => y.year === year && y.value > 0)
+    if (!match) continue
+    result.set(key, {
+      ...snap,
+      latestValue: match.value,
+      latestLabel: match.label,
+      period: String(year),
+    })
+  }
+  return result
 }
 
 /** Compact ₪ label for the treemap and detail panel. */

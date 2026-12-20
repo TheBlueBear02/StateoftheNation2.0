@@ -15,13 +15,13 @@ export function useOfficeBudgets(officeIds: number[]): UseOfficeBudgetsResult {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const key = [...new Set(officeIds.filter((id) => id != null))].sort((a, b) => a - b).join(',')
+  // The fetch returns every office's budgets, so it runs once and not again per government.
+  const enabled = officeIds.length > 0
 
   useEffect(() => {
     let cancelled = false
-    const ids = key ? key.split(',').map(Number) : []
 
-    if (ids.length === 0) {
+    if (!enabled) {
       setByOfficeId(new Map())
       setByOfficeName(new Map())
       setLoading(false)
@@ -32,7 +32,7 @@ export function useOfficeBudgets(officeIds: number[]): UseOfficeBudgetsResult {
     void (async () => {
       setLoading(true)
       setError(null)
-      const result = await fetchOfficeBudgetSnapshots(ids)
+      const result = await fetchOfficeBudgetSnapshots()
       if (cancelled) return
       setByOfficeId(result.byOfficeId)
       setByOfficeName(result.byOfficeName)
@@ -43,7 +43,7 @@ export function useOfficeBudgets(officeIds: number[]): UseOfficeBudgetsResult {
     return () => {
       cancelled = true
     }
-  }, [key])
+  }, [enabled])
 
   return { byOfficeId, byOfficeName, loading, error }
 }

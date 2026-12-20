@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
+  budgetsForYear,
+  budgetYearForTerm,
   budgetTreemapWeight,
   floorTreemapWeights,
   formatOfficeBudget,
@@ -20,8 +22,32 @@ function snap(officeId: number, value: number): OfficeBudgetSnapshot {
     period: '2025',
     display: { unit: 'מיליארד ₪', divisor: 1e9, decimals: 1 },
     href: `/government/dashboard?office=${officeId}`,
+    years: [{ year: 2025, value, label: '2025' }],
   }
 }
+
+describe('budget year of a government', () => {
+  const years = [2020, 2021, 2022, 2025].map((year) => ({ year, value: year, label: String(year) }))
+  const budgets = new Map([[1, { ...snap(1, 2025), years }]])
+  const yearFor = (start: string, end: string | null) =>
+    budgetYearForTerm(budgets.values(), start, end)
+
+  it('uses the latest year inside the term', () => {
+    assert.equal(yearFor('2021-06-13', '2022-12-29'), 2022)
+    assert.equal(yearFor('2022-12-29', '2026-12-10'), 2025)
+  })
+  it('uses the newest year for a government newer than the data', () => {
+    assert.equal(yearFor('2026-12-10', null), 2025)
+  })
+  it('has no year for a government that ended before the data', () => {
+    assert.equal(yearFor('2003-02-27', '2006-05-04'), null)
+    assert.equal(budgetsForYear(budgets, null).size, 0)
+  })
+  it('keeps only budgets of the chosen year', () => {
+    assert.equal(budgetsForYear(budgets, 2021).get(1)?.latestValue, 2021)
+    assert.equal(budgetsForYear(budgets, 2023).size, 0)
+  })
+})
 
 describe('pickBudgetIndexRow', () => {
   it('prefers the exact תקציב index over longer budget names', () => {
@@ -44,6 +70,11 @@ describe('officeBudgetMatchKeys', () => {
   it('strips the משרד prefix so האוצר still matches', () => {
     const keys = officeBudgetMatchKeys('משרד האוצר')
     assert.ok(keys.includes('האוצר'))
+  })
+
+  it('links earlier names of the same ministry, but not narrower ministries', () => {
+    assert.ok(officeBudgetMatchKeys('משרד החקלאות ופיתוח הכפר').includes('משרד החקלאות וביטחון המזון'))
+    assert.ok(!officeBudgetMatchKeys('משרד הרווחה והביטחון החברתי').includes('משרד העבודה והרווחה'))
   })
 })
 

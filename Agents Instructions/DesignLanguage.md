@@ -83,7 +83,7 @@ Parent section / Section page / Current item
 | `/government/[officeId]` | `הממשלה` → `/government` / {office name} |
 | `/piplines` | `צינורות נתונים` |
 | `/piplines/docs/{id}` | `צינורות נתונים` → `/piplines` / תיעוד |
-| `/about` | `אודות` |
+| `/about` | none — top-level page, the label only repeated the title |
 | `/terms` | `תנאי שימוש` |
 
 ### Usage

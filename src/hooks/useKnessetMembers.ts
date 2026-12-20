@@ -232,8 +232,9 @@ export function useKnessetMembers(
           .in('person_id', personIds),
         supabase
           .from('minister_appointments')
+          // `*` so the page still loads where position_type_id has not been added yet.
           .select(
-            'person_id, duty_desc, is_acting, office:offices(name, knesset_category_name)',
+            '*, office:offices(name, knesset_category_name)',
           )
           .in('person_id', personIds)
           .lte('start_date', refDate)

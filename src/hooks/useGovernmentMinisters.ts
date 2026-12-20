@@ -180,6 +180,7 @@ function normalizeAppointments(
       dutyDesc: row.duty_desc,
       officeName,
       isActing: row.is_acting,
+      positionTypeId: row.position_type_id,
     })
     const faction = factionMap.get(row.person_id)
 
@@ -191,7 +192,7 @@ function normalizeAppointments(
       imageUrl: person?.image_url ?? null,
       officeName,
       roleTitle,
-      roleKind: classifyGovernmentRole(row.duty_desc, officeName),
+      roleKind: classifyGovernmentRole(row.duty_desc, officeName, row.position_type_id),
       isActing: row.is_acting,
       factionId: faction?.factionId ?? null,
       factionName: faction?.factionName ?? null,
@@ -232,8 +233,9 @@ export function useGovernmentMinisters(
 
       const { data, error: queryError } = await supabase
         .from('minister_appointments')
+        // `*` so the page still loads where position_type_id has not been added yet.
         .select(
-          'id, person_id, government_id, office_id, start_date, end_date, duty_desc, is_acting, person:people(full_name, image_url), office:offices(name, knesset_category_name)',
+          '*, person:people(full_name, image_url), office:offices(name, knesset_category_name)',
         )
         .eq('government_id', government.id)
         .order('office_id')

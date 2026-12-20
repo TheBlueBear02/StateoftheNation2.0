@@ -272,6 +272,8 @@ export type IndexDataRow = {
 export type MinisterAppointmentRow = {
   person_id: number
   duty_desc: string | null
+  /** KNS_Position id; undefined until the column is added. */
+  position_type_id?: number | null
   is_acting: boolean
   office: OfficeRow | OfficeRow[] | null
 }
@@ -284,6 +286,8 @@ export type GovernmentAppointmentRow = {
   start_date: string | null
   end_date: string | null
   duty_desc: string | null
+  /** KNS_Position id; undefined until the column is added. */
+  position_type_id?: number | null
   is_acting: boolean
   person: KnessetPerson | KnessetPerson[] | null
   office: OfficeRow | OfficeRow[] | null

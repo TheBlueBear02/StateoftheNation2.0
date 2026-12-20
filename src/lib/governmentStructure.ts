@@ -68,12 +68,29 @@ export function normalizeGovernmentDutyDesc(
 ): string {
   const duty = normalizeText(dutyDesc)
 
-  if (!duty) {
+  // OData sometimes holds a placeholder such as "." instead of a role.
+  if (!/\p{L}/u.test(duty)) {
     return ''
   }
 
   // Government 38 OData typo: "סדן ראש הממשלה" → "סגן ראש הממשלה"
   return duty.replaceAll('סדן ראש הממשלה', 'סגן ראש הממשלה')
+}
+
+/** Prime Minister in KNS_Position, including an acting one. */
+const PRIME_MINISTER_POSITION = 45
+
+/** Deputy-minister types in KNS_Position. */
+const DEPUTY_POSITION_TITLES: ReadonlyMap<number, string> = new Map([
+  [40, 'סגן שר'],
+  [59, 'סגנית שר'],
+  [285079, 'סגן שרה'],
+  [285080, 'סגנית שרה'],
+])
+
+/** Title for a deputy minister whose duty text is empty; null for every other type. */
+export function deputyPositionTitle(positionTypeId: number | null | undefined): string | null {
+  return positionTypeId != null ? DEPUTY_POSITION_TITLES.get(positionTypeId) ?? null : null
 }
 
 function startsWithAny(value: string, prefixes: string[]): boolean {
@@ -109,6 +126,32 @@ function comparePeople(
   return left.fullName.localeCompare(right.fullName, 'he')
 }
 
+/** Extra, portfolio-less, or stand-in ministers, who come after the office's own minister. */
+function isSecondaryMinister(person: Pick<GovernmentAppointment, 'roleTitle' | 'isActing'>): boolean {
+  return (
+    person.isActing ||
+    startsWithAny(person.roleTitle, [
+      'שר נוסף',
+      'שרה נוספת',
+      'שר במשרד',
+      'שרה במשרד',
+      'שר בלי תיק',
+      'שרה בלי תיק',
+      'ממל', // ממלא / ממלאת מקום, and the OData typo ממלר
+      'מ"מ',
+    ])
+  )
+}
+
+/** Within one office: role rank, then the office's own minister, then by name. */
+function compareOfficeMinisters(left: GovernmentAppointment, right: GovernmentAppointment): number {
+  return (
+    ROLE_PRIORITY[left.roleKind] - ROLE_PRIORITY[right.roleKind] ||
+    Number(isSecondaryMinister(left)) - Number(isSecondaryMinister(right)) ||
+    comparePeople(left, right)
+  )
+}
+
 function isPrimeMinisterOffice(officeName: string): boolean {
   return officeName.includes('ראש הממשלה')
 }
@@ -124,11 +167,13 @@ function isPrimeMinisterRole(duty: string): boolean {
 export function classifyGovernmentRole(
   dutyDesc: string | null | undefined,
   officeName: string | null | undefined,
+  positionTypeId?: number | null,
 ): GovernmentRoleKind {
   const duty = normalizeGovernmentDutyDesc(dutyDesc)
   const office = normalizeText(officeName)
 
   if (
+    deputyPositionTitle(positionTypeId) != null ||
     startsWithAny(duty, ['סגן שר', 'סגנית שר']) ||
     startsWithAny(office, ['סגן שר', 'סגנית שר'])
   ) {
@@ -151,7 +196,7 @@ export function classifyGovernmentRole(
     return 'alternatePrimeMinister'
   }
 
-  if (isPrimeMinisterRole(duty)) {
+  if (positionTypeId === PRIME_MINISTER_POSITION || isPrimeMinisterRole(duty)) {
     return 'primeMinister'
   }
 
@@ -170,13 +215,16 @@ export function formatGovernmentRoleTitle({
   dutyDesc,
   officeName,
   isActing,
+  positionTypeId,
 }: {
   dutyDesc: string | null | undefined
   officeName: string | null | undefined
   isActing: boolean
+  positionTypeId?: number | null
 }): string {
   const duty = normalizeGovernmentDutyDesc(dutyDesc)
-  const title = duty || normalizeText(officeName) || 'שר/ה'
+  const title =
+    duty || deputyPositionTitle(positionTypeId) || normalizeText(officeName) || 'שר/ה'
 
   if (
     isActing &&
@@ -337,7 +385,7 @@ export function buildGovernmentOfficeGroups(
   return [...byOffice.values()]
     .map((group) => ({
       ...group,
-      ministers: [...group.ministers].sort(comparePeople),
+      ministers: [...group.ministers].sort(compareOfficeMinisters),
       deputies: [...group.deputies].sort(comparePeople),
     }))
     .sort(compareOffices)

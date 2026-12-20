@@ -36,6 +36,9 @@ const MAP_GAP = 2
 /** Soft floor so name + budget fit; map height scales with office count. */
 const MIN_BLOCK_W = 158
 const MIN_BLOCK_H = 84
+/** Below this width the board is one column, shown a few offices at a time. */
+const STACK_WIDTH = 560
+const STACK_PAGE_SIZE = 6
 
 function peopleForOffice(group: GovernmentOfficeGroup): GovernmentAppointment[] {
   return [...group.ministers, ...group.deputies]
@@ -94,14 +97,20 @@ type OfficeItem = {
 
 export type OfficeTreemapBoardProps = {
   officeGroups: GovernmentOfficeGroup[]
+  governmentNumber: number | null
+  /** The year every budget on the map belongs to; null when the term has none. */
+  budgetYear: number | null
+  /** Budgets of `budgetYear` only. */
   budgetsByOfficeId: ReadonlyMap<number, OfficeBudgetSnapshot>
   budgetsByOfficeName: ReadonlyMap<string, OfficeBudgetSnapshot>
   loading?: boolean
 }
 
-/** Finviz-style office heatmap sized by the latest תקציב index when one exists. */
+/** Finviz-style office heatmap sized by each office's budget in `budgetYear`. */
 export function OfficeTreemapBoard({
   officeGroups,
+  governmentNumber,
+  budgetYear,
   budgetsByOfficeId,
   budgetsByOfficeName,
   loading = false,
@@ -111,6 +120,7 @@ export function OfficeTreemapBoard({
   const detailReveal = useReveal<HTMLElement>()
   const [mapWidth, setMapWidth] = useState(0)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [stackCount, setStackCount] = useState(STACK_PAGE_SIZE)
 
   const setMap = useCallback(
     (el: HTMLDivElement | null) => {
@@ -150,16 +160,30 @@ export function OfficeTreemapBoard({
     }))
   }, [officeGroups, budgetsByOfficeId, budgetsByOfficeName])
 
+  const stacked = mapWidth > 0 && mapWidth < STACK_WIDTH
+  // On the stacked board, the largest budgets come first and the rest wait behind הצג עוד.
+  const visibleItems = useMemo(
+    () =>
+      stacked
+        ? [...items]
+            .sort((a, b) => b.weight - a.weight || a.id.localeCompare(b.id))
+            .slice(0, stackCount)
+        : items,
+    [items, stacked, stackCount],
+  )
+
   const mapHeight = useMemo(() => {
     const w = mapWidth || 800
-    const n = Math.max(1, items.length)
+    const n = Math.max(1, visibleItems.length)
     const fromRatio = Math.round(w * 0.55)
     const fromMinArea = Math.ceil((n * MIN_BLOCK_W * MIN_BLOCK_H) / w)
-    const fromStack = w < 560 ? n * 54 : 0
-    return Math.min(w < 560 ? 1600 : 1280, Math.max(400, fromRatio, fromMinArea, fromStack))
-  }, [mapWidth, items.length])
+    // At least as tall as it is wide, so the layout keeps its single column.
+    const fromStack = stacked ? Math.max(n * 54, w) : 0
+    return Math.min(stacked ? 1600 : 1280, Math.max(400, fromRatio, fromMinArea, fromStack))
+  }, [mapWidth, stacked, visibleItems.length])
 
   useEffect(() => {
+    setStackCount(STACK_PAGE_SIZE)
     if (items.length === 0) {
       setSelectedId(null)
       return
@@ -186,7 +210,7 @@ export function OfficeTreemapBoard({
   const blocks = useMemo(
     () =>
       layoutOfficeBudgetTreemap(
-        items.map((item) => ({
+        visibleItems.map((item) => ({
           id: item.id,
           weight: item.weight,
           order: item.budget && item.budget.latestValue > 0 ? item.budget.latestValue : -1,
@@ -195,11 +219,14 @@ export function OfficeTreemapBoard({
         layoutHeight,
         MAP_GAP,
       ),
-    [items, layoutWidth, layoutHeight],
+    [visibleItems, layoutWidth, layoutHeight],
   )
 
   const blockById = useMemo(() => new Map(blocks.map((b) => [b.id, b])), [blocks])
-  const selected = items.find((i) => i.id === selectedId) ?? null
+  // A selected office hidden behind הצג עוד gives way to the first card on the board.
+  const selected = visibleItems.find((i) => i.id === selectedId) ?? visibleItems[0] ?? null
+  const hasMore = stacked && stackCount < items.length
+  const showingAll = stacked && items.length > STACK_PAGE_SIZE && !hasMore
 
   if (loading) {
     return (
@@ -209,12 +236,25 @@ export function OfficeTreemapBoard({
     )
   }
 
-  if (items.length === 0) return null
+  if (items.length === 0) {
+    return (
+      <section className="hm-gov-of" aria-labelledby="hm-gov-of-h">
+        <h2 id="hm-gov-of-h" className="hm-gov-of__title">
+          תקציב משרדי הממשלה
+        </h2>
+        <p className="hm-gov-of__none" role="status">
+          {governmentNumber != null
+            ? `אין נתוני תקציב לשנות הכהונה של הממשלה ה־${governmentNumber}`
+            : 'אין נתוני תקציב לשנות הכהונה של ממשלה זו'}
+        </p>
+      </section>
+    )
+  }
 
   return (
     <section className="hm-gov-of" aria-labelledby="hm-gov-of-h">
       <h2 id="hm-gov-of-h" className="hm-gov-of__title">
-        תקציב משרדי הממשלה
+        {budgetYear != null ? `תקציב משרדי הממשלה בשנת ${budgetYear}` : 'תקציב משרדי הממשלה'}
       </h2>
 
       <div
@@ -223,12 +263,12 @@ export function OfficeTreemapBoard({
         style={{ height: mapHeight }}
         role="listbox"
         aria-label="משרדי הממשלה לפי תקציב"
-        aria-activedescendant={selectedId ? `hm-gov-of-b-${selectedId}` : undefined}
+        aria-activedescendant={selected ? `hm-gov-of-b-${selected.id}` : undefined}
       >
-        {items.map((item, i) => {
+        {visibleItems.map((item, i) => {
           const rect = blockById.get(item.id)
           if (!rect) return null
-          const on = item.id === selectedId
+          const on = item.id === selected?.id
 
           return (
             <button
@@ -270,6 +310,32 @@ export function OfficeTreemapBoard({
           )
         })}
       </div>
+
+      {hasMore ? (
+        <button
+          type="button"
+          className="hm-gov-offices__more"
+          onClick={() => {
+            // Keep the office now in the detail panel selected once more cards appear.
+            if (selected) setSelectedId(selected.id)
+            setStackCount((count) => count + STACK_PAGE_SIZE)
+          }}
+        >
+          הצג עוד
+        </button>
+      ) : null}
+      {showingAll ? (
+        <button
+          type="button"
+          className="hm-gov-offices__more"
+          onClick={() => {
+            setStackCount(STACK_PAGE_SIZE)
+            document.getElementById('hm-gov-of-h')?.scrollIntoView({ block: 'start' })
+          }}
+        >
+          הצג פחות
+        </button>
+      ) : null}
 
       {selected ? (
         <aside
