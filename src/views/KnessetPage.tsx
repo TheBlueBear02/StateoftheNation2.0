@@ -4,6 +4,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { FactionList } from '../components/knesset/FactionList'
 import { KnessetTitlePicker } from '../components/knesset/KnessetTitlePicker'
 import { HomeHeader } from '../components/home/HomeHeader'
+import { KnessetSeats } from '../components/home/KnessetSeats'
+import { useGovernmentList } from '../hooks/useGovernmentList'
+import { useGovernmentMinisters } from '../hooks/useGovernmentMinisters'
+import { buildSeatParties } from '../lib/homeKnesset'
 import { SiteFooter } from '../components/SiteFooter'
 import { MEMBER_SORT_OPTIONS, type MemberSortMode } from '../lib/memberSort'
 import { formatGovernmentDate } from '../lib/governmentTermFormat'
@@ -56,6 +60,31 @@ export function KnessetPage() {
   const { members, factionGroups, hasCoalitionData, loading, error } =
     useKnessetMembers(selectedKnesset)
 
+  // Seat charts (same as the homepage). When the term has no stored coalition,
+  // the homepage infers it from the active government's ministers; that is only
+  // right for the current Knesset, so older terms get no fallback.
+  const { governments } = useGovernmentList()
+  const activeGovernment = useMemo(
+    () => governments.find((g) => g.isActive) ?? null,
+    [governments],
+  )
+  const { appointments } = useGovernmentMinisters(
+    selectedKnesset?.isActive ? activeGovernment : null,
+  )
+  const ministerFactionIds = useMemo(
+    () =>
+      new Set(
+        appointments
+          .map((a) => a.factionId)
+          .filter((id): id is number => id != null),
+      ),
+    [appointments],
+  )
+  const { parties, source } = useMemo(
+    () => buildSeatParties(members, ministerFactionIds),
+    [members, ministerFactionIds],
+  )
+
   const sortOptions = useMemo(
     () =>
       hasCoalitionData
@@ -97,6 +126,17 @@ export function KnessetPage() {
             </header>
           </div>
         </section>
+
+        {!error ? (
+          <KnessetSeats
+            key={selectedKnesset?.id ?? 'none'}
+            knessetNumber={selectedKnesset?.knessetNumber ?? null}
+            parties={parties}
+            source={source}
+            loading={pageLoading}
+            showHeading={false}
+          />
+        ) : null}
 
         <section className="hm-gov-board" aria-label={membersTitle}>
           <div className="hm-wrap">

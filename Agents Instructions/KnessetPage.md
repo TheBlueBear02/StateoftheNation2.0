@@ -14,6 +14,9 @@ Route: `/knesset`
 ├─────────────────────────────────────────────────────────┤
 │  KnessetTitlePicker + תקופת כהונה                        │
 ├─────────────────────────────────────────────────────────┤
+│  KnessetSeats (homepage charts, no heading):            │
+│    seat arc + bloc toggle + party treemap               │
+├─────────────────────────────────────────────────────────┤
 │  חברי הכנסת ה-{n} + sort selector (default: by party)   │
 │  FactionList (party cards: name + seats + MK photos)    │
 │  Error message instead of the list (if fetch fails)     │
@@ -57,6 +60,10 @@ Route: `/knesset`
 - On phones (640px and under) תקופת כהונה stays on the title's row at the left edge, instead of dropping onto its own line as on the government page.
 - Default selection: `is_active = true`, else highest `knesset_number`.
 - Changing the selection re-fetches members for that term.
+
+## Seat charts
+
+Under the title, the page shows the homepage Knesset charts (`src/components/home/KnessetSeats.tsx`, see [HomePage.md](./HomePage.md)) with `showHeading={false}`, which hides the section title and the **לעמוד הכנסת** link. They follow the selected term: the 120-seat arc, the הכל / קואליציה / אופוזיציה toggle, and the party treemap (click a party to highlight it). Parties come from `buildSeatParties(members, ministerFactionIds)`. When the term has no stored coalition, the homepage fallback (factions of the active government's ministers) is used only for the active Knesset; older terms without coalition data show no bloc toggle. The component is keyed by term id, so the filter resets when the term changes. Hidden when member data fails to load.
 
 ## Data Layer
 

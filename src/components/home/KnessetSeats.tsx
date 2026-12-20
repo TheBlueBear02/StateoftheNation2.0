@@ -23,6 +23,8 @@ export type KnessetSeatsProps = {
   parties: SeatParty[]
   source: CoalitionSource
   loading: boolean
+  /** Section title + "לעמוד הכנסת" link. Off on /knesset, which has its own title. */
+  showHeading?: boolean
 }
 
 /** Knesset 120-seat arc with all / coalition / opposition / party filters (prototype r7). */
@@ -31,6 +33,7 @@ export function KnessetSeats({
   parties,
   source,
   loading,
+  showHeading = true,
 }: KnessetSeatsProps) {
   const [bloc, setBloc] = useState<Bloc>('all')
   const [party, setParty] = useState<string | null>(null)
@@ -102,7 +105,11 @@ export function KnessetSeats({
   }
 
   return (
-    <section className="hm-kn" aria-labelledby="hm-kn-h">
+    <section
+      className={showHeading ? 'hm-kn' : 'hm-kn hm-kn--bare'}
+      aria-labelledby={showHeading ? 'hm-kn-h' : undefined}
+      aria-label={showHeading ? undefined : 'מושבי הכנסת לפי סיעה'}
+    >
       {knessetNumber != null ? (
         <div className="hm-deco hm-d-num" aria-hidden="true">
           {knessetNumber}
@@ -118,10 +125,12 @@ export function KnessetSeats({
       </svg>
       <div className="hm-wrap">
         <div className="hm-kn-grid">
-          <div className="hm-sec-title hm-kn-title">
-            <h2 id="hm-kn-h">{knessetNumber != null ? `הכנסת ה־${knessetNumber}` : 'הכנסת'}</h2>
-            <Link href="/knesset">לעמוד הכנסת</Link>
-          </div>
+          {showHeading ? (
+            <div className="hm-sec-title hm-kn-title">
+              <h2 id="hm-kn-h">{knessetNumber != null ? `הכנסת ה־${knessetNumber}` : 'הכנסת'}</h2>
+              <Link href="/knesset">לעמוד הכנסת</Link>
+            </div>
+          ) : null}
           {hasBlocs ? (
             <div className="hm-seg" role="group" aria-label="סינון לפי גוש">
               {(['all', 'coal', 'opp'] as const).map((b) => (
