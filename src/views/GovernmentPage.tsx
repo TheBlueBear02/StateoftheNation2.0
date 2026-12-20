@@ -6,15 +6,18 @@ import { GovernmentTermPeriod } from '../components/government/GovernmentTermPer
 import { GovernmentStatsPanel } from '../components/government/GovernmentStatsPanel'
 import { GovernmentTitlePicker } from '../components/government/GovernmentTitlePicker'
 import { OfficeBlocks } from '../components/government/OfficeBlocks'
+import { GovernmentHistoryChart } from '../components/government/GovernmentHistoryChart'
 import { OfficeTreemapBoard } from '../components/government/OfficeTreemapBoard'
 import { HomeHeader } from '../components/home/HomeHeader'
 import { usePeopleGender } from '../components/home/usePeopleGender'
 import { SiteFooter } from '../components/SiteFooter'
 import { useCurrentTermLabel } from '../hooks/useCurrentTermLabel'
 import { useGovernmentList } from '../hooks/useGovernmentList'
+import { useGovernmentHistory } from '../hooks/useGovernmentHistory'
 import { useGovernmentMinisters } from '../hooks/useGovernmentMinisters'
 import { useOfficeBudgets } from '../hooks/useOfficeBudgets'
 import { budgetsForYear, budgetYearForTerm } from '../lib/governmentOfficeBudget'
+import { nextGovernmentStart } from '../lib/governmentSnapshot'
 import { buildGovSummary } from '../lib/homeGovernment'
 import type { GovernmentOption } from '../lib/supabase'
 import '../components/home/home.css'
@@ -37,13 +40,27 @@ export function GovernmentPage() {
     setMemberIndex(0)
   }, [selectedGovernment?.id])
 
+  const nextStartDate = useMemo(
+    () =>
+      selectedGovernment
+        ? nextGovernmentStart(governments, selectedGovernment.governmentNumber)
+        : null,
+    [governments, selectedGovernment],
+  )
+
   const {
     appointments,
     officeGroups,
     officeCount,
     loading: ministersLoading,
     error: ministersError,
-  } = useGovernmentMinisters(selectedGovernment)
+  } = useGovernmentMinisters(selectedGovernment, nextStartDate)
+
+  const {
+    points: historyPoints,
+    loading: historyLoading,
+    error: historyError,
+  } = useGovernmentHistory(governments, listLoading)
 
   const officeIds = useMemo(
     () =>
@@ -152,6 +169,19 @@ export function GovernmentPage() {
                 budgetsByOfficeId={yearBudgetsById}
                 budgetsByOfficeName={yearBudgetsByName}
                 loading={pageLoading || budgetsLoading}
+              />
+            </div>
+          </section>
+        ) : null}
+
+        {!listError ? (
+          <section className="hm-gov-board">
+            <div className="hm-wrap">
+              <GovernmentHistoryChart
+                points={historyPoints}
+                loading={historyLoading || listLoading}
+                error={historyError}
+                currentGovernmentNumber={selectedGovernment?.governmentNumber ?? null}
               />
             </div>
           </section>

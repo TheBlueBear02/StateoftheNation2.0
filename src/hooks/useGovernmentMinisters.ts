@@ -10,6 +10,10 @@ import {
 } from '../lib/governmentStructure'
 import { resolveFactionColor } from '../lib/hemicycle'
 import {
+  buildSnapshotRows,
+  compositionSnapshotDate,
+} from '../lib/governmentSnapshot'
+import {
   supabase,
   supabaseConfigError,
   type GovernmentAppointmentRow,
@@ -42,93 +46,6 @@ function unwrapRelation<T>(value: T | T[] | null | undefined): T | null {
   }
 
   return value ?? null
-}
-
-function toDateString(date: Date): string {
-  return date.toISOString().slice(0, 10)
-}
-
-function normalizeDate(value: string | null | undefined): string | null {
-  return value?.slice(0, 10) ?? null
-}
-
-function isActiveAtSnapshot(row: GovernmentAppointmentRow, refDate: string): boolean {
-  const startDate = normalizeDate(row.start_date)
-  const endDate = normalizeDate(row.end_date)
-
-  if (startDate && startDate > refDate) {
-    return false
-  }
-
-  return !endDate || endDate >= refDate
-}
-
-function latestAppointmentDate(
-  rows: GovernmentAppointmentRow[],
-  upperBound?: string,
-): string | null {
-  let latest: string | null = null
-
-  for (const row of rows) {
-    const date = normalizeDate(row.end_date) ?? normalizeDate(row.start_date)
-
-    if (!date || (upperBound && date > upperBound)) {
-      continue
-    }
-
-    if (!latest || date > latest) {
-      latest = date
-    }
-  }
-
-  return latest
-}
-
-function buildSnapshotRows(
-  rows: GovernmentAppointmentRow[],
-  preferredRefDate: string,
-): { rows: GovernmentAppointmentRow[]; refDate: string } {
-  const preferredRows = rows.filter((row) => isActiveAtSnapshot(row, preferredRefDate))
-
-  if (preferredRows.length > 0) {
-    return { rows: dedupeAppointmentRows(preferredRows), refDate: preferredRefDate }
-  }
-
-  const fallbackRefDate =
-    latestAppointmentDate(rows, preferredRefDate) ??
-    latestAppointmentDate(rows) ??
-    preferredRefDate
-  const fallbackRows = rows.filter((row) => isActiveAtSnapshot(row, fallbackRefDate))
-
-  return {
-    rows: dedupeAppointmentRows(fallbackRows.length > 0 ? fallbackRows : rows),
-    refDate: fallbackRefDate,
-  }
-}
-
-function dedupeAppointmentRows(
-  rows: GovernmentAppointmentRow[],
-): GovernmentAppointmentRow[] {
-  const byPersonAndOffice = new Map<string, GovernmentAppointmentRow>()
-
-  for (const row of rows) {
-    const key = `${row.person_id}-${row.office_id ?? 'none'}`
-    const existing = byPersonAndOffice.get(key)
-
-    if (!existing) {
-      byPersonAndOffice.set(key, row)
-      continue
-    }
-
-    const existingStart = existing.start_date ?? ''
-    const rowStart = row.start_date ?? ''
-
-    if (rowStart > existingStart) {
-      byPersonAndOffice.set(key, row)
-    }
-  }
-
-  return [...byPersonAndOffice.values()]
 }
 
 function buildFactionMap(
@@ -204,6 +121,7 @@ function normalizeAppointments(
 
 export function useGovernmentMinisters(
   government: GovernmentOption | null,
+  nextStartDate: string | null = null,
 ): UseGovernmentMinistersResult {
   const [appointments, setAppointments] = useState<GovernmentAppointment[]>([])
   const [loading, setLoading] = useState(true)
@@ -229,7 +147,7 @@ export function useGovernmentMinisters(
         return
       }
 
-      const preferredRefDate = normalizeDate(government.endDate) ?? toDateString(new Date())
+      const preferredRefDate = compositionSnapshotDate(government.endDate, nextStartDate)
 
       const { data, error: queryError } = await supabase
         .from('minister_appointments')
@@ -300,7 +218,7 @@ export function useGovernmentMinisters(
     return () => {
       cancelled = true
     }
-  }, [government])
+  }, [government, nextStartDate])
 
   const pyramidTiers = useMemo(
     () => buildGovernmentPyramidTiers(appointments),

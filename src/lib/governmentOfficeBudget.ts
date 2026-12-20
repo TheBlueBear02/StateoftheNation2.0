@@ -174,7 +174,7 @@ export function budgetsForYear<K>(
   return result
 }
 
-/** Compact ₪ label for the treemap and detail panel. */
+/** Compact ₪ label for the treemap. */
 export function formatOfficeBudget(value: number): OfficeBudgetLabel {
   const abs = Math.abs(value)
   if (abs >= 1e12) return { value: formatBudgetNumber(value / 1e12, 2), unit: 'טריליון ₪' }

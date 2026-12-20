@@ -174,12 +174,17 @@ function MemberAvatar({
 
 type MemberTableProps = {
   members: KnessetMember[]
+  sortMode: MemberSortMode
   onHover: (member: KnessetMember) => void
   onLeave: () => void
   onMove: (event: MouseEvent) => void
 }
 
-function MemberTable({ members, onHover, onLeave, onMove }: MemberTableProps) {
+function MemberTable({ members, sortMode, onHover, onLeave, onMove }: MemberTableProps) {
+  // Highlights the column the list is sorted by (used by the phone card layout).
+  const sortedCol = (col: 'tenure' | 'firstElected') =>
+    sortMode === col ? ' is-sorted' : ''
+
   return (
     <div className="member-table-wrap">
       <table className="member-table">
@@ -246,17 +251,23 @@ function MemberTable({ members, onHover, onLeave, onMove }: MemberTableProps) {
                     <span className="member-table__faction">{member.factionName}</span>
                   ) : null}
                 </td>
-                <td className="member-table__cell member-table__cell--days">
+                <td
+                  className={`member-table__cell member-table__cell--days${sortedCol('tenure')}`}
+                  data-label="ימים בכנסת"
+                >
                   {member.totalDaysInKnesset > 0
                     ? formatTenureDays(member.totalDaysInKnesset)
                     : '—'}
                 </td>
-                <td className="member-table__cell member-table__cell--years">
+                <td className="member-table__cell member-table__cell--years" data-label="שנים בכנסת">
                   {member.totalYearsInKnesset > 0
                     ? formatTenureYears(member.totalYearsInKnesset)
                     : '—'}
                 </td>
-                <td className="member-table__cell member-table__cell--year">
+                <td
+                  className={`member-table__cell member-table__cell--year${sortedCol('firstElected')}`}
+                  data-label="בחירה ראשונה"
+                >
                   {member.firstElectedYear ?? '—'}
                 </td>
               </tr>
@@ -453,6 +464,7 @@ export function FactionList({
       {sortMode === 'tenure' || sortMode === 'firstElected' ? (
         <MemberTable
           members={sortedMembers}
+          sortMode={sortMode}
           onHover={hoverFromMember}
           onLeave={() => setHovered(null)}
           onMove={handleMove}

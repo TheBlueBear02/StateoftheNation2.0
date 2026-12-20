@@ -1,6 +1,6 @@
 # GovernmentOfficePage
 
-> See [ProjectOverview.md](./ProjectOverview.md) for repo structure and [GovernmentPage.md](./GovernmentPage.md) for the office cards that link here.
+> See [ProjectOverview.md](./ProjectOverview.md) for repo structure and [GovernmentPage.md](./GovernmentPage.md) for the office cards and budget board that link here.
 
 One ministry in the government that appointed people to that `offices` row. Each office id belongs to a single government. The route uses the same shell as `/government` (`.hm`, `HomeHeader`, `SiteFooter`).
 
@@ -36,7 +36,7 @@ Route: `/government/[officeId]`
 
 - Office name prefers `offices.knesset_category_name`, then `offices.name`.
 - The government is the `government_id` on that office's appointments.
-- Ministers and deputies come from `useGovernmentMinisters` for that government, using the same end-of-term snapshot as `/government`. The page picks the group whose `officeId` matches, then falls back to the office name.
+- Ministers and deputies come from `useGovernmentMinisters` for that government, using the same end-of-term snapshot as `/government`, including the cap when a stored end date runs past the next government's start. The page picks the group whose `officeId` matches, then falls back to the office name.
 - Budget uses `useOfficeBudgets` + `resolveOfficeBudget`, including the name aliases used by the government treemap. The dashboard link is the budget snapshot `href` when a budget exists.
 - A missing office, or an office with no appointments, shows **המשרד לא נמצא**.
 

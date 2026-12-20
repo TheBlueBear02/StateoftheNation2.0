@@ -15,6 +15,7 @@ import {
   formatOfficeBudget,
   resolveOfficeBudget,
 } from '../lib/governmentOfficeBudget'
+import { nextGovernmentStart } from '../lib/governmentSnapshot'
 import type { GovernmentAppointment } from '../lib/governmentStructure'
 import { getInitials, resolveFactionColor, tintColor } from '../lib/hemicycle'
 import '../components/home/home.css'
@@ -67,7 +68,10 @@ export function GovernmentOfficePage({ officeId }: { officeId: number }) {
     officeGroups,
     loading: ministersLoading,
     error: ministersError,
-  } = useGovernmentMinisters(government)
+  } = useGovernmentMinisters(
+    government,
+    government ? nextGovernmentStart(governments, government.governmentNumber) : null,
+  )
 
   const officeIds = useMemo(() => (office ? [office.officeId] : []), [office])
   const {

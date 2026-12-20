@@ -19,7 +19,10 @@ Route: `/government`
 ├─────────────────────────────────────────────────────────┤
 │  OfficeTreemapBoard                                     │
 │    Budget treemap (name + budget only, blue shades)     │
-│    Detail panel under map: selected office + ministers  │
+│    Click opens /government/{officeId}                   │
+├─────────────────────────────────────────────────────────┤
+│  GovernmentHistoryChart                                 │
+│    One index at a time: offices, people, or women %     │
 ├─────────────────────────────────────────────────────────┤
 │  SiteFooter                                             │
 └─────────────────────────────────────────────────────────┘
@@ -32,7 +35,12 @@ Route: `/government`
 | `src/views/GovernmentPage.tsx` | Page shell |
 | `src/components/government/government-home.css` | Page styles |
 | `src/components/government/OfficeBlocks.tsx` | Office cards: lead minister portrait, office name, up to 2 ministers/deputies with roles |
-| `src/components/government/OfficeTreemapBoard.tsx` | Budget treemap + detail panel |
+| `src/components/government/OfficeTreemapBoard.tsx` | Budget treemap; a block opens that office page |
+| `src/components/government/GovernmentHistoryChart.tsx` | Cross-government chart with buttons for one index at a time |
+| `src/components/government/GovernmentHistoryPlot.tsx` | Single-series line chart with couple-year labels |
+| `src/lib/governmentHistory.ts` | End-of-term figures for every government |
+| `src/lib/governmentSnapshot.ts` | Shared end-of-term appointment snapshot |
+| `src/hooks/useGovernmentHistory.ts` | Loads appointments and genders for the history chart |
 | `src/lib/governmentOfficeBudget.ts` | Name matching, budget labels, treemap weights |
 | `src/lib/fetchOfficeBudgetSnapshots.ts` | Loads latest תקציב index per KPI office |
 | `src/hooks/useOfficeBudgets.ts` | Budget hook |
@@ -50,13 +58,20 @@ Route: `/government`
 - KPI תקציב rows use Open Budget `net_executed` / ביצוע בפועל. The newest executed year is **2025**. Government terms store separate `offices` rows, so `resolveOfficeBudget` matches by office id first, then by name. ביטחון פנים / ביטחון הפנים map onto ביטחון לאומי. Finance, education, transport, and national security stay on their older canonical office rows; the other current ministries keep the budget index on the government-38 office row.
 - Map height grows with office count, and on a narrow board it grows with the office stack. Cards shorter than 72px or narrower than 108px use compact padding so the budget label stays inside the card. The minimum card width is 100px before the gutter inset.
 - White gutters (`#fff`); blue palette shades by size rank, with the largest offices darkest and the smallest lightest.
-- Each block: office name **centered**; the value sits bottom-left (`מיליארד ₪` / `מיליון ₪`). All block text is white. No avatars on the map (ministers only in the detail panel).
-- Click selects an office. Detail panel below: real budget + year, plus full minister rows.
-- On the stacked board (under 560px) only the **6** largest budgets show at first. **הצג עוד** adds 6 at a time, then **הצג פחות** returns to 6 and scrolls back to the title. Changing the government resets it to 6. The detail panel falls back to the largest budget when the selected office is not shown.
-- Default selection: first office; resets when the government / office set changes.
+- Each block: office name **centered**; the value sits bottom-left (`מיליארד ₪` / `מיליון ₪`). All block text is white. No avatars on the map.
+- Click opens `/government/{officeId}` ([GovernmentOfficePage.md](./GovernmentOfficePage.md)). A block with no office id stays on the board without a link.
+- On the stacked board (under 560px) only the **6** largest budgets show at first. **הצג עוד** adds 6 at a time, then **הצג פחות** returns to 6 and scrolls back to the title. Changing the government resets it to 6.
 - Transport תקציב is the full office total: ordinary section `0040` plus development section `0079` (2025 executed ≈ ₪41.5B). Child sections such as `004053` and `007951` are already inside those parents.
 - Prime Minister’s Office is section `0004` minus diaspora, heritage, and settlement sections that have their own tiles. Housing adds development and grants; interior adds local authorities and the population authority; labor and welfare are summed; culture and sport are the culture sections under `0019`, while science uses `001940`. The liaison minister and **המדע והאמנויות** have no dedicated תקציב index, so they stay off the board.
 
 ## Stats / member card
 
 Unchanged from prior redesign: legend party strip, clickable segments update the left portrait; mobile stacks card under stats.
+
+## History chart
+
+Under the budget board, `GovernmentHistoryChart` compares every government in the picker, oldest on the left. Each point is the same end-of-term snapshot as the page above: unique offices, each minister or deputy minister once, and the integer share of women among those people. A government whose stored `end_date` runs past the next government's start (government 21 is stored through 2019) is read on the day before that next government began, both here and on the selected-government figures.
+
+The section title is **נתוני הממשלות לאורך השנים (בסיום כהונתן)**. There is no subtitle under it. On a narrow phone the parenthetical stays together, so the title wraps before it. The chart draws one index at a time. A segmented toggle, the same control as the Knesset bloc filter, chooses **מספר משרדים**, **מספר שרים וסגני שרים**, or **אחוז נשים בממשלה**. The default is offices. The readout names the selected value as משרדים, שרים וסגני שרים, or אחוז נשים. A share button and the expand button sit together on the left side of that button row. The share button is display only and does nothing yet. The caption that named the chosen index under the toggle is not shown. The button row and the inline chart share the same width and sit in the center of the page: at most 920px from 900px up, with a 420px plot, and at most 760px below that. The same index buttons stay in the expanded chart, with the range chips. The y-axis refits to the chosen index, and women values are marked with `%`.
+
+The x-axis and the value labels on the line appear every couple of years: the first government whose start year is at least two years after the previous label, plus the first and last government. Those year labels and value labels stay the same while the marker moves. A year label that would overlap its neighbour moves to a lower row under the axis. Desktop uses two rows, and a phone uses three. A year is left off only when every row is taken. A couple-year value label is dropped when it would cover another couple-year value. The readout always names the selected government. From 641px up, the black marker dot, its vertical line, and the marker value appear on the chart while the pointer is over the chart, while the chart is being scrubbed, and while the chart has keyboard focus. At 640px and under, the black marker dot and the marker value stay on the chart, and the vertical line appears while the chart is being pressed or scrubbed. Scrubbing the chart changes the readout and does not change the government open at the top of the page. Expand opens the shared chart popup, with a table of all three indexes and range chips for the last 10 governments, the last 20, or all of them.

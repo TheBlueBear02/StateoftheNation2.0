@@ -122,6 +122,8 @@ export type ChartFrameProps = {
   inlineReadout?: boolean
   /** Small grey expand button. */
   subtleExpand?: boolean
+  /** When false, the caller places the expand button itself. */
+  showExpand?: boolean
 }
 
 /**
@@ -145,13 +147,18 @@ export function ChartFrame({
   className,
   inlineReadout = true,
   subtleExpand = false,
+  showExpand = true,
 }: ChartFrameProps) {
   return (
     <div className={className ? `chf ${className}` : 'chf'}>
-      <div className="chf-head">
-        {header}
-        <ChartExpandButton title={title} subtle={subtleExpand} onClick={() => onOpenChange(true)} />
-      </div>
+      {header || showExpand ? (
+        <div className="chf-head">
+          {header}
+          {showExpand ? (
+            <ChartExpandButton title={title} subtle={subtleExpand} onClick={() => onOpenChange(true)} />
+          ) : null}
+        </div>
+      ) : null}
       {inlineReadout ? readout('inline') : null}
       {chart('inline')}
       {footer}

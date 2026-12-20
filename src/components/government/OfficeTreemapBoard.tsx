@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import {
   useCallback,
   useEffect,
@@ -8,8 +9,9 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type ReactNode,
 } from 'react'
-import type { GovernmentAppointment, GovernmentOfficeGroup } from '../../lib/governmentStructure'
+import type { GovernmentOfficeGroup } from '../../lib/governmentStructure'
 import {
   formatOfficeBudget,
   layoutOfficeBudgetTreemap,
@@ -17,7 +19,6 @@ import {
   type OfficeBudgetLabel,
   type OfficeBudgetSnapshot,
 } from '../../lib/governmentOfficeBudget'
-import { getInitials, resolveFactionColor, tintColor } from '../../lib/hemicycle'
 import { useReveal } from '../home/useReveal'
 
 /** Blue stock-board palette. Rank 0 is the largest office, so the scale runs dark → light. */
@@ -40,49 +41,11 @@ const MIN_BLOCK_H = 84
 const STACK_WIDTH = 560
 const STACK_PAGE_SIZE = 6
 
-function peopleForOffice(group: GovernmentOfficeGroup): GovernmentAppointment[] {
-  return [...group.ministers, ...group.deputies]
-}
-
 function shadeForRank(rank: number, total: number): string {
   if (total <= 1) return BUDGET_PALETTE[3]!
   const t = rank / (total - 1)
   const i = Math.round(t * (BUDGET_PALETTE.length - 1))
   return BUDGET_PALETTE[i]!
-}
-
-function MinisterRow({ person }: { person: GovernmentAppointment }) {
-  const color = resolveFactionColor(person.factionId, person.factionColor, person.factionName)
-  const party = person.factionName?.trim() || 'ללא שיוך'
-  return (
-    <li className="hm-gov-of__person">
-      {person.imageUrl ? (
-        <img
-          className="hm-gov-of__img"
-          src={person.imageUrl}
-          alt=""
-          loading="lazy"
-          style={{ borderColor: color }}
-        />
-      ) : (
-        <span
-          className="hm-gov-of__img hm-gov-of__img--init"
-          style={{ borderColor: color, backgroundColor: tintColor(color, 0.18) }}
-          aria-hidden="true"
-        >
-          {getInitials(person.fullName)}
-        </span>
-      )}
-      <span className="hm-gov-of__meta">
-        <strong>{person.fullName}</strong>
-        <span className="hm-gov-of__role">{person.roleTitle}</span>
-        <span className="hm-gov-of__party">
-          <i style={{ background: color }} aria-hidden="true" />
-          {party}
-        </span>
-      </span>
-    </li>
-  )
 }
 
 type OfficeItem = {
@@ -91,8 +54,21 @@ type OfficeItem = {
   budget: OfficeBudgetSnapshot | null
   label: OfficeBudgetLabel | null
   weight: number
-  people: GovernmentAppointment[]
   shade: string
+}
+
+function OfficeBlockBody({ item, showUnit }: { item: OfficeItem; showUnit: boolean }) {
+  return (
+    <>
+      <span className="hm-gov-of__block-name">{item.group.officeName}</span>
+      {item.label ? (
+        <span className="hm-gov-of__block-budget">
+          <bdi>{item.label.value}</bdi>
+          {showUnit ? <small>{item.label.unit}</small> : null}
+        </span>
+      ) : null}
+    </>
+  )
 }
 
 export type OfficeTreemapBoardProps = {
@@ -117,9 +93,7 @@ export function OfficeTreemapBoard({
 }: OfficeTreemapBoardProps) {
   const mapRef = useRef<HTMLDivElement | null>(null)
   const reveal = useReveal<HTMLDivElement>()
-  const detailReveal = useReveal<HTMLElement>()
   const [mapWidth, setMapWidth] = useState(0)
-  const [selectedId, setSelectedId] = useState<string | null>(null)
   const [stackCount, setStackCount] = useState(STACK_PAGE_SIZE)
 
   const setMap = useCallback(
@@ -147,7 +121,6 @@ export function OfficeTreemapBoard({
         budget,
         label: formatOfficeBudget(budget.latestValue),
         weight: Math.sqrt(budget.latestValue),
-        people: peopleForOffice(group),
       }]
     })
 
@@ -184,11 +157,6 @@ export function OfficeTreemapBoard({
 
   useEffect(() => {
     setStackCount(STACK_PAGE_SIZE)
-    if (items.length === 0) {
-      setSelectedId(null)
-      return
-    }
-    setSelectedId((prev) => (prev && items.some((i) => i.id === prev) ? prev : items[0]!.id))
   }, [items])
 
   useLayoutEffect(() => {
@@ -223,8 +191,6 @@ export function OfficeTreemapBoard({
   )
 
   const blockById = useMemo(() => new Map(blocks.map((b) => [b.id, b])), [blocks])
-  // A selected office hidden behind הצג עוד gives way to the first card on the board.
-  const selected = visibleItems.find((i) => i.id === selectedId) ?? visibleItems[0] ?? null
   const hasMore = stacked && stackCount < items.length
   const showingAll = stacked && items.length > STACK_PAGE_SIZE && !hasMore
 
@@ -261,52 +227,50 @@ export function OfficeTreemapBoard({
         ref={setMap}
         className="hm-gov-of__map"
         style={{ height: mapHeight }}
-        role="listbox"
         aria-label="משרדי הממשלה לפי תקציב"
-        aria-activedescendant={selected ? `hm-gov-of-b-${selected.id}` : undefined}
       >
         {visibleItems.map((item, i) => {
           const rect = blockById.get(item.id)
           if (!rect) return null
-          const on = item.id === selected?.id
+          const officeId = item.group.officeId
+          const className = [
+            'hm-gov-of__block',
+            rect.height < 72 || rect.width < 108 ? 'is-compact' : '',
+          ].filter(Boolean).join(' ')
+          const title = item.label
+            ? `${item.group.officeName}: ${item.label.value} ${item.label.unit}`
+            : item.group.officeName
+          const style = {
+            left: `${(rect.x / layoutWidth) * 100}%`,
+            top: `${(rect.y / layoutHeight) * 100}%`,
+            width: `${(rect.width / layoutWidth) * 100}%`,
+            height: `${(rect.height / layoutHeight) * 100}%`,
+            background: item.shade,
+            ['--i' as string]: i,
+          } as CSSProperties
+          const body: ReactNode = <OfficeBlockBody item={item} showUnit={rect.height >= 64} />
 
-          return (
-            <button
+          return officeId != null ? (
+            <Link
               key={item.id}
               id={`hm-gov-of-b-${item.id}`}
-              type="button"
-              role="option"
-              aria-selected={on}
-              className={[
-                'hm-gov-of__block',
-                on ? 'is-on' : '',
-                rect.height < 72 || rect.width < 108 ? 'is-compact' : '',
-              ].filter(Boolean).join(' ')}
-              title={
-                item.label
-                  ? `${item.group.officeName}: ${item.label.value} ${item.label.unit}`
-                  : item.group.officeName
-              }
-              style={
-                {
-                  left: `${(rect.x / layoutWidth) * 100}%`,
-                  top: `${(rect.y / layoutHeight) * 100}%`,
-                  width: `${(rect.width / layoutWidth) * 100}%`,
-                  height: `${(rect.height / layoutHeight) * 100}%`,
-                  background: item.shade,
-                  ['--i' as string]: i,
-                } as CSSProperties
-              }
-              onClick={() => setSelectedId(item.id)}
+              href={`/government/${officeId}`}
+              className={className}
+              title={title}
+              style={style}
             >
-              <span className="hm-gov-of__block-name">{item.group.officeName}</span>
-              {item.label ? (
-                <span className="hm-gov-of__block-budget">
-                  <bdi>{item.label.value}</bdi>
-                  {rect.height >= 64 ? <small>{item.label.unit}</small> : null}
-                </span>
-              ) : null}
-            </button>
+              {body}
+            </Link>
+          ) : (
+            <div
+              key={item.id}
+              id={`hm-gov-of-b-${item.id}`}
+              className={className}
+              title={title}
+              style={style}
+            >
+              {body}
+            </div>
           )
         })}
       </div>
@@ -315,11 +279,7 @@ export function OfficeTreemapBoard({
         <button
           type="button"
           className="hm-gov-offices__more"
-          onClick={() => {
-            // Keep the office now in the detail panel selected once more cards appear.
-            if (selected) setSelectedId(selected.id)
-            setStackCount((count) => count + STACK_PAGE_SIZE)
-          }}
+          onClick={() => setStackCount((count) => count + STACK_PAGE_SIZE)}
         >
           הצג עוד
         </button>
@@ -335,43 +295,6 @@ export function OfficeTreemapBoard({
         >
           הצג פחות
         </button>
-      ) : null}
-
-      {selected ? (
-        <aside
-          ref={detailReveal}
-          className="hm-gov-of__detail"
-          aria-live="polite"
-          aria-labelledby="hm-gov-of-detail-h"
-        >
-          <header className="hm-gov-of__detail-head">
-            <div>
-              <h3 id="hm-gov-of-detail-h" className="hm-gov-of__detail-name">
-                {selected.group.officeName}
-              </h3>
-              <p className="hm-gov-of__detail-budget">
-                {selected.label ? (
-                  <>
-                    <bdi>{selected.label.value}</bdi>
-                    <small>{selected.label.unit}</small>
-                    <time>{selected.budget!.period}</time>
-                  </>
-                ) : (
-                  <span className="hm-gov-of__detail-ph">אין נתון תקציב</span>
-                )}
-              </p>
-            </div>
-          </header>
-          {selected.people.length > 0 ? (
-            <ul className="hm-gov-of__people">
-              {selected.people.map((p) => (
-                <MinisterRow key={`${p.personId}-${p.roleTitle}`} person={p} />
-              ))}
-            </ul>
-          ) : (
-            <p className="hm-gov-of__detail-empty">אין שרים או סגני שרים רשומים למשרד זה</p>
-          )}
-        </aside>
       ) : null}
     </section>
   )

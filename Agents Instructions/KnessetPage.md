@@ -2,7 +2,7 @@
 
 > See [ProjectOverview.md](./ProjectOverview.md) for repo structure, tech stack, and data model.
 
-Hemicycle visualization of Knesset members for any selected term, arranged on a fixed **17×15 parliament grid**. When coalition data exists for the selected term, seats split coalition (left) vs opposition (right); otherwise factions fill the chamber left-to-right by size.
+Knesset members for any selected term. The route uses the **redesigned homepage shell** (`.hm` layout, `HomeHeader`, `SiteFooter`, `home.css` tokens), the same as [GovernmentPage.md](./GovernmentPage.md) — not `SiteLayout` / `SiteHeader`. The hemicycle is **not shown** on this page any more; its components (`KnessetHemicycle`, `MKDot`, `CenterCounter`) and the grid layout below are kept in the repo but unused here.
 
 Route: `/knesset`
 
@@ -10,17 +10,15 @@ Route: `/knesset`
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│  Header (shared SiteHeader)                             │
+│  hm-topbar + HomeHeader                                 │
 ├─────────────────────────────────────────────────────────┤
-│  Title (selected Knesset) + Knesset picker dropdown     │
-│  KnessetHemicycle (single responsive SVG)               │
-│    ├─ 120 MKDot circles                                 │
-│    └─ CenterCounter (split donut OR neutral total)      │
-│  Error message (if fetch fails)                         │
+│  KnessetTitlePicker + תקופת כהונה                        │
+├─────────────────────────────────────────────────────────┤
+│  חברי הכנסת ה-{n} + sort selector (default: by party)   │
 │  FactionList (party cards: name + seats + MK photos)    │
-│    └─ Sort selector (default: by party)                 │
+│  Error message instead of the list (if fetch fails)     │
 ├─────────────────────────────────────────────────────────┤
-│  Footer (shared SiteFooter — blue + white logo)         │
+│  SiteFooter                                             │
 └─────────────────────────────────────────────────────────┘
 │  Tooltip (desktop only, HTML overlay)                   │
 └─────────────────────────────────────────────────────────┘
@@ -30,32 +28,35 @@ Route: `/knesset`
 
 | File | Role |
 |------|------|
-| `src/views/KnessetPage.tsx` | Page shell, Knesset picker, title, error state |
-| `src/views/KnessetPage.css` | Hemicycle, picker, tooltip, MK dot styles |
-| `src/components/knesset/KnessetHemicycle.tsx` | SVG container, hover state |
-| `src/components/knesset/MKDot.tsx` | Individual MK circle (photo/initials) |
-| `src/components/knesset/CenterCounter.tsx` | Donut ring (coalition/opposition) or neutral total count |
+| `src/views/KnessetPage.tsx` | Page shell (`.hm` + `HomeHeader` + `SiteFooter`), title picker, term period, members section, error state |
+| `src/views/KnessetPage.css` | Members section, sort select, faction list, tooltip; a small block at the top adapts the `.hm` hero for this page |
+| `src/components/knesset/KnessetTitlePicker.tsx` | Clickable title that opens the term list; reuses the government page's `hm-gov-pick` styles |
+| `src/components/government/government-home.css` | Shared hero, title picker and `hm-gov-board` section styles (loaded by this page too) |
+| `src/components/home/home.css` | Homepage shell tokens and header |
 | `src/components/knesset/Tooltip.tsx` | Desktop-only floating tooltip |
-| `src/components/knesset/FactionList.tsx` | Member list below the hemicycle with sort modes (party groups, flat sorted, bloc groups) |
+| `src/components/knesset/FactionList.tsx` | Member list with sort modes (party groups, flat sorted, bloc groups) |
+| `src/components/knesset/KnessetHemicycle.tsx`, `MKDot.tsx`, `CenterCounter.tsx` | Hemicycle (not rendered on this page) |
 | `src/hooks/useKnessetList.ts` | Loads all Knesset terms for the picker |
 | `src/hooks/useKnessetMembers.ts` | Supabase fetch for selected term + derived counts + `factionGroups` |
-| `src/lib/hemicycle.ts` | Seat positions, bloc/faction layout, `factionColorFromId`, `SEAT_REVEAL_ORDER` entrance sequence |
+| `src/lib/hemicycle.ts` | Seat positions, bloc/faction layout, `factionColorFromId`, colors and initials used by `FactionList` |
 | `src/lib/memberRoles.ts` | Formats minister appointments and membership `duty_desc` into display roles |
 | `src/lib/memberSort.ts` | `MemberSortMode` type and Hebrew sort option labels |
+| `src/lib/governmentTermFormat.ts` | `formatGovernmentDate` (also used for the Knesset term dates) |
 | `src/lib/supabase.ts` | Supabase client + types (`KnessetOption`, etc.) |
-| `src/components/SiteHeader.tsx` | Shared header (logo links home, Israel-time Hebrew-numeral/civil date labels, live government/Knesset context line) |
 | `src/hooks/useCurrentTermLabel.ts` | Client fetch of `governments.is_active` + `knessets.is_active` for the header line |
 | `src/lib/termLabel.ts` | `ממשלת ישראל ה{n} \| הכנסת ה{n}` formatter |
 | `Layer 1 - Gathering Data/knesset/fix_faction_links_all.py` | Backfill for `faction_id` links across Knessets |
 
 ## Knesset Picker
 
-- Dropdown in the page header lists all rows from `knessets`, newest first.
-- Title (`h1`): `הכנסת ה-{n}` via `formatKnessetTitle()`.
-- Dropdown label: `הכנסת ה-{n} ({startYear}–{endYear})` via `formatKnessetLabel()`; active term uses `היום` when `end_date` is null.
+- Same design as the government page title picker: the `h1`-sized title `הכנסת ה-{n}` (via `formatKnessetTitle()`) is a button with a triangle; clicking it opens a list of all rows from `knessets`, newest first.
+- Each list row shows `הכנסת ה-{n}` with the years under it (`{startYear}–{endYear}`, `היום` when `end_date` is null). The selected term is highlighted. Click outside or Escape closes the list. The list is at least 240px wide.
+- The hero is `overflow: visible` on this page so the list can drop over the members section.
+- Next to the title: **תקופת כהונה** with the start and end dates (`עד היום` for the active term), same markup as the government page.
+- No subtitle and no committees link under the title.
+- On phones (640px and under) תקופת כהונה stays on the title's row at the left edge, instead of dropping onto its own line as on the government page.
 - Default selection: `is_active = true`, else highest `knesset_number`.
 - Changing the selection re-fetches members for that term.
-- Native select appearance is removed and replaced with a custom arrow positioned `14px` from the physical left edge; extra `padding-inline-end` keeps long labels clear of the arrow.
 
 ## Data Layer
 
@@ -185,8 +186,9 @@ Fixed `SEAT_GRID` in `src/lib/hemicycle.ts`: 15 rows × 17 columns. Each cell is
 
 ### FactionList
 
-- Section title: **חברי הכנסת ה-{n}** via `formatKnessetMembersTitle()` (updates with header picker)
+- Section title: **חברי הכנסת ה-{n}** via `formatKnessetMembersTitle()` (updates with the title picker). The section sits in an `hm-gov-board` block under the hero; its styles are unchanged from the old page.
 - Sort options: `parties`, `tenure`, `name`, `firstElected`; `bloc` only when `hasCoalitionData`
+- `tenure` and `firstElected` render a table (photo, name + faction, days, years, first-elected year). At 640px and under each row becomes a card: photo and name on top, then the three figures side by side in grey boxes with small labels (ימים בכנסת, שנים בכנסת, בחירה ראשונה) from `data-label`. The figure the list is sorted by gets a light-blue box (`is-sorted`). The page never scrolls sideways. From 641px up the table keeps its rows: the photo column is 72px, the name and three figure columns share the rest equally (`table-layout: fixed`), and every header and cell is centered.
 - Sort select uses the same custom inset arrow and RTL inline-end padding as the header picker.
 - If user had `bloc` selected and switches to a term without coalition data, sort resets to `parties`
 
@@ -199,8 +201,8 @@ Fixed `SEAT_GRID` in `src/lib/hemicycle.ts`: 15 rows × 17 columns. Each cell is
 | `members`, counts, `hasCoalitionData`, `factionGroups` | `useKnessetMembers(selectedKnesset)` |
 | `loadedTermId` | `useKnessetMembers` guard that keeps the selected term in loading state until its own fetch resolves |
 | `sortMode` | `KnessetPage` local state (`useState<MemberSortMode>('parties')`) |
-| `hoveredMember`, tooltip position | `KnessetHemicycle` / `FactionList` local state; hemicycle hover highlights all MKs sharing `hoveredMember.factionName` |
-| Loading | standard hemicycle shimmer panel + faction skeletons while the Knesset list loads, member data loads, or the selected term does not match `loadedTermId` |
+| `hoveredMember`, tooltip position | `FactionList` local state |
+| Loading | faction skeletons while the Knesset list loads, member data loads, or the selected term does not match `loadedTermId` |
 | Error | Hebrew message: `לא ניתן לטעון את נתוני הכנסת` |
 
 ## Edit Page (`/knesset/edit`)
