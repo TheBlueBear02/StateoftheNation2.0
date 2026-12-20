@@ -2,6 +2,88 @@
 
 .hm-gov-page main { padding-bottom: clamp(40px, 6vw, 80px); }
 
+.hm-gov-officepage { padding-block: clamp(28px, 4vw, 48px) 0; }
+.hm-gov-officepage .page-breadcrumb { margin-bottom: 16px; }
+.hm-gov-officepage__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 24px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+.hm-gov-officepage__title {
+  margin: 0;
+  font: 600 clamp(28px, 2.8vw, 40px)/1.2 var(--font-heebo), Heebo, sans-serif;
+}
+.hm-gov-officepage__gov {
+  margin: 8px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.hm-gov-officepage__gov a { color: var(--blue-ink); }
+.hm-gov-officepage__gov a:hover { text-decoration: underline; }
+.hm-gov-officepage__budget {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 0 0 10px;
+  font-variant-numeric: tabular-nums;
+}
+.hm-gov-officepage__budget bdi {
+  font-size: 28px;
+  font-weight: 500;
+}
+.hm-gov-officepage__budget small,
+.hm-gov-officepage__budget time {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink2);
+}
+.hm-gov-officepage__dash {
+  display: inline-block;
+  margin-bottom: 8px;
+  color: var(--blue-ink);
+  font-weight: 700;
+}
+.hm-gov-officepage__dash:hover { text-decoration: underline; }
+.hm-gov-officepage__block { margin-top: 28px; }
+.hm-gov-officepage__block h2 {
+  margin: 0 0 14px;
+  font-size: 20px;
+  font-weight: 600;
+}
+.hm-gov-officepage__photo {
+  flex: none;
+  display: block;
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  object-position: center 18%;
+  background: #eef0f2;
+  border-radius: 12px;
+}
+.hm-gov-officepage__photo--init {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 700;
+}
+.hm-gov-officepage__missing {
+  margin: 24px 0 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+.hm-gov-officepage__skel {
+  height: 180px;
+  border-radius: 16px;
+  background: linear-gradient(90deg, #f0f2f4 25%, #e8eaed 50%, #f0f2f4 75%);
+  background-size: 200% 100%;
+  animation: hm-gov-shimmer 1.2s infinite;
+}
+
 .hm-gov-hero {
   position: relative;
   overflow: hidden;
@@ -324,17 +406,102 @@
 
 .hm-gov-board .hm-wrap { padding-block: clamp(28px, 4vw, 48px) 0; }
 
-/* Office stock board — budget treemap + detail panel */
-.hm-gov-of__title {
-  margin: 0 0 8px;
+/* Office cards: minister portrait in a white tile, office name beside it. */
+.hm-gov-offices { margin-bottom: clamp(36px, 4.5vw, 56px); }
+.hm-gov-offices__h {
+  margin: 0 0 16px;
   font: 600 clamp(22px, 2vw, 28px)/1.3 var(--font-heebo), Heebo, sans-serif;
 }
-.hm-gov-of__note {
-  margin: 0 0 16px;
-  font-size: 14px;
-  line-height: 1.5;
+.hm-gov-offices__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hm-gov-office {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 112px;
+  height: 100%;
+  padding: 14px;
+  background: #f4f5f6;
+  border-radius: 16px;
+}
+a.hm-gov-office { transition: background 0.15s; }
+a.hm-gov-office:hover { background: #eceef0; }
+a.hm-gov-office:focus-visible { outline-offset: 3px; }
+.hm-gov-office__pic {
+  flex: none;
+  width: 84px;
+  height: 84px;
+  overflow: hidden;
+  background: #fff;
+  border-radius: 12px;
+}
+.hm-gov-office__pic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 18%;
+}
+.hm-gov-office__init {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  font-size: 22px;
+  font-weight: 700;
+}
+.hm-gov-office__text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+.hm-gov-office__text strong {
+  font-size: 16.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.hm-gov-office__text small {
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.3;
   color: var(--ink2);
-  max-width: 40em;
+}
+.hm-gov-office--skel {
+  background: linear-gradient(90deg, #f0f2f4 25%, #e8eaed 50%, #f0f2f4 75%);
+  background-size: 200% 100%;
+  animation: hm-gov-shimmer 1.2s infinite;
+}
+.hm-gov-offices__more {
+  display: block;
+  margin: 18px auto 0;
+  padding: 12px 22px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--blue);
+  color: #fff;
+  font: 600 15.5px/1.3 var(--font-heebo), Heebo, sans-serif;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.hm-gov-offices__more:hover { background: var(--blue-ink); }
+
+/* Office stock board — budget treemap + detail panel */
+.hm-gov-of__title {
+  margin: 0 0 16px;
+  font: 600 clamp(22px, 2vw, 28px)/1.3 var(--font-heebo), Heebo, sans-serif;
 }
 .hm-gov-of__map {
   position: relative;
@@ -558,9 +725,12 @@
     margin-inline: auto;
     justify-self: center;
   }
+  .hm-gov-offices__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 640px) {
+  .hm-gov-officepage__head { align-items: flex-start; }
+  .hm-gov-officepage .hm-gov-hero__period { margin-inline-start: 0; }
   .hm-gov-hero__title-row { align-items: flex-start; }
   .hm-gov-hero__period {
     margin-inline-start: 0;
@@ -578,4 +748,9 @@
   .hm-gov-pick__list { min-width: min(100vw - 2 * var(--pad), 320px); }
   .hm-gov-of__block { padding: 8px 10px; }
   .hm-gov-of__people { grid-template-columns: 1fr; }
+  .hm-gov-offices { margin-bottom: 32px; }
+  .hm-gov-offices__grid { grid-template-columns: 1fr; gap: 10px; }
+  .hm-gov-office { min-height: 96px; padding: 12px; border-radius: 14px; }
+  .hm-gov-office__pic { width: 72px; height: 72px; border-radius: 10px; }
+  .hm-gov-office__text strong { font-size: 16px; }
 }

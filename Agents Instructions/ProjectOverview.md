@@ -83,6 +83,7 @@ StateoftheNation2.0/
 | `/elections/government-borders` | `src/app/elections/government-borders/page.tsx` |
 | `/elections/[partyId]` | `src/app/elections/[partyId]/page.tsx` |
 | `/government` | `src/app/government/page.tsx` |
+| `/government/[officeId]` | `src/app/government/[officeId]/page.tsx` |
 | `/government/dashboard` | `src/app/government/dashboard/page.tsx` |
 | `/knesset` | `src/app/knesset/page.tsx` |
 | `/knesset/edit` | `src/app/knesset/edit/page.tsx` |
@@ -181,6 +182,7 @@ npm run lint
 | [DesignLanguage.md](./DesignLanguage.md) | UI rules |
 | [SeoAndWebStandards.md](./SeoAndWebStandards.md) | Metadata, sitemap, robots, JSON-LD |
 | [GovernmentPage.md](./GovernmentPage.md) | `/government` |
+| [GovernmentOfficePage.md](./GovernmentOfficePage.md) | `/government/[officeId]` |
 | [GovernmentDashboardPage.md](./GovernmentDashboardPage.md) | `/government/dashboard` |
 | [HomePage.md](./HomePage.md) | `/` |
 | [LegalPages.md](./LegalPages.md) | `/about`, `/terms` (footer only) |

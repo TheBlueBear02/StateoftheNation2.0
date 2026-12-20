@@ -80,6 +80,7 @@ Parent section / Section page / Current item
 | `/elections/lists` (party selected) | … / משחק הרשימות / {party} |
 | `/elections/:partyId` | `בחירות 2026` → `/elections` / {party} |
 | `/government/dashboard` | `הממשלה` → `/government` / דשבורד מדדים |
+| `/government/[officeId]` | `הממשלה` → `/government` / {office name} |
 | `/piplines` | `צינורות נתונים` |
 | `/piplines/docs/{id}` | `צינורות נתונים` → `/piplines` / תיעוד |
 | `/about` | `אודות` |

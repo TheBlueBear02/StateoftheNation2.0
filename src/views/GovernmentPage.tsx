@@ -5,6 +5,7 @@ import { GovernmentLeadPanel } from '../components/government/GovernmentLeadPane
 import { GovernmentTermPeriod } from '../components/government/GovernmentTermPeriod'
 import { GovernmentStatsPanel } from '../components/government/GovernmentStatsPanel'
 import { GovernmentTitlePicker } from '../components/government/GovernmentTitlePicker'
+import { OfficeBlocks } from '../components/government/OfficeBlocks'
 import { OfficeTreemapBoard } from '../components/government/OfficeTreemapBoard'
 import { HomeHeader } from '../components/home/HomeHeader'
 import { usePeopleGender } from '../components/home/usePeopleGender'
@@ -127,6 +128,7 @@ export function GovernmentPage() {
         {!pageError && !empty ? (
           <section className="hm-gov-board">
             <div className="hm-wrap">
+              <OfficeBlocks officeGroups={officeGroups} loading={pageLoading} />
               <OfficeTreemapBoard
                 officeGroups={officeGroups}
                 budgetsByOfficeId={byOfficeId}

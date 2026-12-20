@@ -109,16 +109,14 @@ export function OfficeTreemapBoard({
   const mapRef = useRef<HTMLDivElement | null>(null)
   const reveal = useReveal<HTMLDivElement>()
   const detailReveal = useReveal<HTMLElement>()
-  const [mapBox, setMapBox] = useState({ width: 0, height: 0 })
+  const [mapWidth, setMapWidth] = useState(0)
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
   const setMap = useCallback(
     (el: HTMLDivElement | null) => {
       mapRef.current = el
       reveal(el)
-      if (el && el.clientWidth > 0) {
-        setMapBox({ width: el.clientWidth, height: el.clientHeight })
-      }
+      if (el && el.clientWidth > 0) setMapWidth(el.clientWidth)
     },
     [reveal],
   )
@@ -153,13 +151,13 @@ export function OfficeTreemapBoard({
   }, [officeGroups, budgetsByOfficeId, budgetsByOfficeName])
 
   const mapHeight = useMemo(() => {
-    const w = mapBox.width || 800
+    const w = mapWidth || 800
     const n = Math.max(1, items.length)
     const fromRatio = Math.round(w * 0.55)
     const fromMinArea = Math.ceil((n * MIN_BLOCK_W * MIN_BLOCK_H) / w)
     const fromStack = w < 560 ? n * 54 : 0
     return Math.min(w < 560 ? 1600 : 1280, Math.max(400, fromRatio, fromMinArea, fromStack))
-  }, [mapBox.width, items.length])
+  }, [mapWidth, items.length])
 
   useEffect(() => {
     if (items.length === 0) {
@@ -173,11 +171,7 @@ export function OfficeTreemapBoard({
     const el = mapRef.current
     if (!el || items.length === 0) return
     const measure = () => {
-      const width = el.clientWidth
-      const height = el.clientHeight
-      setMapBox((prev) =>
-        prev.width === width && prev.height === height ? prev : { width, height },
-      )
+      if (el.clientWidth > 0) setMapWidth(el.clientWidth)
     }
     measure()
     const observer = new ResizeObserver(measure)
@@ -185,8 +179,9 @@ export function OfficeTreemapBoard({
     return () => observer.disconnect()
   }, [items.length, loading])
 
-  const layoutWidth = mapBox.width > 0 ? mapBox.width : 800
-  const layoutHeight = mapBox.height > 0 ? mapBox.height : mapHeight
+  // Blocks are drawn as percentages of this box, so they fill the map even before a re-measure.
+  const layoutWidth = mapWidth || 800
+  const layoutHeight = mapHeight
 
   const blocks = useMemo(
     () =>
@@ -205,7 +200,6 @@ export function OfficeTreemapBoard({
 
   const blockById = useMemo(() => new Map(blocks.map((b) => [b.id, b])), [blocks])
   const selected = items.find((i) => i.id === selectedId) ?? null
-  const knownCount = items.filter((item) => item.label).length
 
   if (loading) {
     return (
@@ -220,13 +214,8 @@ export function OfficeTreemapBoard({
   return (
     <section className="hm-gov-of" aria-labelledby="hm-gov-of-h">
       <h2 id="hm-gov-of-h" className="hm-gov-of__title">
-        משרדי הממשלה
+        תקציב משרדי הממשלה
       </h2>
-      <p className="hm-gov-of__note">
-        {knownCount > 0
-          ? 'גודל הבלוק לפי התקציב האחרון במדד תקציב. לחיצה מציגה את פרטי המשרד והשרים.'
-          : 'לחיצה מציגה את פרטי המשרד והשרים.'}
-      </p>
 
       <div
         ref={setMap}
@@ -260,10 +249,10 @@ export function OfficeTreemapBoard({
               }
               style={
                 {
-                  left: `${rect.x}px`,
-                  top: `${rect.y}px`,
-                  width: `${rect.width}px`,
-                  height: `${rect.height}px`,
+                  left: `${(rect.x / layoutWidth) * 100}%`,
+                  top: `${(rect.y / layoutHeight) * 100}%`,
+                  width: `${(rect.width / layoutWidth) * 100}%`,
+                  height: `${(rect.height / layoutHeight) * 100}%`,
                   background: item.shade,
                   ['--i' as string]: i,
                 } as CSSProperties

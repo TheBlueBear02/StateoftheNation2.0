@@ -15,6 +15,8 @@ Route: `/government`
 │  Title picker + תקופת כהונה                             │
 │  Stats (legend strip) + member portrait                 │
 ├─────────────────────────────────────────────────────────┤
+│  OfficeBlocks — minister portrait + office name         │
+├─────────────────────────────────────────────────────────┤
 │  OfficeTreemapBoard                                     │
 │    Budget treemap (name + budget only, blue shades)     │
 │    Detail panel under map: selected office + ministers  │
@@ -29,11 +31,16 @@ Route: `/government`
 |------|------|
 | `src/views/GovernmentPage.tsx` | Page shell |
 | `src/components/government/government-home.css` | Page styles |
+| `src/components/government/OfficeBlocks.tsx` | Office cards: minister portrait + office name |
 | `src/components/government/OfficeTreemapBoard.tsx` | Budget treemap + detail panel |
 | `src/lib/governmentOfficeBudget.ts` | Name matching, budget labels, treemap weights |
 | `src/lib/fetchOfficeBudgetSnapshots.ts` | Loads latest תקציב index per KPI office |
 | `src/hooks/useOfficeBudgets.ts` | Budget hook |
 | Shared: `GovernmentStatsPanel`, `GovernmentLeadPanel`, `layoutSeatTreemap` |
+
+## Office cards
+
+`OfficeBlocks` lists every office in the selected government, including offices with no budget index. Each card is a light tile: the lead minister’s portrait (first minister by role, else first deputy; initials if there is no photo) in a white square, the office name, and the minister’s name. Desktop is 3 columns, tablet 2, phone 1. The grid starts with the first **9** offices. **הצג עוד** reveals the next 9. Once every office is shown, that button is replaced by **הצג פחות**, which returns the grid to the first 9 and scrolls back to the section title. Changing the government resets the grid to the first 9. Each card with an office id links to `/government/{officeId}` ([GovernmentOfficePage.md](./GovernmentOfficePage.md)). The budget treemap sits under the cards.
 
 ## Office board (Finviz-style heatmap)
 
