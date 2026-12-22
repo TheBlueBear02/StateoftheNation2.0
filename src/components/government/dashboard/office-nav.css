@@ -1,0 +1,396 @@
+/* Office switcher on /government/dashboard. Sits inside .hm, so its tokens apply.
+   The page is always RTL: inline-start is the right edge. */
+
+.gd-onav {
+  position: relative;
+  margin-block: clamp(18px, 2.4vw, 28px) 0;
+}
+
+/* Desktop: every tab gets an equal share of the row, no scrolling. */
+.gd-onav__scroller {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  box-shadow: inset 0 -1px var(--rule);
+}
+
+.gd-onav__tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 78px;
+  margin: 0;
+  padding: 14px 16px 17px;
+  border: 0;
+  background: none;
+  color: var(--ink2);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s, color 0.15s;
+}
+/* Short hairline between neighbouring tabs */
+.gd-onav__tab + .gd-onav__tab::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: 24%;
+  bottom: 24%;
+  width: 1px;
+  background: var(--rule);
+}
+/* Selection bar on the bottom edge, over the row rule */
+.gd-onav__tab::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--blue);
+  transform: scaleX(0);
+  transition: transform 0.22s ease;
+}
+.gd-onav__tab[data-on='true'] { color: var(--ink); }
+.gd-onav__tab[data-on='true']::after { transform: scaleX(1); }
+@media (hover: hover) {
+  .gd-onav__tab:hover {
+    background-color: #f6f7f9;
+    box-shadow: inset 0 -1px var(--rule);
+    color: var(--ink);
+  }
+  .gd-onav__tab:hover .gd-onav__av img { filter: none; }
+}
+/* Inset ring: an outer one would be clipped by the phone scroller. */
+.gd-onav .gd-onav__tab:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: -3px;
+}
+
+/* Minister photo with a party-colour ring */
+.gd-onav__av {
+  --pc: var(--rule);
+  box-sizing: border-box;
+  flex: none;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  padding: 2px;
+  border: 2px solid var(--pc);
+  border-radius: 50%;
+  background: var(--paper);
+}
+.gd-onav__av img,
+.gd-onav__av > span {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+.gd-onav__av img {
+  display: block;
+  object-fit: cover;
+  object-position: 50% 20%;
+  background: #eef0f2;
+  transition: filter 0.15s;
+}
+.gd-onav__av > span {
+  display: grid;
+  place-items: center;
+  background: #eef0f2;
+  color: var(--ink2);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+}
+.gd-onav__av--logo img { object-fit: contain; background: none; }
+.gd-onav__tab:not([data-on='true']) .gd-onav__av img { filter: grayscale(0.4); }
+.gd-onav__av--sm {
+  width: 38px;
+  height: 38px;
+  padding: 1.5px;
+  border-width: 1.5px;
+}
+.gd-onav__av--sm > span { font-size: 12px; }
+
+.gd-onav__txt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.gd-onav__name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 16.5px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.gd-onav__sub {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--ink3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.gd-onav__tab[data-on='true'] .gd-onav__sub { color: var(--blue-ink); }
+
+/* "More offices" tab */
+.gd-onav__icon {
+  box-sizing: border-box;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+.gd-onav__icon svg { width: 18px; height: 18px; fill: currentColor; }
+.gd-onav__chev {
+  flex: none;
+  width: 0;
+  height: 0;
+  border-inline: 5px solid transparent;
+  border-top: 6px solid currentColor;
+  transition: transform 0.2s;
+}
+.gd-onav__more[aria-expanded='true'] { color: var(--ink); }
+.gd-onav__more[aria-expanded='true'] .gd-onav__chev { transform: rotate(180deg); }
+
+/* Popover with the other offices: anchored to the row, not the scroller, so it is never clipped. */
+.gd-onav__pop {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + 8px);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  width: min(390px, calc(100vw - 2 * var(--pad)));
+  max-height: min(64vh, 500px);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--paper);
+  box-shadow: 0 12px 40px rgba(20, 23, 28, 0.12);
+  animation: gd-onav-pop 0.16s ease-out;
+}
+.gd-onav__head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px 10px;
+  border-bottom: 1px solid var(--rule);
+}
+.gd-onav__head strong { font-size: 15px; font-weight: 600; }
+.gd-onav__head span {
+  font-size: 13px;
+  color: var(--ink3);
+  font-variant-numeric: tabular-nums;
+}
+.gd-onav__close {
+  display: none;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-inline-start: auto;
+  padding: 0;
+  border: 1.5px solid var(--ink);
+  border-radius: 6px;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+.gd-onav__close svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.gd-onav__list {
+  position: relative;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.gd-onav__list button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.gd-onav__list button:hover { background: #f5f6f8; }
+.gd-onav__list button.is-on { background: #eef4ff; }
+.gd-onav .gd-onav__list button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+.gd-onav__itxt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.gd-onav__itxt span { font-size: 15.5px; font-weight: 600; line-height: 1.3; }
+.gd-onav__itxt small { font-size: 13px; font-weight: 500; line-height: 1.35; color: var(--ink2); }
+.gd-onav__check {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--blue-ink);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.gd-onav__backdrop { display: none; }
+
+/* Soft fades at whichever edge still has tabs to scroll to (shown on narrow screens only). */
+.gd-onav::before,
+.gd-onav::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 1px;
+  z-index: 1;
+  width: 40px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.gd-onav::before {
+  inset-inline-start: 0;
+  background: linear-gradient(to left, var(--paper) 15%, rgba(255, 255, 255, 0));
+}
+.gd-onav::after {
+  inset-inline-end: 0;
+  background: linear-gradient(to right, var(--paper) 15%, rgba(255, 255, 255, 0));
+}
+.gd-onav.is-fade-start::before,
+.gd-onav.is-fade-end::after { opacity: 1; }
+
+@keyframes gd-onav-pop {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes gd-onav-sheet {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+@keyframes gd-onav-dim {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Tablet and phone: one full-bleed row that scrolls sideways. */
+@media (max-width: 1020px) {
+  .gd-onav { margin-inline: calc(-1 * var(--pad)); }
+  .gd-onav__scroller {
+    display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-inline: var(--pad);
+    scroll-padding-inline: var(--pad);
+    scroll-snap-type: x proximity;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .gd-onav__scroller::-webkit-scrollbar { display: none; }
+  .gd-onav__tab {
+    flex: 0 0 auto;
+    min-width: 150px;
+    max-width: 260px;
+    min-height: 70px;
+    padding: 12px 14px 15px;
+    scroll-snap-align: start;
+  }
+  .gd-onav__name {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .gd-onav__pop { inset-inline-end: var(--pad); }
+}
+
+/* Phone: the other offices open as a bottom sheet. */
+@media (max-width: 640px) {
+  .gd-onav__tab {
+    gap: 10px;
+    min-width: 148px;
+    padding: 10px 12px 14px;
+  }
+  .gd-onav__av,
+  .gd-onav__icon { width: 40px; height: 40px; }
+  .gd-onav__name { font-size: 15.5px; }
+
+  .gd-onav__backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(20, 23, 28, 0.45);
+    animation: gd-onav-dim 0.2s ease-out;
+  }
+  .gd-onav__pop {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 1001;
+    width: auto;
+    max-height: min(82dvh, 680px);
+    padding-bottom: env(safe-area-inset-bottom);
+    border: 0;
+    border-radius: 12px 12px 0 0;
+    box-shadow: 0 -8px 40px rgba(20, 23, 28, 0.18);
+    animation: gd-onav-sheet 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  /* Grab handle */
+  .gd-onav__pop::before {
+    content: '';
+    flex: none;
+    width: 40px;
+    height: 4px;
+    margin: 8px auto 0;
+    border-radius: 2px;
+    background: var(--rule);
+  }
+  .gd-onav__head { padding: 8px var(--pad) 12px; }
+  .gd-onav__head strong { font-size: 19px; }
+  .gd-onav__close { display: grid; }
+  .gd-onav__list { padding: 6px 8px 14px; }
+  .gd-onav__list button { min-height: 62px; padding: 10px 12px; }
+  .gd-onav__av--sm { width: 42px; height: 42px; }
+  .gd-onav__itxt span { font-size: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gd-onav__tab,
+  .gd-onav__tab::after,
+  .gd-onav__av img,
+  .gd-onav__chev,
+  .gd-onav::before,
+  .gd-onav::after { transition: none; }
+  .gd-onav__pop,
+  .gd-onav__backdrop { animation: none; }
+}

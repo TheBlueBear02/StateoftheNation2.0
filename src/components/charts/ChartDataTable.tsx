@@ -13,7 +13,7 @@ export type ChartDataTableProps = {
   columns: string[]
   /** Rows in display order (newest first for time series). */
   rows: ChartDataTableRow[]
-  selected: number
+  selected: number | null
   onSelect: (index: number) => void
 }
 

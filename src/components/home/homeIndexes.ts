@@ -153,3 +153,22 @@ export function latestFact(series: HomeSeries): string | null {
   const unit = series.display.unit ? ` ${series.display.unit}` : ''
   return `${series.name} (${period}): ${value}${unit}.`
 }
+
+const SPARK_YEARS = 5
+
+/** Sparkline path in a 100×30 box: the last 5 calendar years up to the latest point. */
+export function sparkPath({ values, labels }: HomeSeries): string {
+  const lastYear = Number(yearOf(labels[labels.length - 1] ?? ''))
+  const v = values.filter((_, i) => Number(yearOf(labels[i]!)) > lastYear - SPARK_YEARS)
+  if (v.length < 2) return ''
+  const lo = Math.min(...v)
+  const hi = Math.max(...v)
+  const span = hi - lo || 1
+  return v
+    .map((y, i) => {
+      const x = 2 + (96 * i) / (v.length - 1)
+      const yy = 26 - (22 * (y - lo)) / span
+      return `${i ? 'L' : 'M'}${x.toFixed(1)} ${yy.toFixed(1)}`
+    })
+    .join(' ')
+}

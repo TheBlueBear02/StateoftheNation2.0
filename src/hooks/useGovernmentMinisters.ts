@@ -48,7 +48,7 @@ function unwrapRelation<T>(value: T | T[] | null | undefined): T | null {
   return value ?? null
 }
 
-function buildFactionMap(
+export function buildFactionMap(
   rows: GovernmentMembershipFactionRow[],
 ): Map<number, FactionSnapshot> {
   const byPerson = new Map<number, GovernmentMembershipFactionRow>()
@@ -84,7 +84,7 @@ function buildFactionMap(
   return result
 }
 
-function normalizeAppointments(
+export function normalizeAppointments(
   rows: GovernmentAppointmentRow[],
   factionMap: Map<number, FactionSnapshot>,
 ): GovernmentAppointment[] {

@@ -25,8 +25,9 @@ export type TimeSeriesChartProps = {
   points: TimeSeriesPoint[]
   /** Visible window: [start, points.length). */
   start?: number
-  selected: number
-  onSelect: (index: number) => void
+  /** Highlighted point; null while the reader is not pointing at the chart. */
+  selected: number | null
+  onSelect: (index: number | null) => void
   decimals?: number
   /** Accessible name; keyboard instructions are appended. */
   label: string
@@ -34,8 +35,13 @@ export type TimeSeriesChartProps = {
   maxTicks?: number
   /** Left gutter for y labels; defaults per SPEC (36 / 46px). */
   gutter?: number
-  /** Bar value labels: `auto` (SPEC rule: only when bars are wide enough) or `all`. */
-  valueLabels?: 'auto' | 'all'
+  /**
+   * Bar value labels: `auto` (SPEC rule: only when bars are wide enough), `all`, or
+   * `spaced` (every bar when wide enough, else a few, always with the newest).
+   */
+  valueLabels?: 'auto' | 'all' | 'spaced'
+  /** Bars only: shaded span of points, both ends included. */
+  band?: { from: number; to: number } | null
   /** Fill under the line. */
   area?: boolean
   onInteract?: () => void
@@ -76,6 +82,7 @@ export function TimeSeriesChart({
   maxTicks,
   gutter,
   valueLabels = 'auto',
+  band = null,
   area = false,
   onInteract,
   className,
@@ -142,7 +149,7 @@ export function TimeSeriesChart({
       )
     })
 
-    const sel = selected < start || selected >= end ? end - 1 : selected
+    const sel = selected == null || selected < start || selected >= end ? null : selected
     let marks: ReactNode
     if (isBar) {
       const gap = Math.min(8, Math.max(3, slot * 0.16))
@@ -153,17 +160,25 @@ export function TimeSeriesChart({
       const fitSize = (slot - 1) / (longest * 0.5)
       const labelStyle = showAll && fitSize < 10.5 ? { fontSize: Math.max(8, fitSize) } : undefined
       const base = yAt(Math.max(0, scale.min))
+      const newest = end - 1
+      const every = Math.max(1, Math.ceil(44 / slot))
+      const spaced = (i: number) =>
+        valueLabels === 'spaced' &&
+        (i === newest || ((newest - i) % every === 0 && (sel == null || Math.abs(i - sel) * slot >= 32)))
       marks = points.slice(start, end).map((p, k) => {
         const i = start + k
         const x = xAt(i)
         const y = yAt(p.value)
         const on = i === sel
-        const labelled = on || showAll
+        const labelled = on || showAll || spaced(i)
+        // Beside the newest bar, the selected label moves left so both stay readable.
+        const labelX =
+          valueLabels === 'spaced' && !showAll && on && i !== newest ? Math.min(x, xAt(newest) - 30) : x
         return (
           <g key={i}>
             <path d={barPath(x - bw / 2, bw, y, base)} className={on ? 'tsc-bar is-on' : 'tsc-bar'} />
             {labelled ? (
-              <text x={x} y={Math.min(y, base) - 5} textAnchor="middle" className={on ? 'tsc-sv' : 'tsc-vl'} style={labelStyle}>
+              <text x={labelX} y={Math.min(y, base) - 5} textAnchor="middle" className={on ? 'tsc-sv' : 'tsc-vl'} style={labelStyle}>
                 {formatNumber(p.value, decimals)}
               </text>
             ) : null}
@@ -176,7 +191,6 @@ export function TimeSeriesChart({
         d += `${i === start ? 'M' : 'L'}${xAt(i).toFixed(1)} ${yAt(points[i]!.value).toFixed(1)}`
       }
       const baseY = yAt(scale.min)
-      const sx = xAt(sel)
       // Value labels on key points (selected, high, low, latest, first), then evenly spaced ones.
       // Lower-priority labels that would sit too close to a kept one are dropped.
       let hi = start
@@ -191,7 +205,7 @@ export function TimeSeriesChart({
       const every = Math.max(1, Math.ceil(90 / spacing))
       const evenly: number[] = []
       for (let i = end - 1; i >= start; i -= every) evenly.push(i)
-      for (const i of [sel, hi, lo, end - 1, start, ...evenly]) {
+      for (const i of [...(sel == null ? [] : [sel]), hi, lo, end - 1, start, ...evenly]) {
         if (pointLabels.includes(i)) continue
         if (pointLabels.some((j) => Math.abs(xAt(j) - xAt(i)) < minGap)) continue
         pointLabels.push(i)
@@ -208,7 +222,9 @@ export function TimeSeriesChart({
           {pointLabels.map((i) => (
             <circle key={`p${i}`} cx={xAt(i)} cy={yAt(points[i]!.value)} r={3} fill={BLUE} stroke="#fff" strokeWidth={1.5} />
           ))}
-          <circle cx={sx} cy={yAt(points[sel]!.value)} r={5.5} fill={INK} stroke="#fff" strokeWidth={2} />
+          {sel != null ? (
+            <circle cx={xAt(sel)} cy={yAt(points[sel]!.value)} r={5.5} fill={INK} stroke="#fff" strokeWidth={2} />
+          ) : null}
           {pointLabels.map((i) => {
             const py = yAt(points[i]!.value)
             const below = py - 12 < insets.top
@@ -247,6 +263,15 @@ export function TimeSeriesChart({
 
     svgBody = (
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+        {isBar && band ? (
+          <rect
+            x={insets.left + slot * (band.from - start)}
+            y={insets.top}
+            width={slot * (band.to - band.from + 1)}
+            height={plotH}
+            fill="#eaf2ff"
+          />
+        ) : null}
         {grid}
         {marks}
         {/* x axis line, drawn over the marks so bars sit on it */}

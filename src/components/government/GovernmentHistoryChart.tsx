@@ -1,13 +1,12 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useState } from 'react'
 import { formatNumber, windowFor } from '../charts/chartMath'
+import { KNESSET_DATA_URL } from '../charts/ChartActions'
 import { ChartDataTable } from '../charts/ChartDataTable'
 import {
-  ChartExpandButton,
   ChartFrame,
   ChartRangeChips,
-  ChartReadout,
   type ChartMode,
   type RangeOption,
 } from '../charts/ChartFrame'
@@ -26,18 +25,10 @@ const RANGE_OPTIONS: RangeOption[] = [
   { size: 0, label: 'הכל' },
 ]
 
-function formatSeries(point: GovernmentHistoryPoint, key: HistorySeriesKey): string {
-  const spec = HISTORY_SERIES.find((item) => item.key === key) ?? HISTORY_SERIES[0]!
-  const value = spec.value(point)
-  if (value == null) return '—'
-  return `${formatNumber(value)}${spec.unit}`
-}
-
 type GovernmentHistoryChartProps = {
   points: GovernmentHistoryPoint[]
   loading: boolean
   error: string | null
-  currentGovernmentNumber: number | null
 }
 
 /** One cross-government chart. Buttons choose which of the three indexes is drawn. */
@@ -45,22 +36,11 @@ export function GovernmentHistoryChart({
   points,
   loading,
   error,
-  currentGovernmentNumber,
 }: GovernmentHistoryChartProps) {
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [range, setRange] = useState(0)
   const [open, setOpen] = useState(false)
   const [series, setSeries] = useState<HistorySeriesKey>('offices')
-
-  const currentIndex = useMemo(
-    () => points.findIndex((point) => point.governmentNumber === currentGovernmentNumber),
-    [currentGovernmentNumber, points],
-  )
-
-  useEffect(() => {
-    if (currentIndex < 0) return
-    setSelectedId(points[currentIndex]!.governmentId)
-  }, [currentIndex, points])
 
   const pointsFor = (mode: ChartMode) => {
     const win = mode === 'popup' ? windowFor(points.length, range) : { start: 0, end: points.length }
@@ -69,12 +49,11 @@ export function GovernmentHistoryChart({
 
   const selectedIn = (list: GovernmentHistoryPoint[]) => {
     const index = list.findIndex((point) => point.governmentId === selectedId)
-    return index >= 0 ? index : Math.max(0, list.length - 1)
+    return index >= 0 ? index : null
   }
 
-  const selectIn = (list: GovernmentHistoryPoint[], index: number) => {
-    const next = list[index]
-    if (next) setSelectedId(next.governmentId)
+  const selectIn = (list: GovernmentHistoryPoint[], index: number | null) => {
+    setSelectedId(index == null ? null : (list[index]?.governmentId ?? null))
   }
 
   const spec = HISTORY_SERIES.find((item) => item.key === series) ?? HISTORY_SERIES[0]!
@@ -118,32 +97,6 @@ export function GovernmentHistoryChart({
     )
   }
 
-  const readout = (mode: ChartMode) => {
-    const list = pointsFor(mode)
-    const selected = selectedIn(list)
-    const point = list[selected] ?? null
-    return (
-      <ChartReadout
-        onPrev={() => selectIn(list, Math.max(0, selected - 1))}
-        onNext={() => selectIn(list, Math.min(list.length - 1, selected + 1))}
-        prevDisabled={selected <= 0}
-        nextDisabled={selected >= list.length - 1}
-        prevLabel="הממשלה הקודמת"
-        nextLabel="הממשלה הבאה"
-        live={mode === 'popup'}
-      >
-        {point ? (
-          <div className="hm-gov-hist__ro">
-            <strong>הממשלה ה־{point.governmentNumber}</strong>
-            <span>
-              {formatSeries(point, series)} {spec.label}
-            </span>
-          </div>
-        ) : null}
-      </ChartReadout>
-    )
-  }
-
   const chart = (mode: ChartMode) => {
     const list = pointsFor(mode)
     return (
@@ -176,38 +129,19 @@ export function GovernmentHistoryChart({
 
   return (
     <section className="hm-gov-hist" aria-labelledby="government-history-title">
-      <h2 id="government-history-title" className="hm-gov-hist__title">
-        {HISTORY_TITLE}
-      </h2>
-      <div className="hm-gov-hist__toolbar">
-        {seriesButtons}
-        <div className="hm-gov-hist__actions">
-          <button
-            type="button"
-            className="chp-iconbtn"
-            aria-label="שיתוף הגרף"
-            title="שיתוף"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="18" cy="5" r="3" />
-              <circle cx="6" cy="12" r="3" />
-              <circle cx="18" cy="19" r="3" />
-              <path d="M8.59 13.51 15.42 17.49" />
-              <path d="M15.41 6.51 8.59 10.49" />
-            </svg>
-          </button>
-          <ChartExpandButton title={HISTORY_TITLE} onClick={() => setOpen(true)} />
-        </div>
-      </div>
       <ChartFrame
         className="hm-gov-hist__frame"
         title={HISTORY_TITLE}
         subtitle={null}
         open={open}
         onOpenChange={setOpen}
-        showExpand={false}
-        header={null}
-        readout={readout}
+        source={KNESSET_DATA_URL}
+        header={
+          <h2 id="government-history-title" className="hm-gov-hist__title">
+            {HISTORY_TITLE}
+          </h2>
+        }
+        toolbar={seriesButtons}
         chart={chart}
         controls={(mode) =>
           mode === 'popup' ? (

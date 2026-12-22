@@ -1,28 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { formatSigned, yearOf } from '../charts/chartMath'
-import { changeAt, formatValue, pointPeriod, type HomeSeries } from './homeIndexes'
+import { formatSigned } from '../charts/chartMath'
+import { changeAt, formatValue, pointPeriod, sparkPath, type HomeSeries } from './homeIndexes'
 import { useReveal } from './useReveal'
-
-const SPARK_YEARS = 5
-
-/** Sparkline path in a 100×30 box: the last 5 calendar years up to the latest point. */
-function sparkPath({ values, labels }: HomeSeries): string {
-  const lastYear = Number(yearOf(labels[labels.length - 1] ?? ''))
-  const v = values.filter((_, i) => Number(yearOf(labels[i]!)) > lastYear - SPARK_YEARS)
-  if (v.length < 2) return ''
-  const lo = Math.min(...v)
-  const hi = Math.max(...v)
-  const span = hi - lo || 1
-  return v
-    .map((y, i) => {
-      const x = 2 + (96 * i) / (v.length - 1)
-      const yy = 26 - (22 * (y - lo)) / span
-      return `${i ? 'L' : 'M'}${x.toFixed(1)} ${yy.toFixed(1)}`
-    })
-    .join(' ')
-}
 
 /** Four government index boxes (latest value, change vs previous period, sparkline) and a link to all indexes. */
 export function IndexLedger({ series, active }: { series: HomeSeries[]; active: number }) {

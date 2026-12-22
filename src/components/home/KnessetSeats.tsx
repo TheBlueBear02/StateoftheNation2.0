@@ -13,6 +13,7 @@ import {
   type CoalitionSource,
   type SeatParty,
 } from '../../lib/homeKnesset'
+import { ChartActions, KNESSET_DATA_URL } from '../charts/ChartActions'
 import { useReveal } from './useReveal'
 
 type Bloc = 'all' | 'coal' | 'opp'
@@ -184,6 +185,7 @@ export function KnessetSeats({
             })}
           </div>
           <figure ref={revealArc} className="hm-kn-arc">
+            <ChartActions title="מושבי הכנסת לפי סיעה" source={KNESSET_DATA_URL} />
             <svg
               viewBox={`0 0 ${ARC_VIEWBOX.width} ${ARC_VIEWBOX.height}`}
               role="img"

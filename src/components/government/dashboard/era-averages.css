@@ -1,0 +1,227 @@
+/* Average per minister / prime minister, under the dashboard chart. Tokens come from `.hm` and `.gd-page`. */
+
+.gd-eras {
+  margin-top: 0; /* .gd-main spaces its children */
+  min-width: 0;
+  /* The main column narrows beside the index rail, so the layout follows its width, not the viewport's. */
+  container: gd-eras / inline-size;
+}
+
+.gd-eras__head { margin-bottom: 12px; }
+.hm .gd-eras__title {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.3;
+  color: var(--ink);
+}
+.gd-eras__rule {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink3);
+}
+
+/*
+ * The rows share the list's columns (subgrid), so every value and every bar
+ * starts at the same x whatever the length of the names and numbers.
+ */
+.gd-eras__list {
+  display: grid;
+  grid-template-columns: minmax(220px, 260px) max-content minmax(0, 1fr) minmax(80px, max-content);
+  column-gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--rule);
+}
+
+.gd-eras__row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-height: 64px;
+  padding: 10px 0;
+  border-top: 1px solid var(--rule);
+}
+
+@supports not (grid-template-columns: subgrid) {
+  .gd-eras__row {
+    grid-template-columns: minmax(220px, 260px) 9em minmax(0, 1fr) 80px;
+    column-gap: 20px;
+  }
+}
+
+/* Person */
+.gd-eras__who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.hm .gd-eras__photo {
+  flex: none;
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  padding: 2px;
+  border: 2px solid var(--pc, var(--rule));
+  border-radius: 50%;
+  background: #fff;
+  background-clip: content-box;
+  object-fit: cover;
+}
+.hm img.gd-eras__photo { background-color: #eef0f2; }
+.gd-eras__init {
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink2);
+}
+
+.gd-eras__id { min-width: 0; }
+.gd-eras__name-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+}
+.gd-eras__name {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+}
+.gd-eras__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink2);
+}
+.gd-eras__dot { color: var(--ink3); }
+.gd-eras__years { font-variant-numeric: tabular-nums; }
+
+/* Square tags, as everywhere else on the redesign */
+.gd-eras__tag {
+  padding: 1px 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.gd-eras__tag--now { color: var(--blue-ink); background: rgba(72, 144, 253, 0.12); }
+.gd-eras__tag--best { color: var(--good, #1a7f4b); background: rgba(26, 127, 75, 0.1); }
+
+/* Value */
+.gd-eras__value {
+  margin: 0;
+  white-space: nowrap;
+  text-align: start;
+}
+.gd-eras__num {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.gd-eras__unit {
+  font-size: 12.5px;
+  color: var(--ink3);
+}
+
+/* Bar: grows from the inline-start edge (the right, in RTL) */
+.gd-eras__track {
+  position: relative;
+  height: 12px;
+  min-width: 0;
+  background: #f1f3f5;
+}
+.gd-eras__fill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: calc(var(--r, 0) * 100%);
+  background: var(--pc, var(--blue));
+  opacity: 0.85;
+}
+
+/* Delta vs the era before */
+.gd-eras__change {
+  display: flex;
+  justify-content: flex-end;
+}
+.gd-eras__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink3);
+  background: #f4f5f7;
+}
+.gd-eras__chip--good { color: var(--good, #1a7f4b); background: rgba(26, 127, 75, 0.1); }
+.gd-eras__chip--bad { color: var(--bad, #d63a2f); background: rgba(214, 58, 47, 0.09); }
+
+/* Show all */
+.gd-eras__more {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--blue-ink);
+  cursor: pointer;
+}
+.gd-eras__more:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .gd-eras__fill { animation: gd-eras-grow 380ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+}
+@keyframes gd-eras-grow {
+  from { width: 0; }
+}
+
+@media (max-width: 640px) {
+  .gd-eras { margin-top: 0; }
+  .hm .gd-eras__title { font-size: 18px; }
+  .gd-eras__rule { font-size: 13.5px; }
+}
+
+/* Narrow column (phones, or beside the rail): person on the first line, value + bar + change on the second */
+@container gd-eras (max-width: 600px) {
+  .gd-eras__list {
+    grid-template-columns: max-content minmax(0, 1fr) auto;
+    column-gap: 12px;
+  }
+  .gd-eras__row {
+    row-gap: 8px;
+    min-height: 56px;
+    padding: 12px 0;
+  }
+  .gd-eras__who { grid-column: 1 / -1; gap: 10px; }
+  .hm .gd-eras__photo { width: 36px; height: 36px; }
+  .gd-eras__num { font-size: 16px; }
+  .gd-eras__track { height: 10px; }
+  .gd-eras__chip { padding: 2px 6px; font-size: 12.5px; }
+
+  @supports not (grid-template-columns: subgrid) {
+    .gd-eras__row {
+      grid-template-columns: max-content minmax(0, 1fr) auto;
+      column-gap: 12px;
+    }
+  }
+}

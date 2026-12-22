@@ -5,7 +5,6 @@ import { formatSigned, windowFor } from '../charts/chartMath'
 import {
   ChartFrame,
   ChartRangeChips,
-  ChartReadout,
   type ChartMode,
   type RangeOption,
 } from '../charts/ChartFrame'
@@ -56,7 +55,7 @@ function StoryPlayIcon() {
 
 /**
  * Hero "story line" chart: auto-advancing carousel over the hot indexes,
- * built on the shared mechanic-C pieces (scrub, readout, expand popup, table).
+ * built on the shared mechanic-C pieces (scrub, expand popup, table).
  * Auto-advance pauses on hover / focus, while the popup is open, and stops
  * for good once the reader scrubs or steps through the data. On phone
  * viewports hover does not hold the fill, so the charts keep swapping.
@@ -72,7 +71,7 @@ export function HeroIndexChart({
   active: number
   onActiveChange: (index: number) => void
 }) {
-  const [selection, setSelection] = useState<Record<number, number>>({})
+  const [selection, setSelection] = useState<Record<number, number | null>>({})
   const [ranges, setRanges] = useState<Record<number, number>>({})
   const [open, setOpen] = useState(false)
   const [hover, setHover] = useState(false)
@@ -89,11 +88,11 @@ export function HeroIndexChart({
   const n = series?.values.length ?? 0
   const range = series ? (ranges[series.key] ?? 0) : 0
   const win = windowFor(n, range)
-  const rawSel = series ? (selection[series.key] ?? n - 1) : 0
-  const sel = rawSel < win.start || rawSel >= win.end ? n - 1 : rawSel
+  const rawSel = series ? (selection[series.key] ?? null) : null
+  const sel = rawSel == null || rawSel < win.start || rawSel >= win.end ? null : rawSel
 
   const select = useCallback(
-    (i: number) => {
+    (i: number | null) => {
       if (!series) return
       setSelection((prev) => ({ ...prev, [series.key]: i }))
     },
@@ -113,47 +112,6 @@ export function HeroIndexChart({
     } else {
       setUserPaused(true)
     }
-  }
-
-  const readout = (mode: ChartMode) => {
-    const floor = mode === 'popup' ? win.start : 0
-    const change = changeAt(series, sel, floor)
-    const prevPeriod = sel > 0 ? pointPeriod(series, sel - 1) : ''
-    const start = mode === 'popup' ? win.start : 0
-    return (
-      <ChartReadout
-        live={interacted || mode === 'popup'}
-        onPrev={() => {
-          interact()
-          select(Math.max(start, sel - 1))
-        }}
-        onNext={() => {
-          interact()
-          select(Math.min(n - 1, sel + 1))
-        }}
-        prevDisabled={sel <= start}
-        nextDisabled={sel >= n - 1}
-      >
-        <div className="hm-ro">
-          <span className="hm-ro__v">
-            <bdi>{formatValue(series, series.values[sel])}</bdi>
-            {series.display.unit ? <small>{series.display.unit}</small> : null}
-          </span>
-          <span className="hm-ro__p">
-            <b>{pointPeriod(series, sel)}</b>
-            {change != null ? (
-              <>
-                {' '}
-                <span className="hm-ro__c" dir="ltr">
-                  {formatSigned(change, 1)}%
-                </span>{' '}
-                לעומת {prevPeriod}
-              </>
-            ) : null}
-          </span>
-        </div>
-      </ChartReadout>
-    )
   }
 
   const chart = (mode: ChartMode) => (
@@ -187,12 +145,6 @@ export function HeroIndexChart({
       ],
     })
   }
-
-  const sourceLink = series.source ? (
-    <a className="hm-src" href={series.source} target="_blank" rel="noopener noreferrer">
-      מקור
-    </a>
-  ) : null
 
   return (
     <section
@@ -250,23 +202,17 @@ export function HeroIndexChart({
       <ChartFrame
         key={series.key}
         className="hm-chf"
-        inlineReadout={false}
-        subtleExpand
         title={series.title}
         subtitle={series.office}
         open={open}
         onOpenChange={setOpen}
         header={
-          <div className="hm-row1">
-            <div className="hm-row1__t">
-              <small>{series.office}</small>
-              <span>{series.title}</span>
-            </div>
-            {sourceLink}
+          <div className="hm-row1__t">
+            <small>{series.office}</small>
+            <span>{series.title}</span>
           </div>
         }
-        popupActions={sourceLink}
-        readout={readout}
+        source={series.source}
         chart={chart}
         footer={
           slide.eras.length > 0 ? (
@@ -296,7 +242,7 @@ export function HeroIndexChart({
               value={range}
               onChange={(size) => {
                 setRanges((prev) => ({ ...prev, [series.key]: size }))
-                setSelection((prev) => ({ ...prev, [series.key]: n - 1 }))
+                setSelection((prev) => ({ ...prev, [series.key]: null }))
               }}
             />
           ) : null

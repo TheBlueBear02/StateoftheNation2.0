@@ -2,6 +2,7 @@
 
 import {
   useCallback,
+  useEffect,
   useRef,
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
@@ -12,8 +13,9 @@ export type UseChartScrubOptions = {
   /** First and one-past-last selectable index (the visible window). */
   start: number
   end: number
-  selected: number
-  onSelect: (index: number) => void
+  /** null = nothing is pointed at, so the chart shows no highlight. */
+  selected: number | null
+  onSelect: (index: number | null) => void
   /** Map an x offset (px, relative to the host's left edge) to a point index. */
   indexAtX: (x: number) => number
   /** Called when the user starts interacting (pointer or keyboard). */
@@ -25,7 +27,10 @@ export type UseChartScrubOptions = {
  * - touch/pen: press and drag horizontally (host has `touch-action: pan-y`,
  *   so vertical drags still scroll the page)
  * - mouse: hover selects without pressing
- * - keys: ←/→ and ↑/↓ step, Home/End jump (the time axis is left-to-right)
+ * - keys: ←/→ and ↑/↓ step, Home/End jump (the time axis is left-to-right);
+ *   the first arrow press starts at the newest point
+ * The selection clears when the mouse leaves, focus leaves, or the reader presses
+ * anywhere else. A touch selection stays after the finger lifts, so it can be read.
  */
 export function useChartScrub({
   start,
@@ -36,14 +41,26 @@ export function useChartScrub({
   onInteract,
 }: UseChartScrubOptions) {
   const down = useRef(false)
+  const hostRef = useRef<HTMLElement | null>(null)
+
+  // Capture phase: this runs before a press on another view of the same chart selects.
+  useEffect(() => {
+    if (selected == null) return
+    const onPressElsewhere = (event: PointerEvent) => {
+      if (!hostRef.current?.contains(event.target as Node)) onSelect(null)
+    }
+    document.addEventListener('pointerdown', onPressElsewhere, true)
+    return () => document.removeEventListener('pointerdown', onPressElsewhere, true)
+  }, [onSelect, selected])
 
   const pick = useCallback(
     (event: ReactPointerEvent<HTMLElement>) => {
+      hostRef.current = event.currentTarget
       const rect = event.currentTarget.getBoundingClientRect()
       const index = clamp(indexAtX(event.clientX - rect.left), start, end - 1)
-      if (index !== selected) onSelect(index)
+      onSelect(index)
     },
-    [end, indexAtX, onSelect, selected, start],
+    [end, indexAtX, onSelect, start],
   )
 
   const onPointerDown = useCallback(
@@ -72,6 +89,15 @@ export function useChartScrub({
     down.current = false
   }, [])
 
+  const onPointerLeave = useCallback(
+    (event: ReactPointerEvent<HTMLElement>) => {
+      if (event.pointerType === 'mouse') onSelect(null)
+    },
+    [onSelect],
+  )
+
+  const onBlur = useCallback(() => onSelect(null), [onSelect])
+
   const onKeyDown = useCallback(
     (event: ReactKeyboardEvent<HTMLElement>) => {
       const steps: Record<string, number> = {
@@ -81,11 +107,12 @@ export function useChartScrub({
         ArrowDown: -1,
       }
       let next: number | null = null
-      if (event.key in steps) next = selected + steps[event.key]!
+      if (event.key in steps) next = selected == null ? end - 1 : selected + steps[event.key]!
       else if (event.key === 'Home') next = start
       else if (event.key === 'End') next = end - 1
       if (next == null) return
       event.preventDefault()
+      hostRef.current = event.currentTarget
       onInteract?.()
       const clamped = clamp(next, start, end - 1)
       if (clamped !== selected) onSelect(clamped)
@@ -98,6 +125,8 @@ export function useChartScrub({
     onPointerMove,
     onPointerUp: onPointerEnd,
     onPointerCancel: onPointerEnd,
+    onPointerLeave,
+    onBlur,
     onKeyDown,
   }
 }

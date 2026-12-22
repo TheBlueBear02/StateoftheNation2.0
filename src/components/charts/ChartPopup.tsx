@@ -8,7 +8,7 @@ export type ChartPopupProps = {
   onClose: () => void
   title: string
   subtitle?: string | null
-  /** Readout + chart + controls (main column). */
+  /** Chart + controls (main column). */
   main: ReactNode
   /** Data table (side column on desktop). */
   table?: ReactNode

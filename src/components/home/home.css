@@ -163,24 +163,16 @@
 .hm-chf { animation: hm-fi 0.35s ease both; }
 @keyframes hm-fi { from { opacity: 0; } }
 
-.hm-chf .chf-head { align-items: center; margin-bottom: 14px; }
-.hm-row1 { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px 12px; }
-.hm-row1__t { flex: 1; min-width: 0; font-weight: 600; font-size: 20px; line-height: 1.3; }
+.hm-chf .chf-head { margin-bottom: 14px; }
+.hm-row1__t { font-weight: 600; font-size: 20px; line-height: 1.3; }
 .hm-row1__t small { display: block; font-weight: 600; font-size: 14.5px; color: var(--blue-ink); margin-bottom: 2px; }
-.hm-src { font-size: 13.5px; font-weight: 600; color: var(--blue-ink) !important; border-bottom: 1px solid; white-space: nowrap; }
-.hm-chf .chf-readout { min-height: 52px; margin: 8px 0 10px; }
-.hm-ro { display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: 2px 12px; }
-.hm-ro__v bdi { font-size: 24px; font-weight: 500; font-variant-numeric: tabular-nums; }
-.hm-ro__v small { margin-inline-start: 5px; font-size: 13px; color: var(--ink2); }
-.hm-ro__p { font-size: 13px; color: var(--ink2); }
-.hm-ro__p b { color: var(--ink); font-weight: 600; }
-.hm-ro__c { color: var(--blue-ink); font-weight: 600; }
 .hm-chart.tsc { height: clamp(230px, 24vw, 300px); }
 /* Placeholder: one block as tall as the chart plus the ministers timeline under it (10px gap + the band's min-height). */
 .hm-chart.hm-skel__plot { height: calc(clamp(230px, 24vw, 300px) + 80px); }
 
 /* minister band */
-.hm-band { direction: ltr; margin-top: 10px; min-height: 70px; }
+.hm-band { position: relative; direction: ltr; margin-top: 10px; min-height: 70px; }
+.hm-band__m:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
 .hm-band__row { display: flex; }
 .hm-band__m { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; border-left: 1px solid var(--rule); min-width: 0; padding: 9px 2px 0; }
 .hm-band__m::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--pc); opacity: 0.5; }
@@ -521,7 +513,8 @@
   .hm-tm { height: 260px; }
 }
 .hm-kn-arc { grid-area: arc; align-self: end; margin: 0; }
-.hm-kn-arc svg { display: block; width: 100%; height: auto; max-width: 680px; margin-inline: auto; overflow: visible; }
+.hm-kn-arc .chf-actions { justify-content: flex-end; margin-bottom: 12px; }
+.hm-kn-arc > svg { display: block; width: 100%; height: auto; max-width: 680px; margin-inline: auto; overflow: visible; }
 .hm-kn-arc circle { transition: opacity 0.28s; }
 .hm-kn-arc circle.is-dim { opacity: 0.13; }
 .hm-kn-tot { font: 500 44px var(--font-heebo), Heebo, sans-serif; fill: var(--ink); font-variant-numeric: tabular-nums; text-anchor: middle; }
@@ -753,16 +746,14 @@
   .hm-sub { margin-inline: auto; }
   .hm-points { grid-template-columns: repeat(3, minmax(0, 1fr)); justify-content: stretch; max-width: 330px; margin: 0 auto; text-align: center; }
   .hm-points li, .hm-points li:first-child { padding-inline: 6px; }
-  .hm-row1 { flex-wrap: wrap; }
-  .hm-row1__t { flex-basis: 100%; font-size: 19px; }
+  .hm-row1__t { font-size: 19px; }
   .hm-row1__t small { font-size: 13.5px; }
-  .hm-chf .chf-head { align-items: flex-start; }
   .hm-chart.tsc text { font-size: 10.5px; }
   .hm-band__m img, .hm-band__ph { width: 28px; height: 28px; }
   .hm-band__m b { font-size: 9.5px; }
   .hm-band { min-height: 56px; }
   .hm-chart.hm-skel__plot { height: calc(clamp(230px, 24vw, 300px) + 66px); }
-  .hm-skel__head { min-height: 71px; } /* the source link wraps under the title */
+  .hm-skel__head { min-height: 97px; } /* the buttons wrap under the title */
 
   .hm-ledger { display: block; margin-top: 24px; }
   .hm-cell {
@@ -893,7 +884,7 @@
 
 /* The first chart's title takes two lines from here down. */
 @media (max-width: 410px) {
-  .hm-skel__head { min-height: 96px; }
+  .hm-skel__head { min-height: 122px; }
 }
 /* Likewise the names of the second and first index boxes. */
 @media (max-width: 399px) {

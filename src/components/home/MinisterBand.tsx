@@ -1,10 +1,11 @@
 'use client'
 
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import type { OfficeDashboardMinisterEra } from '../../lib/fetchOfficeDashboard'
 import { chartInsets } from '../charts/chartMath'
 import type { TimeSeriesKind } from '../charts/TimeSeriesChart'
 import { useElementSize } from '../charts/useElementSize'
+import { MinisterTooltip, ministerHoverProps } from '../government/MinisterTooltip'
 
 type Segment = {
   key: string
@@ -15,6 +16,9 @@ type Segment = {
   days: number
   startYear: number
   endYear: number
+  /** Full term dates for the minister card; a merged run keeps its first start and last end. */
+  startDate: string
+  endDate: string | null
 }
 
 const DAY = 86_400_000
@@ -64,6 +68,7 @@ function buildMinisterSegments(
     if (prev && prev.key === String(era.personId)) {
       prev.days += (to - from) / DAY
       prev.endYear = endYear
+      prev.endDate = era.endDate || null
       continue
     }
     segments.push({
@@ -75,6 +80,8 @@ function buildMinisterSegments(
       days: (to - from) / DAY,
       startYear: new Date(s).getUTCFullYear(),
       endYear,
+      startDate: era.startDate,
+      endDate: era.endDate || null,
     })
   }
   return segments
@@ -104,6 +111,17 @@ export function MinisterBand({
   const insets = chartInsets(width, kind, gutter)
   const total = segments.reduce((sum, s) => sum + s.days, 0)
   const plot = Math.max(1, width - insets.left - insets.right)
+  const [hoveredKey, setHoveredKey] = useState<string | null>(null)
+
+  // Columns are flex-sized by days; the card needs the hovered column's middle in px.
+  let offset = insets.left
+  const placed = segments.map((s) => {
+    const px = total > 0 ? (s.days / total) * plot : 0
+    const item = { s, px, key: `${s.key}-${s.startYear}`, center: offset + px / 2 }
+    offset += px
+    return item
+  })
+  const hovered = placed.find((item) => item.key === hoveredKey) ?? null
 
   return (
     <div
@@ -113,21 +131,35 @@ export function MinisterBand({
       aria-label="השרים שכיהנו במשרד לאורך תקופת הגרף"
       role="list"
     >
+      <MinisterTooltip
+        minister={
+          hovered
+            ? {
+                fullName: hovered.s.fullName,
+                imageUrl: hovered.s.imageUrl,
+                party: hovered.s.party,
+                startDate: hovered.s.startDate,
+                endDate: hovered.s.endDate,
+              }
+            : null
+        }
+        center={hovered?.center ?? 0}
+        width={width}
+      />
       {total > 0 ? (
         <div className="hm-band__row">
-          {segments.map((s) => {
-            const px = (s.days / total) * plot
+          {placed.map(({ s, px, key }) => {
             const years = s.startYear === s.endYear ? `${s.startYear}` : `${s.startYear}–${s.endYear}`
             // Years only when they fit on one row; the photo needs ~32px.
             const showYears = px >= years.length * 6.6 + 8
             const showPhoto = px >= 32
             return (
               <div
-                key={`${s.key}-${s.startYear}`}
+                key={key}
                 className="hm-band__m"
                 style={{ flex: s.days, ['--pc' as string]: s.color ?? 'var(--rule)' }}
                 role="listitem"
-                title={`${s.fullName}${s.party ? ` (${s.party})` : ''} · ${years}`}
+                {...ministerHoverProps(key, setHoveredKey)}
               >
                 {showPhoto ? (
                   s.imageUrl ? (

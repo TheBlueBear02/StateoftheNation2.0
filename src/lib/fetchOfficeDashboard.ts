@@ -425,7 +425,7 @@ type MembershipForEra = {
  * Prefer DB short_name; otherwise compress Knesset list names like
  * `הליכוד - …` / `הליכוד בהנהגת …` down to the base party label.
  */
-function shortFactionLabel(
+export function shortFactionLabel(
   shortName: string | null | undefined,
   fullName: string | null | undefined,
 ): string | null {
@@ -531,7 +531,7 @@ const OFFICE_DASHBOARD_PARTY_COLORS: Record<string, string> = {
   בלד: '#b33900',
 }
 
-function partyColorForEra(
+export function partyColorForEra(
   factionName: string | null,
   dbColor: string | null | undefined,
 ): string {

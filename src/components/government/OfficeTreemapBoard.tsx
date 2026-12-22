@@ -19,6 +19,7 @@ import {
   type OfficeBudgetLabel,
   type OfficeBudgetSnapshot,
 } from '../../lib/governmentOfficeBudget'
+import { BUDGET_KEY_URL, ChartActions } from '../charts/ChartActions'
 import { useReveal } from '../home/useReveal'
 
 /** Blue stock-board palette. Rank 0 is the largest office, so the scale runs dark → light. */
@@ -219,9 +220,12 @@ export function OfficeTreemapBoard({
 
   return (
     <section className="hm-gov-of" aria-labelledby="hm-gov-of-h">
-      <h2 id="hm-gov-of-h" className="hm-gov-of__title">
-        {budgetYear != null ? `תקציב משרדי הממשלה בשנת ${budgetYear}` : 'תקציב משרדי הממשלה'}
-      </h2>
+      <div className="chf-head hm-gov-of__head">
+        <h2 id="hm-gov-of-h" className="hm-gov-of__title">
+          {budgetYear != null ? `תקציב משרדי הממשלה בשנת ${budgetYear}` : 'תקציב משרדי הממשלה'}
+        </h2>
+        <ChartActions title="תקציב משרדי הממשלה" source={BUDGET_KEY_URL} />
+      </div>
 
       <div
         ref={setMap}

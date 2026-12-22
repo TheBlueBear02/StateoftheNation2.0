@@ -14,6 +14,8 @@ export type OfficeBudgetSnapshot = {
   period: string
   display: IndexDisplay
   href: string
+  /** Public page the figures come from. */
+  source?: string | null
   /** Every budget year on record, oldest first. */
   years: OfficeBudgetYear[]
 }
@@ -172,6 +174,41 @@ export function budgetsForYear<K>(
     })
   }
   return result
+}
+
+/** Nominal percent change from the year before; null when either year is missing. */
+export function budgetYearChange(
+  snap: Pick<OfficeBudgetSnapshot, 'years'>,
+  year: number | null,
+): number | null {
+  if (year == null) return null
+  const valueOf = (y: number) => snap.years.find((item) => item.year === y)?.value ?? 0
+  const now = valueOf(year)
+  const before = valueOf(year - 1)
+  if (!(now > 0) || !(before > 0)) return null
+  return ((now - before) / before) * 100
+}
+
+/**
+ * Place of one budget among a government's offices (1 = largest). Two offices that share
+ * one budget series count once.
+ */
+export function budgetRank(
+  budgets: Iterable<OfficeBudgetSnapshot | null>,
+  indexId: number,
+): { rank: number; of: number } | null {
+  const byIndex = new Map<number, number>()
+  for (const snap of budgets) if (snap) byIndex.set(snap.indexId, snap.latestValue)
+  const own = byIndex.get(indexId)
+  if (own == null || byIndex.size < 2) return null
+  const larger = [...byIndex.values()].filter((value) => value > own).length
+  return { rank: larger + 1, of: byIndex.size }
+}
+
+/** One ₪ scale for a whole budget chart, picked from its largest value. */
+export function budgetScale(values: readonly number[]): { divisor: number; unit: string } {
+  const max = Math.max(0, ...values)
+  return max >= 1e9 ? { divisor: 1e9, unit: 'מיליארד ₪' } : { divisor: 1e6, unit: 'מיליון ₪' }
 }
 
 /** Compact ₪ label for the treemap. */

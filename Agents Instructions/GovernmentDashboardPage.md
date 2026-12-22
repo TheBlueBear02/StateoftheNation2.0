@@ -2,7 +2,7 @@
 
 > See [ProjectOverview.md](./ProjectOverview.md) for repo structure and [Database.md](./Database.md) for `indexes` / `index_data`.
 
-Office KPI/policy dashboard ported from the old Flask `/offices` page. Shows the shown ministries as bubbles; selecting an office opens an **inline detail panel** (not modals) with a scrollable icon-circle strip of indexes, an SVG trend chart, and a ministers eras bar under the chart. No RSS news feed. The original four ministries keep their full KPI sets. The other current ministries have a **תקציב** index from Open Budget 2025 ביצוע בפועל. Transport תקציב is `0040` + `0079`.
+Office KPI/policy dashboard (**מדדי הממשלה**), rebuilt in the new site design (Dec 2026): office tabs, an index tile rail, one large mechanic-C chart with key figures and a minister/PM band, and an average-per-minister list. The previous view (`OfficeDashboardPage`, bubbles + icon strip + `IndexTrendChart`) is no longer routed; its chart pieces still power the homepage carousel. No RSS news feed. The original four ministries keep their full KPI sets. The other current ministries have a **תקציב** index from Open Budget 2025 ביצוע בפועל. Transport תקציב is `0040` + `0079`.
 
 Route: `/government/dashboard`  
 Ops / review: `/government/dashboard/edit` (pipeline password; linked from `/piplines` card `office-kpis`). Shows **pending** rows from `index_data_candidates` only — months the extractor never staged (no PDF, or dropped quotes) do not appear. Approving publishes to `index_data` and writes a homepage `site_updates` headline.
@@ -13,21 +13,23 @@ Shareable chart deep links: `/government/dashboard?office=<officeId>&index=<inde
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│  Header (shared SiteHeader)                             │
+│  Top strip + HomeHeader (new design)                    │
 ├─────────────────────────────────────────────────────────┤
-│  Breadcrumb: הממשלה / דשבורד מדדים                       │
-│  Layout (stacked, full width):                          │
-│    ├─ Detail panel (when office selected, 100% width)   │
-│    │     ├─ Office switcher (office h1; minister subtitle, ‹ / ›) │
-│    │     ├─ Scrollable icon-circle strip (indexes)      │
-│    │     ├─ Large SVG trend chart (primary focus)       │
-│    │     │     chart actions: share · מקור · values · PM │
-│    │     ├─ Ministers / PM eras bar (click to select)   │
-│    │     └─ Selected-era detail (avg · Δ · name/party)  │
-│    └─ Office picker (compact grid when open)            │
-│          each: KPI/policy bubbles + minister portrait   │
+│  h1 מדדי הממשלה · sub (no breadcrumb)                     │
+│  Office tabs: 4 featured offices (photo, short name,    │
+│    index count) + "משרדים נוספים" (popover / phone sheet) │
+│  Selected office: name (h2), count, minister, link to   │
+│    the current government's office page                 │
+│  Body (≥1021px two columns; below, stacked):            │
+│    ├─ Index rail: tiles grouped מדדי ביצוע / מדדי מדיניות  │
+│    │    (sticky column on desktop, swipe row on phones) │
+│    └─ Main column                                       │
+│         ├─ Chart panel: kicker + title, source/share/   │
+│         │    expand, key figures, chart, minister band  │
+│         │    + שרים/ראשי ממשלה switch, range chips       │
+│         └─ ממוצע לפי שר / ראש ממשלה (bar list)            │
 ├─────────────────────────────────────────────────────────┤
-│  Footer (shared SiteFooter)                             │
+│  SiteFooter                                             │
 └─────────────────────────────────────────────────────────┘
 ```
 
@@ -44,7 +46,15 @@ Shareable chart deep links: `/government/dashboard?office=<officeId>&index=<inde
 | `src/lib/officeKpiPipeline.ts` | Client fetch helpers for the edit page + board |
 | `src/content/officeKpiRegistry.ts` | Registry mirror (`automated` + release windows) |
 | `src/content/pipelines/officeKpis.ts` | `/piplines` card + docs |
-| `src/views/OfficeDashboardPage.tsx` | Page shell, quadrant, detail panel |
+| `src/views/GovernmentDashboardPage.tsx` | **Live view.** Shell: URL sync (`?office=&index=`), office header, rail + main layout, skeleton, era mode, per-era averages, office-page link (matches the current government's office by minister + name words) |
+| `src/components/government/dashboard/dashboardModel.ts` | `buildDashboardOffices` (offices with charted indexes, `featured` = more than one index, `UNIT_BY_INDEX` units), `shortOfficeName`, `dashboardQuery` |
+| `src/components/government/dashboard/dashboardStats.ts` (+ `.test.ts`) | Pure stats: `seriesStats`, `eraAverages` (yearly: years served ≥ half; monthly: point dates), `termChange`, `changeTone` |
+| `src/components/government/dashboard/DashboardOfficeNav.tsx` / `office-nav.css` | Office tabs + "משרדים נוספים" popover (desktop) / bottom sheet (≤640px) |
+| `src/components/government/dashboard/DashboardIndexTiles.tsx` / `index-tiles.css` | Index tiles (icon, value, change by tone, period, sparkline); sticky rail ≥1021px, snap row below |
+| `src/components/government/dashboard/DashboardChartPanel.tsx` / `chart-panel.css` | Key figures (follow the scrub), `ChartFrame` + `TimeSeriesChart`, `MinisterBand`, era switch, range chips, popup table, link share |
+| `src/components/government/dashboard/DashboardEraAverages.tsx` / `era-averages.css` | Average per minister / PM, newest first, delta vs previous era, best tag |
+| `src/components/government/dashboard/dashboard-page.css` | Page frame, office header, layout, skeleton; `--good` / `--bad` |
+| `src/views/OfficeDashboardPage.tsx` | Previous view (not routed); kept for reference |
 | `src/views/OfficeDashboardPage.css` | Layout, bubbles, index strip, panel |
 | `src/components/government/IndexTrendChart.tsx` | SVG line/bar/pie chart; exports `CHART_WIDTH` / `CHART_MARGIN` |
 | `src/components/government/IndexTrendChart.css` | Chart styles |
@@ -91,6 +101,21 @@ Every new government adds its own `offices` rows (`is_shown` defaults to true) w
 Percent change on cards = latest vs previous data point (not minister-term averages from the old site).
 
 ## UI Specs
+
+- Design: new site language (`hm` scope from `home.css` + `government-home.css`), flat white, 1.5px ink borders with 6px radius on buttons/chips, hairline `--rule` dividers, tabular numbers, RTL. Change colours: `--good #1a7f4b` / `--bad #d63a2f` on `.gd-page`, picked by `changeTone(change, higher_is_better)`.
+- No breadcrumb (removed at Amir's request, Dec 2026): the page opens with h1 **מדדי הממשלה** and one sentence.
+- **Offices:** `buildDashboardOffices` drops offices with no charted index. Offices with more than one index are `featured` (today the 4 big KPI ministries) and get a tab; the rest sit in **משרדים נוספים** (desktop popover; ≤640px bottom sheet with backdrop, 62px rows). The more-offices button shows the picked office when it is one of them. Below 1021px the tabs are one swipe row that bleeds to the screen edges.
+- **Office header:** name (h2), index count, current minister (photo with party-colour ring, duty · party), **לעמוד המשרד** link to `/government/{id}` of the *current* government's matching office (dashboard indexes can live on an older office row). Phones: the link is plain blue text.
+- **Index rail:** groups מדדי ביצוע (`is_kpi`) and מדדי מדיניות. Tile = icon on a blue circle (red when `alert`), name, latest value + unit, change vs previous point (arrow + %, tone colour), period, 5-year sparkline. ≥1021px: 320px sticky column with its own scroll. Below: one horizontal snap row of ~178px cards above the chart. Selecting scrolls only the rail, never the page. Hidden when the office has a single index (chart takes the full width).
+- **Chart panel** (`DashboardChartPanel`, remounted per index): kicker (short name, red **מדד התראה** tag for alerts), title (`info`), unit · yearly/monthly · year span. Key figures row: latest value (or the scrubbed point), change vs previous point, change during the latest holder's term (`מאז כניסת …` while serving, else `בתקופת … (years)`; from the last point before the term), best value on record (highest, or lowest when lower is better; **שיא** badge when it is the latest). 4 across on wide panels, 2×2 at ≤620px panel width. Chart: `TimeSeriesChart` (bars ≤60 points, longer series as lines with area), inline 340px / 260px phones; `MinisterBand` under it with the same gutter and window; **שרים / ראשי ממשלה** switch (shared `primeMinisterHistory`); range chips 5 / 10 years / all (only sizes shorter than the series); expand popup with the data table (period, value, % change). Share copies the deep link (touch devices with Web Share open the share sheet); status **הקישור הועתק**.
+- **ממוצע לפי שר / ראש ממשלה:** follows the era switch. One row per era, newest first: photo, name, party, years, `בתפקיד` tag for the serving one, average + unit, bar scaled to the largest average in party colour, delta vs the previous era (tone colour), **הטוב ביותר** tag with ≥3 eras. 8 rows, then a show-all button. Eras with no data points are left out (so a minister who just took office and has no data yet does not appear, and the term-change figure falls back to the previous holder).
+- **Deep links:** `?office=&index=` restore the view; selection writes the URL with `router.replace` (no history entries). A link whose office id is unknown still finds the office that owns the index.
+- **Loading:** skeleton of tabs, office header, rail and chart. Error and empty states in the page.
+- Dropped from the previous view: PNG image export and the two-era compare badge (replaced by the averages list).
+
+### Previous view (not routed)
+
+The notes below describe `OfficeDashboardPage` / `IndexTrendChart` / `OfficeErasBar`, still used by the homepage hot-indexes carousel.
 
 - Design language: flat white, square corners, blue accents, RTL (`DesignLanguage.md`).
 - Breadcrumb required: `הממשלה` → `/government` / דשבורד מדדים. Top chrome is compact: small main `padding-block` and inner `gap` so the breadcrumb sits close under the site header and above the office title switcher.

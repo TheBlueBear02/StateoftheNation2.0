@@ -1,0 +1,298 @@
+/* Government dashboard: index picker (DashboardIndexTiles).
+   Desktop: sticky list in the rail beside the chart. Below 1021px: one swipe row of cards above it.
+   Uses the .hm tokens (--blue, --ink, --rule ...) and --good / --bad from .gd-page. */
+
+/* Registered so the edge fades can animate in and out. */
+@property --gd-idx-fs { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --gd-idx-fe { syntax: '<length>'; inherits: false; initial-value: 0px; }
+
+.gd-idx {
+  position: sticky;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+}
+
+.gd-idx__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #d4d7dc transparent;
+  scrollbar-gutter: stable;
+  /* Bottom fade only: the sticky group heading already marks the top edge. */
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--gd-idx-fe)), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--gd-idx-fe)), transparent);
+  transition: --gd-idx-fe 0.2s;
+}
+.gd-idx__scroll[data-more~='bottom'] { --gd-idx-fe: 40px; }
+.gd-idx__scroll::-webkit-scrollbar { width: 6px; }
+.gd-idx__scroll::-webkit-scrollbar-track { background: transparent; }
+.gd-idx__scroll::-webkit-scrollbar-thumb { background: #d4d7dc; border-radius: 3px; }
+.gd-idx__scroll:hover::-webkit-scrollbar-thumb { background: #b9bdc4; }
+
+.gd-idx__group + .gd-idx__group { margin-top: 18px; }
+
+.gd-idx__head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  padding: 0 2px 8px;
+  border-bottom: 1px solid var(--ink);
+  background: var(--paper, #fff);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.gd-idx__head small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink3);
+  font-variant-numeric: tabular-nums;
+}
+
+.gd-idx__list { margin: 0; padding: 0; list-style: none; }
+.gd-idx__list li + li { border-top: 1px solid var(--rule); }
+
+/* ---------- tile ---------- */
+.gd-idx__tile {
+  position: relative;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 68px;
+  grid-template-areas:
+    'i n n'
+    'i v s'
+    'i m s';
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 1px;
+  width: 100%;
+  min-height: 76px;
+  margin: 0;
+  padding: 12px 16px 12px 12px;
+  padding-inline: 16px 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.15s;
+}
+.gd-idx__tile::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 3px;
+  background: var(--blue);
+  transform: scaleY(0);
+  transition: transform 0.22s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.gd-idx__tile.is-on { background: rgba(72, 144, 253, 0.08); }
+.gd-idx__tile.is-on::before { transform: none; }
+.hm .gd-idx__tile:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+@media (hover: hover) {
+  .gd-idx__tile:not(.is-on):hover { background: #f5f6f8; }
+  .gd-idx__tile:hover .gd-idx__spark path { stroke-opacity: 1; }
+}
+
+.gd-idx__icon {
+  grid-area: i;
+  align-self: start;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--blue);
+}
+.gd-idx__tile.is-alert .gd-idx__icon { background: var(--bad, #d63a2f); }
+.gd-idx__icon img { display: block; width: 18px; height: 18px; object-fit: contain; }
+
+.gd-idx__name {
+  grid-area: n;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  margin-bottom: 4px;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.gd-idx__value {
+  grid-area: v;
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+  white-space: nowrap;
+  line-height: 1.15;
+}
+.gd-idx__value bdi {
+  flex: none;
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.gd-idx__value small {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  color: var(--ink2);
+}
+
+.gd-idx__meta {
+  grid-area: m;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.gd-idx__chg { display: inline-flex; align-items: baseline; gap: 3px; font-weight: 600; white-space: nowrap; }
+.gd-idx__chg bdi { font-variant-numeric: tabular-nums; }
+.gd-idx__chg--good { color: var(--good, #1a7f4b); }
+.gd-idx__chg--bad { color: var(--bad, #d63a2f); }
+.gd-idx__chg--flat { color: var(--ink2); }
+.gd-idx__period { color: var(--ink3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.gd-idx__spark { grid-area: s; display: block; width: 100%; height: 28px; overflow: visible; }
+.gd-idx__spark path {
+  fill: none;
+  stroke: var(--blue);
+  stroke-opacity: 0.6;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  transition: stroke-opacity 0.15s;
+}
+.gd-idx__tile.is-on .gd-idx__spark path { stroke-opacity: 1; stroke-width: 1.8; }
+
+/* ---------- below 1021px: one swipe row above the chart ---------- */
+@media (max-width: 1020px) {
+  .gd-idx {
+    position: static;
+    max-height: none;
+    /* Bleed to the screen edges so cards slide out of view instead of being cut at the padding. */
+    margin-inline: calc(var(--pad, 16px) * -1);
+  }
+
+  .gd-idx__scroll {
+    display: flex;
+    align-items: stretch;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--pad, 16px);
+    padding: 2px var(--pad, 16px) 4px;
+    scrollbar-width: none;
+    scrollbar-gutter: auto;
+    /* Fades sit on the edge that still has cards behind it (start = right in RTL). */
+    -webkit-mask-image: linear-gradient(
+      to left,
+      transparent,
+      #000 var(--gd-idx-fs),
+      #000 calc(100% - var(--gd-idx-fe)),
+      transparent
+    );
+    mask-image: linear-gradient(
+      to left,
+      transparent,
+      #000 var(--gd-idx-fs),
+      #000 calc(100% - var(--gd-idx-fe)),
+      transparent
+    );
+    transition: --gd-idx-fs 0.2s, --gd-idx-fe 0.2s;
+  }
+  .gd-idx__scroll::-webkit-scrollbar { display: none; }
+  .gd-idx__scroll[data-more~='bottom'] { --gd-idx-fe: 0px; }
+  .gd-idx__scroll[data-more~='start'] { --gd-idx-fs: var(--pad, 16px); }
+  .gd-idx__scroll[data-more~='end'] { --gd-idx-fe: 56px; }
+
+  .gd-idx__group { flex: none; display: flex; flex-direction: column; }
+  .gd-idx__group + .gd-idx__group {
+    margin: 0;
+    margin-inline-start: 14px;
+    padding-inline-start: 14px;
+    border-inline-start: 1px solid var(--rule);
+  }
+
+  /* The group label rides along at the start edge while its cards scroll past. */
+  .gd-idx__head {
+    position: sticky;
+    top: auto;
+    inset-inline-start: var(--pad, 16px);
+    align-self: flex-start;
+    justify-content: flex-start;
+    padding: 0 0 8px;
+    border: 0;
+    background: none;
+    font-size: 12.5px;
+    color: var(--ink2);
+  }
+
+  .gd-idx__list { display: flex; flex: 1; gap: 10px; }
+  .gd-idx__list li { flex: none; display: flex; scroll-snap-align: start; }
+  .gd-idx__list li + li { border-top: 0; }
+
+  .gd-idx__tile {
+    width: 178px;
+    min-height: 0;
+    grid-template-columns: 26px minmax(0, 1fr);
+    grid-template-areas:
+      'i n'
+      'v v'
+      'm m'
+      's s';
+    align-content: start;
+    column-gap: 8px;
+    row-gap: 0;
+    padding: 13px 12px 11px;
+    border: 1px solid var(--rule);
+  }
+  .gd-idx__tile.is-on { border-color: rgba(72, 144, 253, 0.45); }
+  .gd-idx__tile::before {
+    inset-block: -1px auto;
+    inset-inline: -1px;
+    width: auto;
+    height: 3px;
+    transform: scaleX(0);
+  }
+  .gd-idx__tile.is-on::before { transform: none; }
+
+  .gd-idx__icon { width: 26px; height: 26px; }
+  .gd-idx__icon img { width: 15px; height: 15px; }
+  .gd-idx__name { align-self: center; min-height: 2.6em; margin: 0; font-size: 13.5px; }
+  .gd-idx__value { margin-top: 10px; }
+  .gd-idx__value bdi { font-size: 24px; }
+  .gd-idx__meta { margin-top: 2px; }
+  .gd-idx__spark { height: 22px; margin-top: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gd-idx__scroll,
+  .gd-idx__tile,
+  .gd-idx__tile::before,
+  .gd-idx__spark path { transition: none; }
+}

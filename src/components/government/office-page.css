@@ -1,0 +1,192 @@
+/* Office page (/government/[officeId]). Shared pieces live in government-home.css. */
+
+.hm-office { padding-block: clamp(28px, 4vw, 48px) 0; }
+.hm-office__missing { margin: 24px 0 0; font-size: 18px; font-weight: 600; }
+.hm-office__nobudget { margin: 0 0 24px; font-size: 15px; color: var(--ink2); }
+.hm-office__skel {
+  height: 360px;
+  margin-top: 24px;
+  background: linear-gradient(90deg, #f0f2f4 25%, #e8eaed 50%, #f0f2f4 75%);
+  background-size: 200% 100%;
+  animation: hm-gov-shimmer 1.2s infinite;
+}
+.hm-office h2 { margin: 0 0 14px; font-size: clamp(20px, 1.8vw, 24px); line-height: 1.3; }
+
+/* Title picker */
+.hm-office-pick__h { margin: 0; font: inherit; }
+.hm-office-pick .hm-gov-pick__list { width: min(calc(100vw - 2 * var(--pad)), 360px); }
+.hm-office-pick .hm-gov-pick__list a {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+}
+.hm-office-pick .hm-gov-pick__list a:hover { background: #f5f6f8; }
+.hm-office-pick .hm-gov-pick__list a.is-on { background: #eef4ff; }
+.hm-office-pick .hm-gov-pick__list span { font-weight: 700; font-size: 16px; line-height: 1.3; }
+.hm-office-pick .hm-gov-pick__list small { font-size: 13px; color: var(--ink2); }
+
+/* Main column on the right, portrait on the left */
+.hm-office__top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 280px);
+  grid-template-areas: 'figs side' 'main side';
+  grid-template-rows: auto 1fr;
+  column-gap: clamp(20px, 3vw, 40px);
+  align-items: start;
+  margin-top: 28px;
+}
+.hm-office__figs { grid-area: figs; min-width: 0; }
+.hm-office__main { grid-area: main; min-width: 0; }
+.hm-office__side { grid-area: side; min-width: 0; }
+.hm-office__side > .hm-gov-lead { min-height: 0; }
+
+/* Ministers before the one in the portrait */
+.hm-office-prev { margin-top: 24px; }
+.hm-office .hm-office-prev h2 { margin: 0 0 6px; font-size: 18px; }
+.hm-office-prev ol { margin: 0; padding: 0; list-style: none; border-bottom: 1px solid var(--rule); }
+.hm-office-prev li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  border-top: 1px solid var(--rule);
+}
+.hm-office-prev img,
+.hm-office-prev__init { flex: none; width: 36px; height: 36px; border-radius: 50%; }
+.hm-office-prev img { object-fit: cover; background: #eef0f2; }
+.hm-office-prev__init { display: grid; place-items: center; font-size: 12px; font-weight: 600; color: var(--ink2); }
+.hm-office-prev strong { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; line-height: 1.25; }
+.hm-office-prev__y { flex: none; font-size: 13.5px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+
+/* Key figures */
+.hm-office-figs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0 0 28px;
+  border-block: 1px solid var(--rule);
+}
+.hm-office-figs > div { padding: 16px 18px; border-inline-start: 1px solid var(--rule); }
+.hm-office-figs > div:first-child { padding-inline-start: 0; border-inline-start: 0; }
+.hm-office-figs dt { font-size: 14.5px; font-weight: 600; color: var(--ink2); }
+.hm-office-figs dd { margin: 0; }
+.hm-office-figs b {
+  display: inline-block;
+  font-size: clamp(32px, 3.4vw, 44px);
+  font-weight: 500;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.hm-office-figs span { font-size: 16px; font-weight: 600; color: var(--ink2); }
+.hm-office-figs dd.hm-office-figs__note { font-size: 13px; line-height: 1.4; color: var(--ink2); }
+
+/* Budget chart */
+.hm-office-chart h2 { margin-bottom: 2px; }
+.hm-office-chart .chf-head p { margin: 0 0 10px; font-size: 14px; color: var(--ink2); }
+.hm-office-chart .tsc { height: 320px; }
+.hm-office-chart__foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 20px;
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--ink2);
+}
+.hm-office-chart__foot span { display: inline-flex; align-items: center; gap: 7px; }
+.hm-office-chart__foot i { width: 14px; height: 14px; background: #eaf2ff; border: 1px solid var(--pale); }
+.hm .hm-office-chart__foot a { color: var(--blue-ink); font-weight: 600; }
+
+/* Ministers under the budget chart, placed by date (gaps stay empty) */
+/* Positioned so the minister card (dashboard tooltip) sits just above the strip. */
+.hm-office-strip { position: relative; margin-top: 8px; }
+.hm-office-strip .hm-band__m:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.hm-office-strip__row { position: relative; direction: ltr; height: 66px; }
+.hm-office-strip .hm-band__m { position: absolute; top: 0; height: 100%; overflow: hidden; }
+.hm-office-strip .hm-band__m:first-child { border-left: 1px solid var(--rule); }
+.hm-office-strip .hm-band__m.is-on::before { opacity: 1; }
+
+/* People */
+.hm-office-people,
+.hm-office-inds { margin-top: clamp(32px, 4vw, 48px); }
+.hm-office__main > .hm-office-people:first-child { margin-top: 0; }
+.hm-office__main .hm-gov-offices__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hm-office-person .hm-gov-of__party { margin: -4px 0 0; font-size: 13px; color: var(--ink2); }
+.hm-office-person small { font-variant-numeric: tabular-nums; }
+
+/* Indicators */
+.hm-office-inds ul {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block: 1px solid var(--rule);
+}
+.hm-office-inds li { border-inline-start: 1px solid var(--rule); }
+.hm-office-inds li:first-child { border-inline-start: 0; }
+.hm-office-ind { display: flex; flex-direction: column; height: 100%; padding: 16px 18px; transition: background 0.15s; }
+.hm-office-ind:hover { background: #f5f6f8; }
+.hm-office-ind strong { font-size: 16px; line-height: 1.3; }
+.hm-office-ind__v { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 7px; margin-top: 4px; }
+.hm-office-ind__v bdi { font-size: 34px; font-weight: 500; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.hm-office-ind__v small { font-size: 14px; font-weight: 600; color: var(--ink2); }
+.hm-office-ind time { font-size: 13px; color: var(--ink2); }
+.hm-office-ind svg { width: 100%; height: 30px; margin: 10px 0; }
+.hm-office-ind path {
+  fill: none;
+  stroke: var(--blue);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.hm-office-ind__i { font-size: 13px; line-height: 1.45; color: var(--ink2); }
+/* Title on the right, the dashboard link on the left (RTL row). */
+.hm-office-inds__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-bottom: 14px;
+}
+.hm-office-inds__head h2 { margin: 0; }
+.hm a.hm-office-inds__all { width: fit-content; margin: 0; padding: 8px 16px; font-size: 14.5px; color: #fff; }
+
+@media (max-width: 1020px) {
+  .hm-office__top {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'lead' 'figs' 'main' 'prev';
+    grid-template-rows: none;
+    row-gap: 24px;
+  }
+  /* One column: the portrait leads and the list goes after the budget. */
+  .hm-office__side { display: contents; }
+  .hm-office__side > .hm-gov-lead { grid-area: lead; }
+  .hm-office-prev { grid-area: prev; margin-top: 8px; }
+  .hm-office-figs { margin-bottom: 0; }
+  .hm-office-inds ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hm-office-inds li:nth-child(odd) { border-inline-start: 0; }
+  .hm-office-inds li:nth-child(n + 3) { border-top: 1px solid var(--rule); }
+}
+
+@media (max-width: 640px) {
+  .hm-office .hm-gov-hero__period { flex-basis: auto; }
+  .hm-office__top { margin-top: 20px; }
+  .hm-office-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hm-office-figs > div { padding: 14px 14px 14px 0; }
+  .hm-office-figs > div:first-child:not(:last-child) {
+    grid-column: 1 / -1;
+    border-bottom: 1px solid var(--rule);
+  }
+  .hm-office-figs > div:nth-child(2) { padding-inline-start: 0; border-inline-start: 0; }
+  .hm-office-figs > div:nth-child(3) { padding-inline-start: 14px; }
+  .hm-office-chart .tsc { height: 280px; }
+  .hm-office__main .hm-gov-offices__grid { grid-template-columns: minmax(0, 1fr); }
+  .hm-office-ind { padding: 14px 12px; }
+  .hm-office-ind__v bdi { font-size: 28px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hm-office__skel { animation: none; }
+}

@@ -2,12 +2,12 @@ import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { getSiteUrl } from '@/lib/runtimeEnv'
-import { OfficeDashboardPage } from '@/views/OfficeDashboardPage'
+import { GovernmentDashboardPage } from '@/views/GovernmentDashboardPage'
 
 export const metadata: Metadata = {
-  title: 'דשבורד ממשלה',
+  title: 'מדדי הממשלה',
   description:
-    'מדדי ביצוע ומדיניות במשרדי הממשלה המרכזיים — ביטחון פנים, תחבורה, חינוך ואוצר.',
+    'מדדי ביצוע, מדיניות ותקציב של משרדי הממשלה לאורך השנים, ומה השתנה בתקופת כל שר.',
   alternates: { canonical: '/government/dashboard' },
 }
 
@@ -20,9 +20,9 @@ export default function Page() {
         data={{
           '@context': 'https://schema.org',
           '@type': 'WebPage',
-          name: 'דשבורד ממשלה',
+          name: 'מדדי הממשלה',
           description:
-            'מדדי ביצוע ומדיניות במשרדי הממשלה המרכזיים — ביטחון פנים, תחבורה, חינוך ואוצר.',
+            'מדדי ביצוע, מדיניות ותקציב של משרדי הממשלה לאורך השנים, ומה השתנה בתקופת כל שר.',
           url: `${siteUrl}/government/dashboard`,
           inLanguage: 'he',
           breadcrumb: {
@@ -43,7 +43,7 @@ export default function Page() {
               {
                 '@type': 'ListItem',
                 position: 3,
-                name: 'דשבורד מדדים',
+                name: 'מדדי הממשלה',
                 item: `${siteUrl}/government/dashboard`,
               },
             ],
@@ -51,7 +51,7 @@ export default function Page() {
         }}
       />
       <Suspense fallback={null}>
-        <OfficeDashboardPage />
+        <GovernmentDashboardPage />
       </Suspense>
     </>
   )

@@ -9,6 +9,7 @@ import { OfficeBlocks } from '../components/government/OfficeBlocks'
 import { GovernmentHistoryChart } from '../components/government/GovernmentHistoryChart'
 import { OfficeTreemapBoard } from '../components/government/OfficeTreemapBoard'
 import { HomeHeader } from '../components/home/HomeHeader'
+import { useMediaQuery } from '../components/home/useMediaQuery'
 import { usePeopleGender } from '../components/home/usePeopleGender'
 import { SiteFooter } from '../components/SiteFooter'
 import { useCurrentTermLabel } from '../hooks/useCurrentTermLabel'
@@ -23,11 +24,17 @@ import type { GovernmentOption } from '../lib/supabase'
 import '../components/home/home.css'
 import '../components/government/government-home.css'
 
+/** Same pace as the homepage government section. */
+const MEMBER_ROTATE_MS = 3000
+
 export function GovernmentPage() {
   const termLabel = useCurrentTermLabel()
   const { governments, loading: listLoading, error: listError } = useGovernmentList()
   const [selectedGovernment, setSelectedGovernment] = useState<GovernmentOption | null>(null)
   const [memberIndex, setMemberIndex] = useState(0)
+  /** Bumped on a manual pick so the auto-swap timer starts over. */
+  const [rotateEpoch, setRotateEpoch] = useState(0)
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
 
   useEffect(() => {
     if (selectedGovernment || governments.length === 0) return
@@ -109,6 +116,20 @@ export function GovernmentPage() {
     return members[memberIndex % members.length] ?? null
   }, [govSummary, memberIndex])
 
+  const memberCount = govSummary.members.length
+  useEffect(() => {
+    if (reducedMotion || memberCount <= 1) return
+    const id = window.setInterval(() => {
+      setMemberIndex((i) => (i + 1) % memberCount)
+    }, MEMBER_ROTATE_MS)
+    return () => window.clearInterval(id)
+  }, [reducedMotion, memberCount, rotateEpoch])
+
+  const selectMember = (index: number) => {
+    setMemberIndex(index)
+    setRotateEpoch((n) => n + 1)
+  }
+
   const pageLoading = listLoading || ministersLoading
   const pageError = listError || ministersError || budgetsError
   const empty = !pageLoading && govSummary.total === 0
@@ -149,7 +170,7 @@ export function GovernmentPage() {
                     summary={govSummary}
                     partyLabels="legend"
                     activePersonId={shownMember?.personId ?? null}
-                    onSelectMember={setMemberIndex}
+                    onSelectMember={selectMember}
                   />
                 </div>
                 <GovernmentLeadPanel member={shownMember} loading={pageLoading} />
@@ -181,7 +202,6 @@ export function GovernmentPage() {
                 points={historyPoints}
                 loading={historyLoading || listLoading}
                 error={historyError}
-                currentGovernmentNumber={selectedGovernment?.governmentNumber ?? null}
               />
             </div>
           </section>
