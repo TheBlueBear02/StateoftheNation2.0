@@ -465,7 +465,7 @@
   label_rule: yearly_jan1
   release: {window: "08-01..12-31", check_every_days: 7}
   current_source: "https://www.cbs.gov.il/he/cbsNewBrand/Pages/yearly.aspx"
-  notes: "CBS yearbook 'תלמידים בכיתות ז-יב שנשרו ממערכת החינוך…' (4.27x, then 4.15x), GRAND TOTAL › total dropouts (not enrolled + moved to an alternative framework). The site's 2022–2023 points use this total; 2019–2021 used 'not enrolled' only (11,621 / 9,583 / 11,005). One school year per edition."
+  notes: "Total dropouts, grades 7–12, from the CBS yearbook table 'שנשרו ממערכת החינוך … לפי מעבר למסגרת לימוד חלופית' (GRAND TOTAL), one school year per edition, kept to hundreds. The whole series 2016–2025 uses this definition since fix_dropouts_gini_2026_12.py (before, 2016–2021 were the narrower 'not enrolled' count)."
 
 - key: 25
   name: "תקציב"
@@ -593,7 +593,7 @@
   label_rule: yearly_jan1
   release: {window: "11-15..03-31", check_every_days: 3}
   current_source: "https://www.btl.gov.il/Publications/oni_report/Documents/dohaoni2023.pdf"
-  notes: "National Insurance poverty report Excel tables (luhot{year}.xlsx), appendix 5, second 'מדד גיני' row (net income) × 100. Matches the site 2022; BTL revised 2023 to 37.13 and its 2012–2021 series (new method, administrative data) sits 2–3 points above the old site values."
+  notes: "National Insurance poverty report Excel tables (luhot{year}.xlsx), appendix 5, second 'מדד גיני' row (net income) × 100. The site uses this series for 2012 onward (fix_dropouts_gini_2026_12.py); BTL's current method starts in 2012, so 2009–2011 on the site come from older reports."
 
 - key: 58
   name: "שכר ממוצע"

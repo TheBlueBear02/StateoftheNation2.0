@@ -210,7 +210,7 @@ btl_poverty_tables:
     title_regex: 'ממדי העוני'
   indexes:
     57:
-      first_year: 2022   # BTL changed method; 2012–2021 sit 2–3 points above the site
+      first_year: 2012   # BTL's current series starts in 2012; the site uses it from 2012 (fix 2026-12-23)
       label: "שוויון"
       definition: "מדד ג׳יני להכנסה נטו (אחרי מסים והעברות) × 100, מנספח 5 של דוח העוני"
       row: "מדד גיני"

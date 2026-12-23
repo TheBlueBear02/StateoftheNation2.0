@@ -260,8 +260,9 @@ def population_by_year(series_id: int) -> dict[int, float]:
     return {int(p["time_period"][:4]): float(p["value"]) for p in points}
 
 
-def per_capita(years: dict[int, tuple[float, str]], cfg: dict[str, Any], population=population_by_year) -> dict[int, tuple[float, str]]:
+def per_capita(years: dict[int, tuple[float, str]], cfg: dict[str, Any], population=None) -> dict[int, tuple[float, str]]:
     """Turn counts into a rate: count ÷ (population × unit) × per. Years without population are left out."""
+    population = population or population_by_year  # looked up at call time (tests patch it)
     pop = population(int(cfg["cbs_series"]))
     unit, per = float(cfg.get("unit", 1000)), float(cfg.get("per", 100000))
     out: dict[int, tuple[float, str]] = {}

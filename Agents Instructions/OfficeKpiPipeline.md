@@ -58,10 +58,10 @@ Each was checked against the site's history before it was wired (backtest), and 
 | 41 42 43 46 48 | class size, cost per student, total students, Haredi share, 5-unit math | shkifut.education.gov.il JSON (`shkifut`) | api_unofficial | 10/10, 10/10, 2020–2024 exact, 11/12, 12/12 |
 | 35 | זכאים לתעודת בגרות | CBS yearbook ch. 4 "תלמידי כיתות יב הנבחנים…" (`cbs_bagrut`) | table | 8/8 |
 | 44 45 | first / third degree graduates | CBS yearbook "מקבלי תארים…" (`cbs_degrees`) | table | all overlapping years |
-| 62 | נושרים | CBS yearbook dropouts by alternative framework, total, to hundreds (`cbs_dropouts`) | table | 2022–2023 (2019/2021 on the site used "not enrolled") |
+| 62 | נושרים | CBS yearbook dropouts by alternative framework, total, to hundreds (`cbs_dropouts`) | table | whole series 2016–2025 rebuilt on this table (fix_dropouts_gini_2026_12.py) |
 | 49 | senior university staff per 100k | CBS yearbook staff table ÷ CBS series 3700 (`cbs_university_staff`) | table | 2016–2018, 2020 (2022 revised by CBS) |
 | 52 55 | debt/GDP, government debt | BOI statistical appendix ch. ו, table ו-נ-18 (`boi_public_debt`) | table | 55 within 0.12%; 52 within 0.2pp 2014–2022 |
-| 57 | Gini | BTL `luhot{year}.xlsx`, appendix 5, net-income row ×100 (`btl_poverty_tables`) | table | 2022; 2023 revised by BTL; 2012–2021 another method (`first_year: 2022`) |
+| 57 | Gini | BTL `luhot{year}.xlsx`, appendix 5, net-income row ×100 (`btl_poverty_tables`) | table | 2012–2024 rebuilt on this table (fix_dropouts_gini_2026_12.py); 2009–2011 predate BTL's current series |
 | 36 | road deaths | CBS yearbook ch. 19 road accidents table, Killed (absolute) (`cbs_road_accidents`) | table | 2014–2023; 2024 final 439 vs preliminary 436 |
 | 32 | fuel price (January) | Energy Ministry monthly gov.il notice PDF, read by regex (`fuel_price_notice`) | table | 2026 (6.85) |
 | 28 | vehicles per 1,000 | CBS series 71338 (or its parts) ÷ series 3700 (`cbs_series` `use: ratio`) | api | 2011–2022; 2023–2025 CBS population revision |

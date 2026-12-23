@@ -106,7 +106,10 @@ def test_public_debt_tables():
 def test_gini_net_income_not_economic_income():
     got, _ = read("btl_poverty_tables", "btl_luhot_2024.xlsx", "2024", [57])
     # The first Gini row in appendix 5 is economic income (0.53); the second is net (0.37).
-    assert got[57] == {2022: 37.49, 2023: 37.13, 2024: 36.92}
+    assert got[57] == {
+        2012: 40.07, 2013: 39.50, 2014: 39.60, 2015: 39.44, 2016: 38.77, 2017: 38.02, 2018: 37.56,
+        2019: 37.46, 2020: 37.13, 2021: 37.60, 2022: 37.49, 2023: 37.13, 2024: 36.92,
+    }  # the site since fix_dropouts_gini_2026_12.py
 
 
 def test_road_deaths_absolute_not_rate():
