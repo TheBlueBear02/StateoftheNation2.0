@@ -12,7 +12,7 @@ Public static Hebrew content pages linked from the site footer. `/about` is also
 | `/about` | אודות | `src/app/about/page.tsx` | `src/views/AboutPage.tsx` |
 | `/terms` | תנאי שימוש | `src/app/terms/page.tsx` | `src/views/TermsPage.tsx` |
 
-Styles: `/about` uses the redesigned look, `src/components/home/home.css` tokens plus `src/views/AboutPage.css` (`.hm-ab-*`). `/terms` still uses `SiteLayout` and `src/views/StaticInfoPage.css` (`.static-info-page*`).
+Styles: both pages use the redesigned look (`HomeHeader`, `SiteFooter`, `src/components/home/home.css` tokens). `/about` adds `src/views/AboutPage.css` (`.hm-ab-*`); `/terms` adds `src/views/TermsPage.css` (`.hm-terms*`).
 
 ## Footer links
 
