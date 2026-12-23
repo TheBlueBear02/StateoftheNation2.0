@@ -21,7 +21,7 @@ export type OfficeKpiRegistryEntry = {
   tier: string
 }
 
-export const OFFICE_KPI_IMPLEMENTED_FAMILIES = ["boi_sdmx", "cbs_price", "cbs_series", "curated", "datagov", "document", "obudget", "worldbank"] as const
+export const OFFICE_KPI_IMPLEMENTED_FAMILIES = ["boi_sdmx", "cbs_price", "cbs_series", "curated", "datagov", "document", "obudget", "shkifut", "worldbank"] as const
 
 export const OFFICE_KPI_REGISTRY: OfficeKpiRegistryEntry[] = [
   {
@@ -49,8 +49,9 @@ export const OFFICE_KPI_REGISTRY: OfficeKpiRegistryEntry[] = [
     "adapterFamily": "manual_watch",
     "automated": false,
     "release": {
-      "window": "01-01..06-30",
-      "check_every_days": 14
+      "window": "12-28..02-15",
+      "year_offset": 0,
+      "check_every_days": 3
     },
     "labelRule": "yearly_jan1",
     "tier": "D"
@@ -77,14 +78,14 @@ export const OFFICE_KPI_REGISTRY: OfficeKpiRegistryEntry[] = [
     "office": "המשרד לביטחון לאומי",
     "kind": "kpi",
     "frequency": "yearly",
-    "adapterFamily": "manual_watch",
-    "automated": false,
+    "adapterFamily": "document",
+    "automated": true,
     "release": {
-      "window": "01-01..06-30",
-      "check_every_days": 14
+      "window": "05-01..10-31",
+      "check_every_days": 7
     },
     "labelRule": "yearly_jan1",
-    "tier": "D"
+    "tier": "C"
   },
   {
     "key": 63,
@@ -95,7 +96,8 @@ export const OFFICE_KPI_REGISTRY: OfficeKpiRegistryEntry[] = [
     "adapterFamily": "manual_watch",
     "automated": false,
     "release": {
-      "window": "01-01..06-30",
+      "window": "12-01..03-31",
+      "year_offset": 0,
       "check_every_days": 14
     },
     "labelRule": "yearly_jan1",
@@ -140,8 +142,9 @@ export const OFFICE_KPI_REGISTRY: OfficeKpiRegistryEntry[] = [
     "adapterFamily": "manual_watch",
     "automated": false,
     "release": {
-      "window": "01-01..06-30",
-      "check_every_days": 14
+      "window": "11-15..02-28",
+      "year_offset": 0,
+      "check_every_days": 7
     },
     "labelRule": "yearly_jan1",
     "tier": "D"
@@ -155,8 +158,8 @@ export const OFFICE_KPI_REGISTRY: OfficeKpiRegistryEntry[] = [
     "adapterFamily": "manual_watch",
     "automated": false,
     "release": {
-      "window": "01-01..06-30",
-      "check_every_days": 14
+      "window": "01-01..12-31",
+      "check_every_days": 30
     },
     "labelRule": "yearly_jan1",
     "tier": "D"
@@ -242,7 +245,7 @@ export const OFFICE_KPI_REGISTRY: OfficeKpiRegistryEntry[] = [
     "office": "משרד התחבורה והבטיחות בדרכים",
     "kind": "kpi",
     "frequency": "yearly",
-    "adapterFamily": "curated",
+    "adapterFamily": "cbs_series",
     "automated": true,
     "release": {
       "window": "03-01..12-31",
@@ -318,14 +321,14 @@ export const OFFICE_KPI_REGISTRY: OfficeKpiRegistryEntry[] = [
     "office": "משרד התחבורה והבטיחות בדרכים",
     "kind": "kpi",
     "frequency": "yearly",
-    "adapterFamily": "curated",
+    "adapterFamily": "document",
     "automated": true,
     "release": {
-      "window": "01-01..03-31",
-      "check_every_days": 3
+      "window": "06-01..10-31",
+      "check_every_days": 7
     },
     "labelRule": "yearly_jan1",
-    "tier": "A"
+    "tier": "B"
   },
   {
     "key": 24,
@@ -363,15 +366,15 @@ export const OFFICE_KPI_REGISTRY: OfficeKpiRegistryEntry[] = [
     "office": "משרד התחבורה והבטיחות בדרכים",
     "kind": "policy",
     "frequency": "yearly",
-    "adapterFamily": "curated",
+    "adapterFamily": "document",
     "automated": true,
     "release": {
-      "window": "01-01..02-15",
-      "year_offset": 0,
-      "check_every_days": 3
+      "window": "12-24..02-15",
+      "year_offset": -1,
+      "check_every_days": 2
     },
     "labelRule": "yearly_jan1",
-    "tier": "A"
+    "tier": "B"
   },
   {
     "key": 33,
@@ -410,9 +413,10 @@ export const OFFICE_KPI_REGISTRY: OfficeKpiRegistryEntry[] = [
     "kind": "kpi",
     "frequency": "yearly",
     "adapterFamily": "document",
-    "automated": false,
+    "automated": true,
     "release": {
-      "window": "03-01..12-31",
+      "window": "06-01..12-31",
+      "year_offset": 2,
       "check_every_days": 7
     },
     "labelRule": "yearly_jan1",
@@ -425,10 +429,11 @@ export const OFFICE_KPI_REGISTRY: OfficeKpiRegistryEntry[] = [
     "kind": "kpi",
     "frequency": "yearly",
     "adapterFamily": "shkifut",
-    "automated": false,
+    "automated": true,
     "release": {
-      "window": "09-01..12-31",
-      "check_every_days": 7
+      "window": "08-01..03-31",
+      "year_offset": 0,
+      "check_every_days": 3
     },
     "labelRule": "yearly_jan1",
     "tier": "A'"
@@ -440,10 +445,11 @@ export const OFFICE_KPI_REGISTRY: OfficeKpiRegistryEntry[] = [
     "kind": "kpi",
     "frequency": "yearly",
     "adapterFamily": "shkifut",
-    "automated": false,
+    "automated": true,
     "release": {
-      "window": "09-01..12-31",
-      "check_every_days": 7
+      "window": "08-01..03-31",
+      "year_offset": 0,
+      "check_every_days": 3
     },
     "labelRule": "yearly_jan1",
     "tier": "A'"
@@ -455,9 +461,9 @@ export const OFFICE_KPI_REGISTRY: OfficeKpiRegistryEntry[] = [
     "kind": "kpi",
     "frequency": "yearly",
     "adapterFamily": "document",
-    "automated": false,
+    "automated": true,
     "release": {
-      "window": "03-01..12-31",
+      "window": "06-01..12-31",
       "check_every_days": 7
     },
     "labelRule": "yearly_jan1",
@@ -470,9 +476,9 @@ export const OFFICE_KPI_REGISTRY: OfficeKpiRegistryEntry[] = [
     "kind": "kpi",
     "frequency": "yearly",
     "adapterFamily": "document",
-    "automated": false,
+    "automated": true,
     "release": {
-      "window": "03-01..12-31",
+      "window": "06-01..12-31",
       "check_every_days": 7
     },
     "labelRule": "yearly_jan1",
@@ -485,10 +491,11 @@ export const OFFICE_KPI_REGISTRY: OfficeKpiRegistryEntry[] = [
     "kind": "kpi",
     "frequency": "yearly",
     "adapterFamily": "shkifut",
-    "automated": false,
+    "automated": true,
     "release": {
-      "window": "09-01..12-31",
-      "check_every_days": 7
+      "window": "08-01..03-31",
+      "year_offset": 0,
+      "check_every_days": 3
     },
     "labelRule": "yearly_jan1",
     "tier": "A'"
@@ -500,13 +507,13 @@ export const OFFICE_KPI_REGISTRY: OfficeKpiRegistryEntry[] = [
     "kind": "kpi",
     "frequency": "yearly",
     "adapterFamily": "document",
-    "automated": false,
+    "automated": true,
     "release": {
-      "window": "03-01..12-31",
+      "window": "08-01..12-31",
       "check_every_days": 7
     },
     "labelRule": "yearly_jan1",
-    "tier": "C"
+    "tier": "B"
   },
   {
     "key": 25,
@@ -530,10 +537,11 @@ export const OFFICE_KPI_REGISTRY: OfficeKpiRegistryEntry[] = [
     "kind": "policy",
     "frequency": "yearly",
     "adapterFamily": "shkifut",
-    "automated": false,
+    "automated": true,
     "release": {
-      "window": "09-01..12-31",
-      "check_every_days": 7
+      "window": "08-01..03-31",
+      "year_offset": 0,
+      "check_every_days": 3
     },
     "labelRule": "yearly_jan1",
     "tier": "A'"
@@ -547,8 +555,8 @@ export const OFFICE_KPI_REGISTRY: OfficeKpiRegistryEntry[] = [
     "adapterFamily": "manual_watch",
     "automated": false,
     "release": {
-      "window": "01-01..06-30",
-      "check_every_days": 14
+      "window": "01-01..12-31",
+      "check_every_days": 30
     },
     "labelRule": "yearly_jan1",
     "tier": "D"
@@ -560,10 +568,11 @@ export const OFFICE_KPI_REGISTRY: OfficeKpiRegistryEntry[] = [
     "kind": "policy",
     "frequency": "yearly",
     "adapterFamily": "shkifut",
-    "automated": false,
+    "automated": true,
     "release": {
-      "window": "09-01..12-31",
-      "check_every_days": 7
+      "window": "07-01..12-31",
+      "year_offset": 0,
+      "check_every_days": 3
     },
     "labelRule": "yearly_jan1",
     "tier": "A'"
@@ -575,13 +584,13 @@ export const OFFICE_KPI_REGISTRY: OfficeKpiRegistryEntry[] = [
     "kind": "policy",
     "frequency": "yearly",
     "adapterFamily": "document",
-    "automated": false,
+    "automated": true,
     "release": {
-      "window": "03-01..12-31",
+      "window": "06-01..12-31",
       "check_every_days": 7
     },
     "labelRule": "yearly_jan1",
-    "tier": "C"
+    "tier": "B"
   },
   {
     "key": 53,
@@ -636,13 +645,13 @@ export const OFFICE_KPI_REGISTRY: OfficeKpiRegistryEntry[] = [
     "kind": "kpi",
     "frequency": "yearly",
     "adapterFamily": "document",
-    "automated": false,
+    "automated": true,
     "release": {
-      "window": "11-15..02-28",
+      "window": "11-15..03-31",
       "check_every_days": 3
     },
     "labelRule": "yearly_jan1",
-    "tier": "C"
+    "tier": "B"
   },
   {
     "key": 58,
@@ -714,7 +723,7 @@ export const OFFICE_KPI_REGISTRY: OfficeKpiRegistryEntry[] = [
     "automated": true,
     "release": {
       "min_lag_days": 5,
-      "max_lag_days": 35,
+      "max_lag_days": 120,
       "check_every_days": 1
     },
     "labelRule": "month_start",
@@ -726,14 +735,14 @@ export const OFFICE_KPI_REGISTRY: OfficeKpiRegistryEntry[] = [
     "office": "משרד האוצר",
     "kind": "policy",
     "frequency": "yearly",
-    "adapterFamily": "curated",
+    "adapterFamily": "document",
     "automated": true,
     "release": {
-      "window": "02-01..06-30",
-      "check_every_days": 7
+      "window": "03-01..05-31",
+      "check_every_days": 3
     },
     "labelRule": "yearly_jan1",
-    "tier": "A"
+    "tier": "B"
   },
   {
     "key": 55,
@@ -741,19 +750,319 @@ export const OFFICE_KPI_REGISTRY: OfficeKpiRegistryEntry[] = [
     "office": "משרד האוצר",
     "kind": "policy",
     "frequency": "yearly",
-    "adapterFamily": "curated",
+    "adapterFamily": "document",
     "automated": true,
     "release": {
-      "window": "02-01..06-30",
+      "window": "03-01..05-31",
+      "check_every_days": 3
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "B"
+  },
+  {
+    "key": 59,
+    "name": "תקציב המדינה",
+    "office": "משרד האוצר",
+    "kind": "policy",
+    "frequency": "yearly",
+    "adapterFamily": "obudget",
+    "automated": true,
+    "release": {
+      "window": "03-01..07-31",
       "check_every_days": 7
     },
     "labelRule": "yearly_jan1",
     "tier": "A"
   },
   {
-    "key": 59,
-    "name": "תקציב המדינה",
-    "office": "משרד האוצר",
+    "key": 23,
+    "name": "תקציב",
+    "office": "משרד הביטחון",
+    "kind": "policy",
+    "frequency": "yearly",
+    "adapterFamily": "obudget",
+    "automated": true,
+    "release": {
+      "window": "03-01..07-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 70,
+    "name": "תקציב",
+    "office": "משרד ראש הממשלה",
+    "kind": "policy",
+    "frequency": "yearly",
+    "adapterFamily": "obudget",
+    "automated": true,
+    "release": {
+      "window": "03-01..07-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 71,
+    "name": "תקציב",
+    "office": "משרד האנרגיה והתשתיות",
+    "kind": "policy",
+    "frequency": "yearly",
+    "adapterFamily": "obudget",
+    "automated": true,
+    "release": {
+      "window": "03-01..07-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 72,
+    "name": "תקציב",
+    "office": "משרד הכלכלה והתעשייה",
+    "kind": "policy",
+    "frequency": "yearly",
+    "adapterFamily": "obudget",
+    "automated": true,
+    "release": {
+      "window": "03-01..07-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 73,
+    "name": "תקציב",
+    "office": "משרד המורשת, החוסן הלאומי והלכידות החברתית",
+    "kind": "policy",
+    "frequency": "yearly",
+    "adapterFamily": "obudget",
+    "automated": true,
+    "release": {
+      "window": "03-01..07-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 74,
+    "name": "תקציב",
+    "office": "משרד החדשנות, המדע והטכנולוגיה",
+    "kind": "policy",
+    "frequency": "yearly",
+    "adapterFamily": "obudget",
+    "automated": true,
+    "release": {
+      "window": "03-01..07-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 75,
+    "name": "תקציב",
+    "office": "משרד החקלאות וביטחון המזון",
+    "kind": "policy",
+    "frequency": "yearly",
+    "adapterFamily": "obudget",
+    "automated": true,
+    "release": {
+      "window": "03-01..07-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 76,
+    "name": "תקציב",
+    "office": "משרד המנהלות וההתיישבות",
+    "kind": "policy",
+    "frequency": "yearly",
+    "adapterFamily": "obudget",
+    "automated": true,
+    "release": {
+      "window": "03-01..07-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 77,
+    "name": "תקציב",
+    "office": "משרד הבריאות",
+    "kind": "policy",
+    "frequency": "yearly",
+    "adapterFamily": "obudget",
+    "automated": true,
+    "release": {
+      "window": "03-01..07-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 79,
+    "name": "תקציב",
+    "office": "משרד המשפטים",
+    "kind": "policy",
+    "frequency": "yearly",
+    "adapterFamily": "obudget",
+    "automated": true,
+    "release": {
+      "window": "03-01..07-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 80,
+    "name": "תקציב",
+    "office": "משרד העלייה, הקליטה והתפוצות",
+    "kind": "policy",
+    "frequency": "yearly",
+    "adapterFamily": "obudget",
+    "automated": true,
+    "release": {
+      "window": "03-01..07-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 81,
+    "name": "תקציב",
+    "office": "משרד החוץ",
+    "kind": "policy",
+    "frequency": "yearly",
+    "adapterFamily": "obudget",
+    "automated": true,
+    "release": {
+      "window": "03-01..07-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 82,
+    "name": "תקציב",
+    "office": "משרד התיירות",
+    "kind": "policy",
+    "frequency": "yearly",
+    "adapterFamily": "obudget",
+    "automated": true,
+    "release": {
+      "window": "03-01..07-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 83,
+    "name": "תקציב",
+    "office": "המשרד להגנת הסביבה",
+    "kind": "policy",
+    "frequency": "yearly",
+    "adapterFamily": "obudget",
+    "automated": true,
+    "release": {
+      "window": "03-01..07-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 84,
+    "name": "תקציב",
+    "office": "משרד העבודה והרווחה",
+    "kind": "policy",
+    "frequency": "yearly",
+    "adapterFamily": "obudget",
+    "automated": true,
+    "release": {
+      "window": "03-01..07-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 85,
+    "name": "תקציב",
+    "office": "משרד התרבות והספורט",
+    "kind": "policy",
+    "frequency": "yearly",
+    "adapterFamily": "obudget",
+    "automated": true,
+    "release": {
+      "window": "03-01..07-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 86,
+    "name": "תקציב",
+    "office": "משרד התקשורת",
+    "kind": "policy",
+    "frequency": "yearly",
+    "adapterFamily": "obudget",
+    "automated": true,
+    "release": {
+      "window": "03-01..07-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 87,
+    "name": "תקציב",
+    "office": "משרד הבינוי והשיכון",
+    "kind": "policy",
+    "frequency": "yearly",
+    "adapterFamily": "obudget",
+    "automated": true,
+    "release": {
+      "window": "03-01..07-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 88,
+    "name": "תקציב",
+    "office": "משרד הפנים",
+    "kind": "policy",
+    "frequency": "yearly",
+    "adapterFamily": "obudget",
+    "automated": true,
+    "release": {
+      "window": "03-01..07-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 89,
+    "name": "תקציב",
+    "office": "המשרד לשירותי דת",
     "kind": "policy",
     "frequency": "yearly",
     "adapterFamily": "obudget",
