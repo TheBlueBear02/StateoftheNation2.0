@@ -10,7 +10,9 @@
   שוויון (index 43, registry key 57), 2012-2024
     National Insurance poverty report tables (luhot2024.xlsx), appendix 5, net-income
     Gini × 100. BTL's current series starts in 2012 (every edition: "2012-Y"), so
-    2009-2011 cannot come from this source; they are left as they are here.
+    2009-2011 cannot come from this source and are DELETED, at the owner's request,
+    so the whole chart is one series. Old values, to restore them if needed:
+    2009=39.0, 2010=39.5, 2011=37.7.
 
 Usage:  python fix_dropouts_gini_2026_12.py            # check only, writes nothing
         python fix_dropouts_gini_2026_12.py --apply    # write
@@ -60,6 +62,8 @@ GINI = {
     2020: (34.8, 37.13), 2021: (36.0, 37.60), 2022: (37.49, 37.49), 2023: (36.92, 37.13),
     2024: (None, 36.92),
 }
+# Removed (year: old live value), see the docstring.
+GINI_DELETE = {2009: 39.0, 2010: 39.5, 2011: 37.7}
 INDEXES = {
     48: ("נושרים ממערכת החינוך",
          "סך התלמידים בכיתות ז-יב שנשרו ממערכת החינוך של משרד החינוך בשנת הלימודים, "
@@ -102,9 +106,18 @@ def main(apply: bool) -> None:
             sys.exit(f"live value changed since review: index {r['index_id']} {r['year']} = {now}")
         if now != r["new"]:
             changes.append((r, now))
+    deletes = []
+    for year, old in GINI_DELETE.items():
+        now = live.get((43, year))
+        if now is not None and now != old:
+            sys.exit(f"live value changed since review: index 43 {year} = {now}")
+        if now is not None:
+            deletes.append(year)
     for r, now in changes:
         print(f"  index {r['index_id']}  {r['year']}  {now} -> {r['new']:g}")
-    print(f"{len(changes)} change(s)" + ("" if apply else " — check only, run with --apply to write"))
+    for year in deletes:
+        print(f"  index 43  {year}  {GINI_DELETE[year]} -> deleted")
+    print(f"{len(changes) + len(deletes)} change(s)" + ("" if apply else " — check only, run with --apply to write"))
     if not apply:
         return
 
@@ -126,6 +139,11 @@ def main(apply: bool) -> None:
         sb.table("index_data").upsert({
             "index_id": r["index_id"], "recorded_at": rec, "label": str(r["year"]), "value": r["new"],
         }, on_conflict="index_id,recorded_at").execute()
+    for year in deletes:
+        rec = f"{year}-01-01"
+        sb.table("index_data_candidates").update({"status": "superseded"}).eq("index_id", 43) \
+            .eq("recorded_at", rec).in_("status", ["pending", "approved", "published"]).execute()
+        sb.table("index_data").delete().eq("index_id", 43).eq("recorded_at", rec).execute()
     for iid, (_, info, source) in INDEXES.items():
         patch = {"source": source} | ({"info": info} if info else {})
         sb.table("indexes").update(patch).eq("id", iid).execute()

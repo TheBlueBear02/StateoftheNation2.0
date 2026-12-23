@@ -457,7 +457,7 @@
   office: "משרד החינוך"
   kind: kpi
   frequency: yearly
-  coverage: "2016 → 2023 (8 pts)"
+  coverage: "2016 → 2025 (10 pts)"
   tier: "B"
   adapter: document:cbs_dropouts
   params: {}
@@ -585,7 +585,7 @@
   office: "משרד האוצר"
   kind: kpi
   frequency: yearly
-  coverage: "2009 → 2023 (15 pts)"
+  coverage: "2012 → 2024 (13 pts)"
   tier: "B"
   adapter: document:btl_poverty_tables
   params: {}
@@ -593,7 +593,7 @@
   label_rule: yearly_jan1
   release: {window: "11-15..03-31", check_every_days: 3}
   current_source: "https://www.btl.gov.il/Publications/oni_report/Documents/dohaoni2023.pdf"
-  notes: "National Insurance poverty report Excel tables (luhot{year}.xlsx), appendix 5, second 'מדד גיני' row (net income) × 100. The site uses this series for 2012 onward (fix_dropouts_gini_2026_12.py); BTL's current method starts in 2012, so 2009–2011 on the site come from older reports."
+  notes: "National Insurance poverty report Excel tables (luhot{year}.xlsx), appendix 5, second 'מדד גיני' row (net income) × 100. The whole site series (2012 onward) is this source since fix_dropouts_gini_2026_12.py; BTL's current method starts in 2012, and the older 2009–2011 values (39.0, 39.5, 37.7) were removed."
 
 - key: 58
   name: "שכר ממוצע"
