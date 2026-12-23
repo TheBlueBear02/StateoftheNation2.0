@@ -2,7 +2,7 @@
 
 Code: `Layer 1 - Gathering Data/Offices/` · Workflow: `.github/workflows/office-kpi-pipeline.yml`
 
-Refreshes the 49 indexes on `/government/dashboard` automatically. Details: `OfficeKpiPipeline.md`. Per-index config: `kpi_sources.yaml`.
+Refreshes the 69 indexes on `/government/dashboard` automatically. Details: `OfficeKpiPipeline.md`. Per-index config: `kpi_sources.yaml`.
 
 ## System
 
@@ -15,7 +15,7 @@ Refreshes the 49 indexes on `/government/dashboard` automatically. Details: `Off
   - **PDF + LLM** (the model is a setting, chosen by testing)
 - **Safety**:
   - Every value lands in a staging table with its source and evidence.
-  - API values are auto-published if they pass validation; PDF values wait for manual review.
+  - API values are auto-published if they pass validation; LLM values wait for manual review; table values do until the first approval.
 
 ## Flow
 
@@ -56,7 +56,9 @@ nightly cron → planner (what's due tonight?) → group by source
 
 ### 5. Documents
 - [x] Document discovery + download (dedupe by hash) — `discover.py`, `doc_cache.py`, `documents.yaml`
-- [x] XLSX/table extractor scaffold (`extractors/xlsx_table.py`; IAA layout TBD)
+- [x] XLSX/table extractor scaffold (`extractors/xlsx_table.py`)
+- [x] CBS bus trips (31): yearbook Excel table, read without an LLM (`extractors/xlsx_sections.py`), on by default in the nightly Action
+- [x] IAA Ben Gurion passengers (30): monthly PDFs read without an LLM (`extractors/pdf_table.py`), on by default in the nightly Action
 - [x] PDF + LLM extractor with quote check (`extractors/pdf_llm.py` + prompts). Default model `gpt-4.1-mini` (`OFFICE_KPI_LLM_MODEL`)
 - [x] First docs wired: police yearbook (discovery via policemuseum.org.il + PDF LLM), Shabak monthly, BTL poverty (prompt only); remaining docs still need live fixtures
 - [x] Tune police yearbook prompts/anchors so series match history (all 6 indexes match 2023 fixture: 19/20/21/26/39/40)

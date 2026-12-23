@@ -32,6 +32,8 @@ from adapters.base import AdapterError, FetchTask
 from doc_cache import CACHE_ROOT, download, download_local, persist_to_store
 from discover import DiscoveredDoc, discover, discover_all
 from documents_registry import DocSpec, load_documents
+from extractors.fuel_notice import extract_fuel_notice
+from extractors.yearbook_xlsx import extract_yearbook_xlsx
 from extractors.pdf_llm import extract_pdf_llm
 from extractors.pdf_table import extract_pdf_table
 from extractors.shabak_slides import extract_shabak_slides
@@ -239,12 +241,31 @@ class DocumentAdapter:
         entries: list,
         today: date,
     ) -> list[Observation]:
-        found = discover(spec, today)
-        cached = download(found, spec.key)
-        if self.store is not None and self.save_documents:
-            cached = persist_to_store(self.store, cached)
         since = min(t.since for t in tasks)
-        return self._extract(spec, cached, entries, since=since, today=today)
+        editions = int(spec.raw.get("editions_per_run") or 1)
+        if editions <= 1:
+            found = discover(spec, today)
+            cached = download(found, spec.key)
+            if self.store is not None and self.save_documents:
+                cached = persist_to_store(self.store, cached)
+            return self._extract(spec, cached, entries, since=since, today=today)
+        # Tables that print one year per edition (or revise the previous year) need the
+        # newest few editions. A newer edition wins a period that two editions both print.
+        by_period: dict[tuple[int, date], Observation] = {}
+        errors: list[str] = []
+        for found in discover_all(spec, today)[:editions]:
+            try:
+                cached = download(found, spec.key)
+                if self.store is not None and self.save_documents:
+                    cached = persist_to_store(self.store, cached)
+                for obs in self._extract(spec, cached, entries, since=since, today=today):
+                    by_period.setdefault((obs.key, obs.period), obs)
+            except Exception as exc:  # noqa: BLE001 — an old edition must not hide the new one
+                log.warning("document[%s] edition %s failed: %s", spec.key, found.edition, exc)
+                errors.append(f"{found.edition}: {exc}")
+        if errors and not by_period:
+            raise AdapterError("; ".join(errors))
+        return sorted(by_period.values(), key=lambda o: (o.key, o.period))
 
     def _fetch_monthly_editions(
         self,
@@ -415,6 +436,10 @@ class DocumentAdapter:
             )
         if spec.extractor == "xlsx_table":
             return extract_xlsx_table(spec, cached, entries, since=since, today=today)
+        if spec.extractor == "yearbook_xlsx":
+            return extract_yearbook_xlsx(spec, cached, entries, since=since, today=today)
+        if spec.extractor == "fuel_notice":
+            return extract_fuel_notice(spec, cached, entries, since=since, today=today)
         if spec.extractor == "xlsx_sections":
             return extract_xlsx_sections(spec, cached, entries, since=since, today=today)
         raise AdapterError(f"document[{spec.key}]: unsupported extractor {spec.extractor!r}")

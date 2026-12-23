@@ -36,7 +36,7 @@ def backtest():
     return by_key
 
 
-@pytest.mark.parametrize("key", [22, 24, 25, 27, 33, 37, 50])
+@pytest.mark.parametrize("key", [22, 23, 24, 25, 27, 33, 37, 50, 70])
 def test_ministry_budgets_match_history_exactly(backtest, key):
     assert backtest[key]["same"] >= 9
     assert backtest[key]["revision"] == 0
@@ -86,14 +86,8 @@ def test_ev_share_mostly_matches(backtest):
     assert k["same"] + k["revision"] >= 3
 
 
-def test_debt_gdp_curated_matches_history(backtest):
-    k = backtest[52]
-    assert k["same"] >= 14
-
-
-def test_government_debt_curated_matches_history(backtest):
-    k = backtest[55]
-    assert k["same"] >= 12
+# Debt/GDP (52) and government debt (55) moved from curated_series.yaml to the Bank of
+# Israel appendix; test_new_sources.py checks them against the real table.
 
 
 def test_nightly_run_on_real_data_publishes_backlog():

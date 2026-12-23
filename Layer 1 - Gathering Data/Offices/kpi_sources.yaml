@@ -1,6 +1,7 @@
 # kpi_sources.yaml — automation registry for /government/dashboard indexes
 # Generated 2026-09-28 from office_dashboard_source.db (48 shown indexes).
 # Updated 2026-09-30: added נרצחים (key 63) — now 49 shown indexes.
+# Updated 2026-12-19: transport תקציב is 0040+0079; keys 23 and 70–89 add 2025 executed budgets for the other ministries.
 # tier: A=official API · A'=unofficial JSON · B=structured file · C=PDF+LLM · D=assisted manual
 # label_rule: yearly_jan1 (YYYY → YYYY-01-01) · month_start (01.MM.YYYY) · month_end (last day)
 # key: stable id from office_dashboard_source.db. The live Supabase index is resolved at runtime by office + name.
@@ -37,9 +38,9 @@
   adapter: manual_watch:abraham_initiatives
   params: {"expected_month": 1}
   label_rule: yearly_jan1
-  release: {window: "01-01..06-30", check_every_days: 14}
+  release: {window: "12-28..02-15", year_offset: 0, check_every_days: 3}
   current_source: "https://abrahaminitiatives.org.il/2025/01/07/%D7%A7%D7%95%D7%A8%D7%91%D7%A0%D7%95%D7%AA-%D7%90%D7%9C%D7%99%D7%9E%D7%95%D7%AA-%D7%95%D7%A4%D7%A9%D7%99%D7%A2%D7%94-%D7%91%D7%97%D7%91%D7%A8%D7%94-%D7%94%D7%A2%D7%A8%D7%91%D7%99%D7%AA-%D7%93%D7%95/"
-  notes: "Annual year-end count; the NGO publishes a running tally too. LLM can pre-fill from the annual press release."
+  notes: "Abraham Initiatives (יוזמות אברהם) year-end count of Arab citizens killed, including by police (2023 244, 2024 230, 2025 252 all match). Published as a web post around Dec 31 - Jan 7, not as a file, and the site's own listing pages and API don't show it, so there is nothing a script can read reliably; watch the NGO's posts and press coverage. Other counts differ (police 238, Ilaf 258 for 2025). Older Abraham figures quoted in the press differ from the site for 2019-2021 (89/96/126 vs 93/114/128) — unverified."
 
 - key: 14
   name: "נרצחים בפיגועים"
@@ -60,14 +61,14 @@
   office: "המשרד לביטחון לאומי"
   kind: kpi
   frequency: yearly
-  coverage: "2010 → 2024 (15 pts)"
-  tier: "D"
-  adapter: manual_watch:iwn
-  params: {"expected_month": 1}
+  coverage: "2016 → 2025 (10 pts)"
+  tier: "C"
+  adapter: document:police_yearbook
+  params: {"anchor": "קורבנות רצח נשים"}
   label_rule: yearly_jan1
-  release: {window: "01-01..06-30", check_every_days: 14}
-  current_source: "https://iwn.org.il/"
-  notes: "Israel Women's Network annual report."
+  release: {window: "05-01..10-31", check_every_days: 7}
+  current_source: "https://www.gov.il/he/departments/publications/reports/police_statistical_2025"
+  notes: "All women murdered in the year, any motive (yearbook table 'קורבנות רצח נשים - כללי'). Not only by a partner. Police revise earlier years slightly."
 
 - key: 63
   name: "נרצחים"
@@ -79,9 +80,9 @@
   adapter: manual_watch:criminal_homicide
   params: {"expected_month": 1}
   label_rule: yearly_jan1
-  release: {window: "01-01..06-30", check_every_days: 14}
+  release: {window: "12-01..03-31", year_offset: 0, check_every_days: 14}
   current_source: ""
-  notes: "Annual criminal homicide victim count (קורבנות רצח פלילי). Curated series; alert / lower-is-better."
+  notes: "Criminal homicide victims. Sources: Knesset Research and Information Center documents built on police data (Dec 2023: 1980-2022; 29.12.2025: 2021-2024) and police FOI answers (2025 = 295). The police yearbook counts murder events (cases), not victims (2025 yearbook p.48: 280 events), so it can't feed this index without changing its definition. 2024 on the site (307) has no source; the Knesset figure is 282 — staged for review (stage_security_values.sql)."
 
 - key: 19
   name: "תיקים במשטרה"
@@ -117,12 +118,12 @@
   frequency: yearly
   coverage: "2009 → 2024 (16 pts)"
   tier: "D"
-  adapter: manual_watch:idi_democracy_index
+  adapter: manual_watch:idi_police_survey
   params: {"expected_month": 1}
   label_rule: yearly_jan1
-  release: {window: "01-01..06-30", check_every_days: 14}
+  release: {window: "11-15..02-28", year_offset: 0, check_every_days: 7}
   current_source: "https://www.idi.org.il/articles/57165"
-  notes: "IDI Democracy Index, annual PDF; LLM pre-fill possible."
+  notes: "IDI's annual survey 'המשטרה וביטחון הפנים בראי החברה הישראלית', Jewish respondents with high trust (not the Democracy Index). 2009-2022 match the chart in the 2025 article (idi.org.il/articles/62283, Infogram 7c3763f8-…, readable as JSON). The article and chart id change every year, so it stays a watch. 2025 = 35 staged for review (stage_security_values.sql)."
 
 - key: 3
   name: "חלוקת כלי נשק"
@@ -134,9 +135,9 @@
   adapter: manual_watch:firearms_licensing
   params: {}
   label_rule: yearly_jan1
-  release: {window: "01-01..06-30", check_every_days: 14}
+  release: {window: "01-01..12-31", check_every_days: 30}
   current_source: "https://www.meida.org.il/15550#how2"
-  notes: "Sparse (6 pts). No regular publication; Knesset research/FOI answers. Consider dropping or re-sourcing."
+  notes: "People who received a private firearm licence for the first time — only in Ministry of National Security FOI answers (5700-0082-2022-000430 for 2015-2021 odd years, 5700-0082-2023-000941 for 2022-2023). No regular publication; 2016/2018/2020/2024/2025 are not public under this definition. A related series (approved licence requests, Knesset research 2017-2023) would fill 2018 and 2020 but is a different definition — the owner's call."
 
 - key: 21
   name: "כוח אדם במשטרה"
@@ -213,12 +214,13 @@
   frequency: yearly
   coverage: "2009 → 2025 (17 pts)"
   tier: "A"
-  adapter: curated
-  params: {"series": "vehicles_per_1000"}
+  adapter: cbs_series
+  params: {"id": 71338, "use": "ratio", "parts": [71345, 71402, 71423, 71430, 71437, 71444, 71451], "per_id": 3700, "decimals": 0}
+  bounds: [200, 700]
   label_rule: yearly_jan1
   release: {window: "03-01..12-31", check_every_days: 7}
   current_source: "https://www.cbs.gov.il/he/mediarelease/DocLib/2024/115/27_24_115b.pdf"
-  notes: "Vehicles per 1000 residents from CBS annual motor-vehicles release. curated_series.yaml until a CBS series id for this rate is found (live registry÷population drifts from CBS definition)."
+  notes: "Vehicles per 1,000 residents = CBS motor vehicles at year end (series 71338, or the sum of its parts 71345+71402+71423+71430+71437+71444+71451 when larger, because 71338 repeats 2021's figure for 2022–2023) ÷ end-of-year population in thousands (series 3700). Matches the site 2011–2022; 2023–2025 come out 0.4–0.7% lower because CBS revised the population up (2022-census basis); the CBS yearbook table 19.13 also has 2023 = 414."
 
 - key: 29
   name: "כלי רכב חשמליים"
@@ -284,27 +286,28 @@
   kind: kpi
   frequency: yearly
   coverage: "2013 → 2024 (12 pts)"
-  tier: "A"
-  adapter: curated
-  params: {"series": "road_fatalities"}
+  tier: "B"
+  adapter: document:cbs_road_accidents
+  params: {}
+  bounds: [100, 1500]
   label_rule: yearly_jan1
-  release: {window: "01-01..03-31", check_every_days: 3}
+  release: {window: "06-01..10-31", check_every_days: 7}
   current_source: "https://www.gov.il/he/pages/2024_summary"
-  notes: "Road Safety Authority annual fatalities. CBS path 20 casualty series are older/partial — values live in curated_series.yaml; bump after RSA yearly summary."
+  notes: "CBS yearbook 'תאונות דרכים עם נפגעים, נפגעים, כלי רכב ונהגים מעורבים' (19.17, then 19.10), Killed row, absolute numbers for the last three years. Matches the site 2014–2023; CBS's final 2024 count is 439 (the site had the preliminary 436)."
 
 - key: 24
   name: "תקציב"
   office: "משרד התחבורה והבטיחות בדרכים"
   kind: policy
   frequency: yearly
-  coverage: "2009 → 2023 (15 pts)"
+  coverage: "2009 → 2025 (17 pts)"
   tier: "A"
   adapter: obudget
-  params: {"codes": ["0040"], "field": "net_executed"}
+  params: {"codes": ["0040", "0079"], "field": "net_executed"}
   label_rule: yearly_jan1
   release: {window: "03-01..07-31", check_every_days: 7}
-  current_source: "https://next.obudget.org/i/budget/0040/2025?q=%D7%9E%D7%A9%D7%A8%D7%93%20%D7%94%D7%AA%D7%97%D7%91%D7%95%D7%A8%D7%94&dd=all"
-  notes: "FLAG: ministry section only (~₪0.5B)."
+  current_source: "https://next.obudget.org/i/budget/0040/2025"
+  notes: "Full office total: ordinary section 0040 plus development section 0079, net_executed / ביצוע בפועל. Child sections such as 004053, 004054, and 007951 are already inside those parents."
 
 - key: 27
   name: "תקציב התחבורה הציבורית"
@@ -325,13 +328,14 @@
   kind: policy
   frequency: yearly
   coverage: "2014 → 2026 (13 pts)"
-  tier: "A"
-  adapter: curated
-  params: {"series": "fuel_price_jan"}
+  tier: "B"
+  adapter: document:fuel_price_notice
+  params: {}
+  bounds: [3, 15]
   label_rule: yearly_jan1
-  release: {window: "01-01..02-15", year_offset: 0, check_every_days: 3}
+  release: {window: "12-24..02-15", year_offset: -1, check_every_days: 2}
   current_source: "https://migdal-webpages.energy-apps.org/fuelCalculator"
-  notes: "January ₪/L for 95-octane self-service (Energy Ministry). year_offset:0 so after publishing year Y it immediately expects Jan Y+1 (window ends mid-Feb). data.gov XLSX is refinery-gate not pump; curated_series.yaml until a pump-price API exists."
+  notes: "January ₪/L for 95-octane self-service incl. VAT, from the Energy Ministry's monthly gov.il notice ('מחירי הדלק לחודש ינואר YYYY'), read without an LLM. The ministry's calculator API (migdal-api.energy-apps.org) matches the site 13/13 but answers scripts with HTTP 403. year_offset -1: the January notice comes out around Dec 30 of the year before."
 
 - key: 33
   name: "תקציב בטיחות בדרכים"
@@ -368,12 +372,13 @@
   frequency: yearly
   coverage: "2015 → 2022 (8 pts)"
   tier: "B"
-  adapter: document:cbs_education_yearbook
-  params: {"table": "st04_19"}
+  adapter: document:cbs_bagrut
+  params: {}
+  bounds: [30, 100]
   label_rule: yearly_jan1
-  release: {window: "03-01..12-31", check_every_days: 7}
+  release: {window: "06-01..12-31", year_offset: 2, check_every_days: 7}
   current_source: "https://www.cbs.gov.il/he/publications/DocLib/2024/4.ShnatonEducation/st04_19.pdf"
-  notes: "Also on shkifut; prefer whichever matches history."
+  notes: "CBS yearbook table 'תלמידי כיתות יב הנבחנים בבחינות בגרות וזכאים לתעודה' (4.19, then 4.10 from 2025), TOTAL block, % entitled of 12th graders. Matches the site exactly 2015–2022. Year Y appears in the edition of Y+2 (July–December)."
 
 - key: 41
   name: "מספר תלמידים בכיתה"
@@ -383,11 +388,11 @@
   coverage: "2014 → 2023 (10 pts)"
   tier: "A'"
   adapter: shkifut
-  params: {"metric": "avg_class_size", "sector": "ממלכתי"}
+  params: {"metric": "avg_class_size", "sector": "ממלכתי", "decimals": 1}
   label_rule: yearly_jan1
-  release: {window: "09-01..12-31", check_every_days: 7}
+  release: {window: "08-01..03-31", year_offset: 0, check_every_days: 3}
   current_source: "https://shkifut.education.gov.il/home"
-  notes: "Unofficial JSON behind shkifut.education.gov.il — spike needed to find endpoints."
+  notes: "shkifut NationalHistory › arziPikuch (ממלכתי) mispar_talmidim_bekita_arzi. Matches the site exactly 2014–2023. Year = calendar year the school year ends. A school year can appear in its own autumn or the next winter, so year_offset 0 with a window to March."
 
 - key: 43
   name: "מספר תלמידים בישראל"
@@ -399,8 +404,9 @@
   adapter: shkifut
   params: {"metric": "total_students"}
   label_rule: yearly_jan1
-  release: {window: "09-01..12-31", check_every_days: 7}
+  release: {window: "08-01..03-31", year_offset: 0, check_every_days: 3}
   current_source: "https://shkifut.education.gov.il/home"
+  notes: "shkifut national/?year=Y › artziKlali.TALMIDIM (pupils without kindergarten), rounded to tens like the site. The ministry revises recent years."
 
 - key: 44
   name: "בוגרי תואר ראשון"
@@ -409,12 +415,13 @@
   frequency: yearly
   coverage: "2009 → 2023 (15 pts)"
   tier: "B"
-  adapter: document:cbs_higher_ed
-  params: {"degree": "first"}
+  adapter: document:cbs_degrees
+  params: {"row": "First degree"}
+  bounds: [20000, 120000]
   label_rule: yearly_jan1
-  release: {window: "03-01..12-31", check_every_days: 7}
+  release: {window: "06-01..12-31", check_every_days: 7}
   current_source: "https://www.academy.ac.il/SystemFiles2015/SciReport2022_Full.pdf"
-  notes: "CBS higher-education tables / CHE data. Old source: Academy of Sciences report."
+  notes: "CBS yearbook 'מקבלי תארים ממוסדות להשכלה גבוהה, לפי תואר' (4.79, then 4.36), GRAND TOTAL › First degree: universities + academic colleges + colleges of education, without the Open University. Matches the site 2020–2023. Academic year 2024/25 → 2025."
 
 - key: 45
   name: "בוגרי תואר שלישי"
@@ -423,11 +430,13 @@
   frequency: yearly
   coverage: "2009 → 2023 (15 pts)"
   tier: "B"
-  adapter: document:cbs_higher_ed
-  params: {"degree": "third"}
+  adapter: document:cbs_degrees
+  params: {"row": "Third degree"}
+  bounds: [500, 5000]
   label_rule: yearly_jan1
-  release: {window: "03-01..12-31", check_every_days: 7}
+  release: {window: "06-01..12-31", check_every_days: 7}
   current_source: "https://www.academy.ac.il/SystemFiles2015/SciReport2022_Full.pdf"
+  notes: "Same CBS table as key 44, Third degree row. Matches the site 2020–2023."
 
 - key: 46
   name: "תלמידים בחינוך החרדי"
@@ -437,10 +446,11 @@
   coverage: "2014 → 2025 (12 pts)"
   tier: "A'"
   adapter: shkifut
-  params: {"metric": "haredi_share"}
+  params: {"metric": "pupil_share", "sector": "חרדי", "decimals": 1}
   label_rule: yearly_jan1
-  release: {window: "09-01..12-31", check_every_days: 7}
+  release: {window: "08-01..03-31", year_offset: 0, check_every_days: 3}
   current_source: "https://shkifut.education.gov.il/home"
+  notes: "shkifut NationalHistory › arziPikuch (חרדי) Achuz_talmidim_arzi, % of all pupils."
 
 - key: 62
   name: "נושרים ממערכת החינוך"
@@ -448,12 +458,14 @@
   kind: kpi
   frequency: yearly
   coverage: "2016 → 2023 (8 pts)"
-  tier: "C"
+  tier: "B"
   adapter: document:cbs_dropouts
-  params: {"anchor": "נשירה"}
+  params: {}
+  bounds: [3000, 60000]
   label_rule: yearly_jan1
-  release: {window: "03-01..12-31", check_every_days: 7}
+  release: {window: "08-01..12-31", check_every_days: 7}
   current_source: "https://www.cbs.gov.il/he/cbsNewBrand/Pages/yearly.aspx"
+  notes: "CBS yearbook 'תלמידים בכיתות ז-יב שנשרו ממערכת החינוך…' (4.27x, then 4.15x), GRAND TOTAL › total dropouts (not enrolled + moved to an alternative framework). The site's 2022–2023 points use this total; 2019–2021 used 'not enrolled' only (11,621 / 9,583 / 11,005). One school year per edition."
 
 - key: 25
   name: "תקציב"
@@ -478,8 +490,9 @@
   adapter: shkifut
   params: {"metric": "cost_per_student"}
   label_rule: yearly_jan1
-  release: {window: "09-01..12-31", check_every_days: 7}
+  release: {window: "08-01..03-31", year_offset: 0, check_every_days: 3}
   current_source: "https://shkifut.education.gov.il/home"
+  notes: "shkifut national/?year=Y › artziKlali.ALUT_TALMID (₪ per pupil). Matches the site exactly 2014–2023."
 
 - key: 47
   name: "שכר מורים"
@@ -491,9 +504,9 @@
   adapter: manual_watch:knesset_research_teacher_pay
   params: {}
   label_rule: yearly_jan1
-  release: {window: "01-01..06-30", check_every_days: 14}
+  release: {window: "01-01..12-31", check_every_days: 30}
   current_source: "https://fs.knesset.gov.il/globaldocs/MMM/d78e120c-b21f-ee11-8159-005056aac6c3/2_d78e120c-b21f-ee11-8159-005056aac6c3_11_20556.pdf"
-  notes: "Irregular Knesset research docs. Alternative: Ministry teacher-salary publications."
+  notes: "Average monthly full-time pay of upper-secondary teachers; last published by the Knesset Research and Information Center (2022). No machine-readable source: the Finance Ministry wage-supervisor report on the education system (gov.il PDF) is the closest, but its definition was not verified against this series. Stays a watch."
 
 - key: 48
   name: "חמש יחידות מתמטיקה"
@@ -503,10 +516,11 @@
   coverage: "2014 → 2023 (10 pts)"
   tier: "A'"
   adapter: shkifut
-  params: {"metric": "bagrut_5u_math_share"}
+  params: {"metric": "bagrut_index", "index_id": "ACHUZ_MATEM_5YL", "decimals": 1}
   label_rule: yearly_jan1
-  release: {window: "09-01..12-31", check_every_days: 7}
+  release: {window: "07-01..12-31", year_offset: 0, check_every_days: 3}
   current_source: "https://shkifut.education.gov.il/home/educationPicture?bagrut=true"
+  notes: "shkifut nationalEduPic › ACHUZ_MATEM_5YL (% of the graduating class whose bagrut includes 5-unit math). Matches the site exactly 2014–2025 with half-up rounding. A class appears around July–August of its exam year."
 
 - key: 49
   name: "סגל בכיר באוניברסיטאות"
@@ -514,13 +528,14 @@
   kind: policy
   frequency: yearly
   coverage: "2015 → 2022 (8 pts)"
-  tier: "C"
+  tier: "B"
   adapter: document:cbs_university_staff
-  params: {"anchor": "סגל אקדמי בכיר"}
+  params: {}
+  bounds: [50, 150]
   label_rule: yearly_jan1
-  release: {window: "03-01..12-31", check_every_days: 7}
+  release: {window: "06-01..12-31", check_every_days: 7}
   current_source: "https://www.cbs.gov.il/he/mediarelease/DocLib/2023/182/06_23_182b.pdf"
-  notes: "CBS media release, annual."
+  notes: "Senior academic staff at universities per 100,000 residents: CBS yearbook 4.44x (universities, senior staff, absolute) ÷ CBS series 3700 (population at end of year) × 100,000. Year = academic year start (2022/23 → 2022). The 2026 edition revised 2022/23 up from 9,163 to 9,469 senior staff."
 
 # ── משרד האוצר ──
 - key: 53
@@ -571,13 +586,14 @@
   kind: kpi
   frequency: yearly
   coverage: "2009 → 2023 (15 pts)"
-  tier: "C"
-  adapter: document:btl_poverty_report
-  params: {"anchor": "מדד ג'יני"}
+  tier: "B"
+  adapter: document:btl_poverty_tables
+  params: {}
+  bounds: [25, 50]
   label_rule: yearly_jan1
-  release: {window: "11-15..02-28", check_every_days: 3}
+  release: {window: "11-15..03-31", check_every_days: 3}
   current_source: "https://www.btl.gov.il/Publications/oni_report/Documents/dohaoni2023.pdf"
-  notes: "National Insurance annual poverty report (Dec/Jan). Use disposable-income Gini. No machine-readable API — stays document until BTL publishes structured data; document extractor not live yet."
+  notes: "National Insurance poverty report Excel tables (luhot{year}.xlsx), appendix 5, second 'מדד גיני' row (net income) × 100. Matches the site 2022; BTL revised 2023 to 37.13 and its 2012–2021 series (new method, administrative data) sits 2–3 points above the old site values."
 
 - key: 58
   name: "שכר ממוצע"
@@ -652,9 +668,9 @@
       "decimals": 1,
     }
   label_rule: month_start
-  release: {min_lag_days: 5, max_lag_days: 35, check_every_days: 1}
+  release: {min_lag_days: 5, max_lag_days: 120, check_every_days: 1}
   current_source: "https://edge.boi.gov.il/FusionDataBrowser/?df=BOI.STATISTICS%3APS(1.0)&locale=he"
-  notes: "Trailing 12-month deficit / trailing 4Q nominal GDP from BOI SDMX (OZAR_A5TZM_M ÷ GDP_Q_N). Matches AG monthly %%GDP within ~0.1pp."
+  notes: "Trailing 12-month deficit / trailing 4Q nominal GDP from BOI SDMX (OZAR_A5TZM_M ÷ GDP_Q_N). Matches AG monthly %%GDP within ~0.1pp. A month needs GDP for its own quarter: October–December wait for CBS's first Q4 estimate (mid-February), so the lag allows 120 days instead of 35."
 
 - key: 52
   name: "יחס חוב תוצר"
@@ -662,13 +678,14 @@
   kind: policy
   frequency: yearly
   coverage: "2009 → 2024 (16 pts)"
-  tier: "A"
-  adapter: curated
-  params: {"series": "debt_gdp"}
+  tier: "B"
+  adapter: document:boi_public_debt
+  params: {}
+  bounds: [30, 120]
   label_rule: yearly_jan1
-  release: {window: "02-01..06-30", check_every_days: 7}
+  release: {window: "03-01..05-31", check_every_days: 3}
   current_source: "https://www.gov.il/he/pages/press_21012025"
-  notes: "Public debt/GDP from Accountant General. No BOI Edge series yet — values live in curated_series.yaml; bump when AG publishes."
+  notes: "Bank of Israel statistical appendix, table ו-נ-18, part ב 'החוב הציבורי' (% of GDP). Matches the site within 0.2pp for 2014–2022; earlier years predate the GDP revision and recent years were the Accountant General's first estimates."
 
 - key: 55
   name: "החוב הממשלתי"
@@ -676,13 +693,14 @@
   kind: policy
   frequency: yearly
   coverage: "2012 → 2024 (13 pts)"
-  tier: "A"
-  adapter: curated
-  params: {"series": "government_debt_nis"}
+  tier: "B"
+  adapter: document:boi_public_debt
+  params: {}
+  bounds: [300000000000, 5000000000000]
   label_rule: yearly_jan1
-  release: {window: "02-01..06-30", check_every_days: 7}
+  release: {window: "03-01..05-31", check_every_days: 3}
   current_source: "https://www.gov.il/he/pages/press_21012025"
-  notes: "Central government debt stock (NIS) from AG. curated_series.yaml until BOI publishes a series."
+  notes: "Bank of Israel statistical appendix, table ו-נ-18, part א 'החוב הממשלתי' (₪ billion × 1e9, kept to tenths of a billion). Matches the site within 0.12% for 2012–2025."
 
 - key: 59
   name: "תקציב המדינה"
@@ -697,3 +715,273 @@
   release: {window: "03-01..07-31", check_every_days: 7}
   current_source: "https://public.tableau.com/views/_17478098558190/sheet1?%3Alanguage=en-US&%3Asid=&%3Adisplay_count=n&%3Aorigin=viz_share_link&%3AshowVizHome=no"
   notes: "Existing values are rounded (620,000,000,000) — likely typed in manually."
+
+# ── ministry תקציב indexes added 2026-12-19 (2025 net_executed) ──
+- key: 23
+  name: "תקציב"
+  office: "משרד הביטחון"
+  kind: policy
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["0015"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/0015/2025"
+  notes: "Full ministry section 0015, net_executed / ביצוע בפועל."
+
+- key: 70
+  name: "תקציב"
+  office: "משרד ראש הממשלה"
+  kind: policy
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["0004"], "subtract": ["00045203", "00045212", "00045213"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/0004/2025"
+  notes: "Section 0004 minus diaspora 00045203, heritage 00045212, and settlement 00045213, which have their own office tiles."
+
+- key: 71
+  name: "תקציב"
+  office: "משרד האנרגיה והתשתיות"
+  kind: policy
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["0034"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/0034/2025"
+
+- key: 72
+  name: "תקציב"
+  office: "משרד הכלכלה והתעשייה"
+  kind: policy
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["0038"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/0038/2025"
+
+- key: 73
+  name: "תקציב"
+  office: "משרד המורשת, החוסן הלאומי והלכידות החברתית"
+  kind: policy
+  frequency: yearly
+  coverage: "2016 → 2025 (10 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["00045212"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/00045212/2025"
+
+- key: 74
+  name: "תקציב"
+  office: "משרד החדשנות, המדע והטכנולוגיה"
+  kind: policy
+  frequency: yearly
+  coverage: "2013 → 2025 (13 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["001940"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/001940/2025"
+  notes: "Science section only. Culture and sport stay on 001941–001943."
+
+- key: 75
+  name: "תקציב"
+  office: "משרד החקלאות וביטחון המזון"
+  kind: policy
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["0033"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/0033/2025"
+
+- key: 76
+  name: "תקציב"
+  office: "משרד המנהלות וההתיישבות"
+  kind: policy
+  frequency: yearly
+  coverage: "2021 → 2025 (5 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["00045213"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/00045213/2025"
+
+- key: 77
+  name: "תקציב"
+  office: "משרד הבריאות"
+  kind: policy
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["0024"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/0024/2025"
+  notes: "Section 0024 already includes HMO and hospital purchases. Do not add 0093 or 0094."
+
+- key: 79
+  name: "תקציב"
+  office: "משרד המשפטים"
+  kind: policy
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["0008"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/0008/2025"
+
+- key: 80
+  name: "תקציב"
+  office: "משרד העלייה, הקליטה והתפוצות"
+  kind: policy
+  frequency: yearly
+  coverage: "2013 → 2025 (13 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["0030", "00045203"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/0030/2025"
+  notes: "Aliyah section 0030 plus diaspora section 00045203."
+
+- key: 81
+  name: "תקציב"
+  office: "משרד החוץ"
+  kind: policy
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["0009"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/0009/2025"
+
+- key: 82
+  name: "תקציב"
+  office: "משרד התיירות"
+  kind: policy
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["0037"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/0037/2025"
+
+- key: 83
+  name: "תקציב"
+  office: "המשרד להגנת הסביבה"
+  kind: policy
+  frequency: yearly
+  coverage: "2009 → 2025 (15 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["0026"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/0026/2025"
+
+- key: 84
+  name: "תקציב"
+  office: "משרד העבודה והרווחה"
+  kind: policy
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["0023", "0036"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/0023/2025"
+  notes: "Labor 0023 plus welfare 0036."
+
+- key: 85
+  name: "תקציב"
+  office: "משרד התרבות והספורט"
+  kind: policy
+  frequency: yearly
+  coverage: "2013 → 2025 (13 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["001941", "001942", "001943"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/001941/2025"
+
+- key: 86
+  name: "תקציב"
+  office: "משרד התקשורת"
+  kind: policy
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["0039"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/0039/2025"
+
+- key: 87
+  name: "תקציב"
+  office: "משרד הבינוי והשיכון"
+  kind: policy
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["0029", "0070", "0042"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/0029/2025"
+  notes: "Ordinary housing 0029 plus development 0070 and grants 0042."
+
+- key: 88
+  name: "תקציב"
+  office: "משרד הפנים"
+  kind: policy
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["0006", "0018", "0068"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/0006/2025"
+  notes: "Interior 0006 plus local authorities 0018 and population authority 0068."
+
+- key: 89
+  name: "תקציב"
+  office: "המשרד לשירותי דת"
+  kind: policy
+  frequency: yearly
+  coverage: "2016 → 2025 (10 pts)"
+  tier: "A"
+  adapter: obudget
+  params: {"codes": ["0022"], "field": "net_executed"}
+  label_rule: yearly_jan1
+  release: {window: "03-01..07-31", check_every_days: 7}
+  current_source: "https://next.obudget.org/i/budget/0022/2025"
+

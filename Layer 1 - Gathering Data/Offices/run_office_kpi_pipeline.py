@@ -180,7 +180,7 @@ def run(
         if enable_documents or "document" in ADAPTERS:
             adapters = with_documents(
                 True,
-                store=store,
+                store=store if save_documents else None,  # a dry run uploads nothing
                 history_by_key=history_by_key,
                 filled_months_by_key=filled_months_by_key,
                 force_refresh=force or backtest,

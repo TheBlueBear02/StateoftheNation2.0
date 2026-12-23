@@ -40,7 +40,13 @@ class Adapter(Protocol):
     def fetch(self, tasks: list[FetchTask], today: date) -> list[Observation]: ...
 
 
-def get_json(url: str, params: dict[str, Any] | None = None, *, retries: int = 3, timeout: int = 30) -> Any:
+# Backoff between attempts, in seconds. CBS's API drops connections for a few minutes at
+# a time (the 2026-12-21 nightly run failed after 3 quick attempts), so the last waits
+# are long. A client error (4xx except 429) is not retried: it won't fix itself.
+RETRY_WAITS = (5, 15, 45, 90)
+
+
+def get_json(url: str, params: dict[str, Any] | None = None, *, retries: int = 5, timeout: int = 30) -> Any:
     last: Exception | None = None
     for attempt in range(1, retries + 1):
         try:
@@ -50,5 +56,9 @@ def get_json(url: str, params: dict[str, Any] | None = None, *, retries: int = 3
         except (requests.RequestException, ValueError) as exc:
             last = exc
             log.warning("GET %s failed (attempt %d/%d): %s", url, attempt, retries, exc)
-            time.sleep(2 * attempt)
+            status = getattr(getattr(exc, "response", None), "status_code", None)
+            if status is not None and 400 <= status < 500 and status != 429:
+                break
+            if attempt < retries:
+                time.sleep(RETRY_WAITS[min(attempt - 1, len(RETRY_WAITS) - 1)])
     raise AdapterError(f"GET {url} failed after {retries} attempts: {last}")

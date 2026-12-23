@@ -100,6 +100,18 @@ def test_obudget_skips_unfinished_year(fixture_json):
     ]
 
 
+def test_obudget_subtracts_nested_sections():
+    entry = ENTRIES[70]
+    rows = [
+        {"year": 2025, "code": "0004", "value": 100.0},
+        {"year": 2025, "code": "00045203", "value": 10.0},
+        {"year": 2025, "code": "00045212", "value": 20.0},
+        {"year": 2025, "code": "00045213", "value": 5.0},
+    ]
+    obs = obudget_obs(FetchTask(entry, since=date(2025, 1, 1)), rows, "q")
+    assert [(o.period.year, o.value) for o in obs] == [(2025, 65.0)]
+
+
 def test_obudget_query_is_injection_safe():
     assert "raw_budget" in build_query(["0020"], "net_executed", 2020)
     with pytest.raises(AdapterError):
@@ -179,12 +191,18 @@ def test_boi_sdmx_rolling_deficit_gdp():
 
 
 def test_curated_debt_series():
+    # No index reads curated_series.yaml any more (52 and 55 come from the Bank of Israel
+    # appendix since December 2026); the adapter stays as a fallback and must still work.
+    from dataclasses import replace
+
     from adapters.base import FetchTask
 
     adapter = CuratedAdapter()
     tasks = [
-        FetchTask(entry=ENTRIES[52], since=date(2024, 1, 1)),
-        FetchTask(entry=ENTRIES[55], since=date(2024, 1, 1)),
+        FetchTask(entry=replace(ENTRIES[52], adapter="curated", params={"series": "debt_gdp"}),
+                  since=date(2024, 1, 1)),
+        FetchTask(entry=replace(ENTRIES[55], adapter="curated", params={"series": "government_debt_nis"}),
+                  since=date(2024, 1, 1)),
     ]
     obs = adapter.fetch(tasks, today=date(2026, 9, 29))
     by_key: dict[int, list[tuple[int, float]]] = {}
@@ -257,6 +275,6 @@ def test_failing_adapter_is_isolated():
 def test_plan_only_offline_covers_all_entries():
     result = run(OfflineStore(), list(ENTRIES.values()), date(2026, 9, 29), plan_only=True)
     assert len(result.items) == len(ENTRIES) and not result.unresolved
-    live = {"cbs_price", "cbs_series", "obudget", "worldbank", "boi_sdmx", "datagov", "curated"}
+    live = {"cbs_price", "cbs_series", "obudget", "worldbank", "boi_sdmx", "datagov", "curated", "shkifut"}
     assert all(it.reason == "no_adapter" for it in result.items
                if it.entry.adapter_family not in live)

@@ -6,6 +6,7 @@ from models import Candidate, Observation
 from periods import next_period, parse_site_label, release_window, to_site
 from planner import CheckState, plan
 from registry import Entry, load_registry
+from store import pick_shown_office
 from validate import validate
 
 
@@ -52,10 +53,10 @@ def test_release_windows():
 # ── registry ─────────────────────────────────────────────────────────────────
 
 
-def test_registry_loads_all_49():
+def test_registry_loads_all_entries():
     entries = load_registry()
-    assert len(entries) == 49
-    assert len({e.key for e in entries}) == 49
+    assert len(entries) == 69
+    assert len({e.key for e in entries}) == 69
     assert {e.office for e in entries} >= {"משרד החינוך", "משרד האוצר"}
 
 
@@ -172,6 +173,19 @@ def test_llm_value_needs_quote_and_never_autopublishes():
 @pytest.mark.parametrize("v", [float("nan"), float("inf")])
 def test_non_finite_rejected(v):
     assert validate(_cand(v), entry(), HIST, date(2026, 5, 1)).rejected
+
+
+def test_resolve_prefers_the_office_that_owns_the_index():
+    offices = [
+        {"id": 2100, "name": "משרד התחבורה והבטיחות בדרכים", "knesset_category_name": "משרד התחבורה"},
+        {"id": 294, "name": "משרד התחבורה והבטיחות בדרכים", "knesset_category_name": "משרד התחבורה"},
+    ]
+    indexes = [
+        {"id": 10, "name": "תקציב", "office_id": 294},
+        {"id": 11, "name": "הרוגים בתאונות דרכים", "office_id": 294},
+    ]
+    picked = pick_shown_office(offices, indexes, ["משרד התחבורה והבטיחות בדרכים", "תחבורה"], "תקציב")
+    assert picked is not None and picked["id"] == 294
 
 
 def test_year_offset_zero_for_same_year_releases():

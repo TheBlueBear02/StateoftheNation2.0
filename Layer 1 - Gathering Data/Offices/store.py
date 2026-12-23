@@ -33,6 +33,37 @@ OFFICE_NEEDLES: dict[str, list[str]] = {
 }
 
 
+def office_matches(office: dict, needles: list[str]) -> bool:
+    name = office.get("name") or ""
+    category = office.get("knesset_category_name") or ""
+    return any(n in name or n in category for n in needles)
+
+
+def pick_shown_office(
+    offices: list[dict],
+    indexes: list[dict],
+    needles: list[str],
+    index_name: str,
+) -> dict | None:
+    """Prefer the matching shown office that already owns this index.
+
+    Government terms insert duplicate office rows. The curated indexes stay on
+    the older row, so the first name match can be an empty duplicate.
+    """
+    candidates = [o for o in offices if office_matches(o, needles)]
+    if not candidates:
+        return None
+    counts: dict[int, int] = {}
+    owners: set[int] = set()
+    for row in indexes:
+        office_id = int(row["office_id"])
+        counts[office_id] = counts.get(office_id, 0) + 1
+        if row.get("name") == index_name:
+            owners.add(office_id)
+    pool = [o for o in candidates if int(o["id"]) in owners] or candidates
+    return sorted(pool, key=lambda o: (-counts.get(int(o["id"]), 0), int(o["id"])))[0]
+
+
 def clean_number(raw: Any) -> float | None:
     if raw is None:
         return None
@@ -95,15 +126,7 @@ class SupabaseStore:
         out: dict[int, int] = {}
         for e in entries:
             needles = [e.office] + OFFICE_NEEDLES.get(e.office, [])
-            office = next(
-                (
-                    o
-                    for o in offices
-                    if any(n in (o.get("name") or "") or n in (o.get("knesset_category_name") or "")
-                           for n in needles)
-                ),
-                None,
-            )
+            office = pick_shown_office(offices, indexes, needles, e.name)
             if not office:
                 log.warning("unresolved office for key=%s (%s)", e.key, e.office)
                 continue

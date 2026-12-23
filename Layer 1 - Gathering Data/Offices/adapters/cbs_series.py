@@ -7,6 +7,12 @@ params (per registry entry):
          "yearly_sum"       — sum monthly values into a calendar year (needs 12 months)
   scale: multiply the collapsed yearly value (default 1). E.g. CBS \"thousands\" → *1000.
 
+  use: "ratio" — yearly ``id`` (or the sum of ``parts``, whichever is larger) divided by
+         the yearly series ``per_id``, times ``per_scale`` (default 1), kept to
+         ``decimals``. Built for vehicles per 1,000 residents: vehicles ÷ population in
+         thousands. The CBS total 71338 repeats 2021's figure for 2022–2023, while its
+         parts (private, trucks, minibus, bus, taxi, special, motorcycle) are current.
+
 Yearly CBS series often stamp TimePeriod as ``YYYY-01`` (not bare ``YYYY``).
 """
 
@@ -20,6 +26,7 @@ from typing import Any
 from adapters.base import AdapterError, FetchTask, get_json
 from models import Observation
 from periods import periods_between
+from rounding import round_value
 
 log = logging.getLogger(__name__)
 
@@ -112,7 +119,7 @@ def to_observations(
 ) -> list[Observation]:
     p = task.entry.params
     use = p.get("use", "yearly")
-    if use not in ("yearly", "yearly_avg", "yearly_sum"):
+    if use not in ("yearly", "yearly_avg", "yearly_sum", "ratio"):
         raise AdapterError(f"cbs_series: unknown use {use!r}")
     scale = float(p.get("scale", 1))
     series_id = int(p["id"])
@@ -146,6 +153,53 @@ def to_observations(
     return out
 
 
+def _yearly(series_id: int, last: int) -> tuple[dict[str, Any], dict[int, float]]:
+    ser, points = parse_obs(fetch_series(series_id, last))
+    rows = yearly_periods(points, mode="yearly", today=date.max)
+    return ser, {period.year: float(value) for period, value, _ in rows}
+
+
+def ratio_observations(task: FetchTask, today: date) -> list[Observation]:
+    p = task.entry.params
+    last = max(3, periods_between(task.since, today, "yearly") + 2) * 2
+    ser, total = _yearly(int(p["id"]), last)
+    parts = [_yearly(int(i), last)[1] for i in p.get("parts") or []]
+    _, per = _yearly(int(p["per_id"]), last)
+    per_scale = float(p.get("per_scale", 1))
+    decimals = p.get("decimals")
+    out: list[Observation] = []
+    for year in sorted(set(total) | set().union(*parts) if parts else set(total)):
+        period = date(year, 1, 1)
+        if period < task.since or period > today or year not in per:
+            continue
+        # Only a complete set of parts may stand in for the total.
+        part_sum = sum(x[year] for x in parts) if parts and all(year in x for x in parts) else 0.0
+        numerator = max(total.get(year, 0.0), part_sum)
+        if numerator <= 0:
+            continue
+        value = numerator / per[year] * per_scale
+        out.append(
+            Observation(
+                key=task.entry.key,
+                period=period,
+                value=round_value(value, decimals=decimals),
+                raw_value=f"{numerator:.0f}/{per[year]}",
+                source_url=f"{URL}?id={p['id']}&format=json",
+                method="api",
+                evidence={
+                    "cbs_series_id": int(p["id"]),
+                    "parts": [int(i) for i in p.get("parts") or []],
+                    "per_id": int(p["per_id"]),
+                    "numerator": numerator,
+                    "numerator_from": "parts" if part_sum > total.get(year, 0.0) else "total",
+                    "denominator": per[year],
+                    "update": ser.get("update"),
+                },
+            )
+        )
+    return out
+
+
 class CbsSeriesAdapter:
     family = "cbs_series"
     method = "api"
@@ -154,6 +208,9 @@ class CbsSeriesAdapter:
         out: list[Observation] = []
         by_id: dict[int, list[FetchTask]] = {}
         for t in tasks:
+            if t.entry.params.get("use") == "ratio":
+                out.extend(ratio_observations(t, today))
+                continue
             by_id.setdefault(int(t.entry.params["id"]), []).append(t)
         for series_id, group in by_id.items():
             earliest = min(t.since for t in group)

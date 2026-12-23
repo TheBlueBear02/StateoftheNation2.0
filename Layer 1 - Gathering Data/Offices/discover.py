@@ -146,6 +146,10 @@ def _probe_url(url: str, timeout: int = 20) -> bool:
                 pass
             else:
                 return True
+    except requests.RequestException as exc:
+        # boi.org.il answers HEAD with a redirect loop but serves GET normally.
+        log.debug("HEAD %s failed (%s); trying GET", url, exc)
+    try:
         # Some gov hosts reject HEAD; try a tiny GET range.
         r = SESSION.get(url, timeout=timeout, stream=True, headers={"Range": "bytes=0-0"})
         ok = r.status_code < 400
@@ -306,8 +310,9 @@ def _public_page(template: str | None, year: int) -> str | None:
     return None
 
 
-def _sharepoint_newest(cfg: dict[str, Any], today: date, years_back: int) -> list[DiscoveredDoc]:
-    """The table's file in the newest yearbook that has it."""
+def _sharepoint_newest(cfg: dict[str, Any], today: date, years_back: int, every: bool = False) -> list[DiscoveredDoc]:
+    """The table's file in the newest yearbook that has it (``every``: in each yearbook)."""
+    out: list[DiscoveredDoc] = []
     site = str(cfg["site"]).rstrip("/")
     folder_re = re.compile(str(cfg["folder_regex"]), re.I)
     title_re = re.compile(str(cfg["title_regex"]))
@@ -329,15 +334,18 @@ def _sharepoint_newest(cfg: dict[str, Any], today: date, years_back: int) -> lis
             if len(hits) > 1:
                 raise DiscoverError(f"{year}: {len(hits)} files match {title_re.pattern!r}")
             if hits:
-                return [
+                out.append(
                     DiscoveredDoc(
                         url=urljoin(site, quote(hits[0]["ServerRelativeUrl"])),
                         edition=str(year),
                         method="sharepoint",
                         page_url=_public_page(cfg.get("page_template"), year),
                     )
-                ]
-    return []
+                )
+                break
+        if out and not every:
+            return out
+    return out
 
 
 def _collect_candidates(spec: DocSpec, today: date) -> list[DiscoveredDoc]:
@@ -351,12 +359,14 @@ def _collect_candidates(spec: DocSpec, today: date) -> list[DiscoveredDoc]:
     found: list[DiscoveredDoc] = []
 
     if cfg.get("sharepoint"):
-        found.extend(_sharepoint_newest(cfg["sharepoint"], today, years_back))
+        every = int(spec.raw.get("editions_per_run") or 1) > 1
+        found.extend(_sharepoint_newest(cfg["sharepoint"], today, years_back, every=every))
 
     # 1) BlobFolder / URL templates by year
     for year in _years(today, years_back):
         for tmpl in cfg.get("blob_templates") or []:
-            folder = str(tmpl).format(year=year)
+            # {next_year}: notices for January come out in late December.
+            folder = str(tmpl).format(year=year, next_year=year + 1)
             if not folder.endswith("/"):
                 if _probe_url(folder):
                     found.append(

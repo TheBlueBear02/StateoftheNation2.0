@@ -1,11 +1,11 @@
 # OfficeKpiPipeline
 
-> Architecture for automatically refreshing the 48 existing office indexes shown on `/government/dashboard`.
+> Architecture for automatically refreshing the office indexes shown on `/government/dashboard`.
 > See [GovernmentDashboardPage.md](./GovernmentDashboardPage.md) for the UI and [Database.md](./Database.md) for `indexes` / `index_data`.
 > Code: `Layer 1 - Gathering Data/Offices/` (registry `kpi_sources.yaml`, one entry per index). Short version + to-do: [OfficeKpiPlan.md](./OfficeKpiPlan.md).
 > Registry entries use `key` = the index id in `office_dashboard_source.db`; the live Supabase index is resolved at runtime by office + name.
 
-**Scope of v1:** refresh data for the shown office indexes (originally 4×12; now 49 registry keys including **נרצחים**). The design is built so that a new index is added with a registry entry and no new code, as long as its source type already has an adapter.
+**Scope of v1:** refresh data for the shown office indexes (69 registry keys, including **נרצחים** and the ministry **תקציב** series). The design is built so that a new index is added with a registry entry and no new code, as long as its source type already has an adapter. Live Supabase matching prefers the shown office that already owns an index with that name, then the matching office with the most indexes, so a newer duplicate government row does not hide the curated series.
 
 ---
 
@@ -27,20 +27,20 @@
 4. **Idempotent and revision-aware:** re-running a job doesn't change anything. If a source revises a past value (CBS does this often), we record it as a *revision* rather than silently overwriting it.
 5. **Fits the existing ops stack:** Python in `Layer 1 - Gathering Data/`, GitHub Actions cron, `record_pipeline_run`, `review_queue` → GitHub issue, `emit_site_updates` for the homepage strip, and a card in the `PIPELINES` registry on `/piplines`.
 
-## 3. Source tiers (the 49 indexes)
+## 3. Source tiers (the 69 indexes)
 
 | Tier | Method | Count | Auto-publish? | Examples |
 |------|--------|-------|---------------|----------|
-| **A — API** | Official JSON/SQL API, deterministic | ~17 (+5 unofficial) | Yes, if validation passes | obudget budgets (8), CBS CPI / housing, World Bank GDP per capita, data.gov.il vehicle registry (EV share) |
+| **A — API** | Official JSON/SQL API, deterministic | obudget ministry budgets plus the earlier API indexes | Yes, if validation passes | obudget budgets, CBS CPI / housing, World Bank GDP per capita, data.gov.il vehicle registry (EV share) |
 | **A′ — unofficial JSON** | Internal JSON behind a gov web app (found via the browser network tab) | 5 | Yes, but monitored because it can break silently | shkifut.education.gov.il: class size, total students, Haredi share, cost per student, 5-unit math |
-| **B — structured file** | Find the newest XLSX/CSV/table on a publisher page → parse with a fixed column mapping | ~7 | After the first approved run for that file layout | IAA monthly passengers, CBS yearbook tables (rail, graduates), fuel price |
-| **C — PDF + LLM** | Find the newest PDF → extract text/tables → LLM structured extraction with evidence | ~14 | **No**, review queue | Police statistical yearbook (6 indexes), Shabak monthly report (2), BTL poverty report (Gini), Road Safety Authority annual summary, MOF monthly deficit |
+| **B — structured file** | Find the newest XLSX/CSV/table on a publisher page → parse with a fixed column mapping | ~13 | After the first approved run for that file layout | IAA monthly passengers, CBS yearbook tables (bus trips, bagrut, degrees, dropouts, senior faculty, road deaths), BOI statistical appendix (debt), BTL poverty tables (Gini), Energy Ministry fuel notice |
+| **C — PDF + LLM** | Find the newest PDF → extract text/tables → LLM structured extraction with evidence | ~8 | **No**, review queue | Police statistical yearbook (7 indexes), Shabak monthly report (2) |
 | **D — assisted manual** | Annual/irregular sources from NGOs and surveys. The pipeline only *alerts* when a new edition is likely out and pre-fills a candidate if it can | 5 | No | IDI trust in police, IWN femicide, Abraham Initiatives Arab-society murders, firearms licences, teacher salary (Knesset research) |
 
 The full mapping is in `kpi_sources.yaml`.
 
 ### Verified during design (2026-09-28)
-- `next.obudget.org/api/query?query=<SQL>` → the `raw_budget` table has `net_executed` by `code` and `year` through **2025** (2026 has the revised budget only). Works unauthenticated **after a session warm-up** against `https://next.obudget.org/` with browser-like headers; a cold GET returns HTTP 200 with `status: ["Bot detected"]` and empty rows (the adapter handles this).
+- `next.obudget.org/api/query?query=<SQL>` → the `raw_budget` table has `net_executed` by `code` and `year` through **2025** (2026 has the revised budget only). Works unauthenticated **after a session warm-up** against `https://next.obudget.org/` with browser-like headers; a cold GET returns HTTP 200 with `status: ["Bot detected"]` and empty rows (the adapter handles this). The adapter sums `codes` and can subtract nested `subtract` codes in the same year.
 - `api.cbs.gov.il/index/data/price?id=40010&format=json&last=N` → housing price index on the **1993 average base**, the same base as the site's series. The API has data through **06/2026**; the site stops at 06/2025.
 - `api.cbs.gov.il/index/data/price?id=120010…` → CPI (2024 base). Monthly `percentYear` is available, so the Dec value = annual inflation.
 - `apis.cbs.gov.il/series/data/list?id=…` → CBS statistical series (implemented as `cbs_series`):
@@ -48,7 +48,25 @@ The full mapping is in `kpi_sources.yaml`.
   - **615908** average wage per employee post, total (yearly ₪) → index 58 שכר ממוצע
   - **493549** LFS unemployment rate ages 15+ (yearly %) → index 60 אחוז אבטלה
 - `data.gov.il/api/3/action/datastore_search?resource_id=053cea08-…` → private/commercial vehicle registry (~4.2M rows, updated daily, includes `sug_delek_nm` and `moed_aliya_lakvish`).
-- Not reachable from WebFetch / sandbox (robots rules or firewall): historically World Bank / BOI SDMX — both are verified from this machine now (`api.worldbank.org`, `edge.boi.gov.il`). Public debt/GDP and government debt stock (indexes **52** / **55**) are **not** in BOI Edge `DEBT_AGG`/`PS` (private-sector aggregates only) — they use the `curated` adapter + `curated_series.yaml` (Accountant General figures). Monthly deficit %%GDP (**51**) is derived on BOI SDMX as trailing-12m `OZAR_A5TZM_M` / trailing-4Q `GDP_Q_N`. Equality/Gini (**57**) stays `document` (BTL PDF).
+- Not reachable from WebFetch / sandbox (robots rules or firewall): historically World Bank / BOI SDMX — both are verified from this machine now (`api.worldbank.org`, `edge.boi.gov.il`). Public debt/GDP and government debt stock (indexes **52** / **55**) are **not** in BOI Edge `DEBT_AGG`/`PS` (private-sector aggregates only) — since December 2026 they come from the BOI statistical appendix Excel (table ו-נ-18, `document:boi_public_debt`). Monthly deficit %%GDP (**51**) is derived on BOI SDMX as trailing-12m `OZAR_A5TZM_M` / trailing-4Q `GDP_Q_N`; October–December wait for CBS's first Q4 GDP estimate (mid-February), so its lag is 120 days. Equality/Gini (**57**) comes from the BTL poverty-report Excel tables (`document:btl_poverty_tables`).
+
+### Sources added 2026-12-23
+Each was checked against the site's history before it was wired (backtest), and each has a test on the real file in `tests/test_new_sources.py`.
+
+| Key | Index | Source | Method | Matches the site |
+|---|---|---|---|---|
+| 41 42 43 46 48 | class size, cost per student, total students, Haredi share, 5-unit math | shkifut.education.gov.il JSON (`shkifut`) | api_unofficial | 10/10, 10/10, 2020–2024 exact, 11/12, 12/12 |
+| 35 | זכאים לתעודת בגרות | CBS yearbook ch. 4 "תלמידי כיתות יב הנבחנים…" (`cbs_bagrut`) | table | 8/8 |
+| 44 45 | first / third degree graduates | CBS yearbook "מקבלי תארים…" (`cbs_degrees`) | table | all overlapping years |
+| 62 | נושרים | CBS yearbook dropouts by alternative framework, total, to hundreds (`cbs_dropouts`) | table | 2022–2023 (2019/2021 on the site used "not enrolled") |
+| 49 | senior university staff per 100k | CBS yearbook staff table ÷ CBS series 3700 (`cbs_university_staff`) | table | 2016–2018, 2020 (2022 revised by CBS) |
+| 52 55 | debt/GDP, government debt | BOI statistical appendix ch. ו, table ו-נ-18 (`boi_public_debt`) | table | 55 within 0.12%; 52 within 0.2pp 2014–2022 |
+| 57 | Gini | BTL `luhot{year}.xlsx`, appendix 5, net-income row ×100 (`btl_poverty_tables`) | table | 2022; 2023 revised by BTL; 2012–2021 another method (`first_year: 2022`) |
+| 36 | road deaths | CBS yearbook ch. 19 road accidents table, Killed (absolute) (`cbs_road_accidents`) | table | 2014–2023; 2024 final 439 vs preliminary 436 |
+| 32 | fuel price (January) | Energy Ministry monthly gov.il notice PDF, read by regex (`fuel_price_notice`) | table | 2026 (6.85) |
+| 28 | vehicles per 1,000 | CBS series 71338 (or its parts) ÷ series 3700 (`cbs_series` `use: ratio`) | api | 2011–2022; 2023–2025 CBS population revision |
+
+Still manual (`manual_watch`, no regular public source): 2 (Abraham Initiatives web post), 3 (firearm licences, FOI answers only), 38 (IDI survey article, chart id changes yearly), 47 (teacher pay, Knesset research), 63 (homicide victims; the police yearbook counts events, not victims). `curated_series.yaml` is no longer used by any index; the adapter stays as a fallback.
 
 ## 4. Architecture
 
@@ -106,16 +124,19 @@ Layer 1 - Gathering Data/Offices/
     worldbank.py
     boi_sdmx.py               # plain series + rolling_deficit_gdp_pct (index 51)
     datagov.py                # CKAN datastore_search / datastore_search_sql
-    curated.py                # curated_series.yaml (AG debt 52/55 until BOI codes exist)
+    curated.py                # curated_series.yaml (no index uses it since 2026-12; fallback)
     shkifut.py                # unofficial JSON
     document.py               # discover → download → store (B/C); opt-in via OFFICE_KPI_DOCUMENTS / --documents
-  curated_series.yaml         # hand-maintained AG debt points for curated adapter
+  curated_series.yaml         # hand-maintained points (fallback only)
+  rounding.py                 # half-up rounding shared by adapters and extractors
   extractors/
     pdf_pages.py              # pdfplumber + Hebrew RTL heuristic + anchor windowing
     xlsx_table.py             # fixed mapping per file layout
     xlsx_sections.py          # yearly table in sections (CBS public transport validations)
     pdf_table.py              # summary table read by arithmetic, no LLM (IAA Ben Gurion reports)
     pdf_llm.py                # pdf text → OpenAI structured output (quote evidence)
+    yearbook_xlsx.py          # yearly Excel tables: CBS yearbook, BOI appendix, BTL poverty tables
+    fuel_notice.py            # Energy Ministry monthly fuel price notice (regex, no LLM)
   prompts/<doc_key>.md        # per-document extraction prompt, e.g. police_yearbook.md
   normalize.py                # labels/recorded_at rules, units, scale
   validate.py
@@ -222,6 +243,8 @@ otherwise → pending review
 Table layouts (`method == "table"`) count as approved once a person has approved one value of that index on the edit page; before that, every value waits for review (`store.approved_tables`).
 
 LLM-extracted values are **never** auto-published in v1. After ~6 months of review history, look at the per-document approval rate and consider auto-publishing a document key that has been ≥ 98% approved.
+
+**Source link follows the approval.** Approving a value in the dashboard also sets `indexes.source` (the מקור link on the site) to that value's source, when the value is the newest point of the index. Approving an older year leaves the link alone. The link is, in order: what the reviewer typed on the review card, `kpi_documents.public_url` (entered with an upload), the address the pipeline downloaded from. Values from APIs never change it, and neither do values that publish automatically or come from `pdf_table` reports, whose link stays on the page that lists every month. Rules: `src/lib/officeKpiSourceLink.ts`; write: `updateIndexSource` in the office-kpis API route.
 
 ### 4.6 LLM extraction (tier C)
 
@@ -362,16 +385,18 @@ For debugging, the same command runs locally: `python run_office_kpi_pipeline.py
 - `src/content/pipelines/officeKpis.ts` → a new card on `/piplines` with its schedule and docs.
 - `/government/dashboard/edit` (same password gate as `/knesset/edit`):
   - **Review queue**: each candidate side by side with a mini chart of the existing series + the new point, the evidence quote/page, and a link to the stored PDF page. Actions: Approve / Edit value / Reject.
-  - **Freshness table**: 48 rows showing the latest point, expected next release, last checked time, and status (🟢 fresh / 🟡 due / 🔴 overdue / ⚪ manual).
+  - **Approve all** (`אישור הכול`, side panel in `/admin/pipelines/office-kpis`): publishes every pending value of one index, oldest first, after a confirm click. It keeps values corrected in the cards, skips periods with competing values, stops at the first error, and posts one homepage update (`announce: false` on the rest).
+  - **Homepage update on approve:** `נתונים חדשים נוספו למדד <name>`, one `site_updates` row per index per Israel day (dedupe key `office-kpis:publish:<index_id>:<day>`); later approvals that day only move its time. `useSiteUpdates` also collapses the same headline on the same day.
+  - **Freshness table**: one row per registry index, showing the latest point, expected next release, last checked time, and status (🟢 fresh / 🟡 due / 🔴 overdue / ⚪ manual).
   - **Manual entry** for tier D. It writes a candidate with `method='manual'` so the same publish path and audit apply.
 - `emit_site_updates` is called when the run **staged pending or published** candidates (LLM values included), with facts like `{"page": "דשבורד הממשלה", "updated_indexes": ["פיגועים", …], "pending_review": N}`. Approving on `/government/dashboard/edit` also emits. Dedupe key is `office-kpis:{pipeline_run_id}:{sorted index keys}` so each meaningful run gets its own homepage ticker row. Months with no discovered PDF never create candidates and will not appear on the pending page.
 
 ## 5. Data-quality flags found while mapping (curation decisions needed)
 
-1. **ביטחון לאומי › תקציב (id 22)**: resolved — uses obudget section **`0007`** (`net_executed` / ביצוע בפועל) for the **full** ministry budget ([מפתח התקציב](https://next.obudget.org/i/budget/0007/2026)), not HQ-only `0010`/`00105101`. Series is 2009–2025 (2026 has revised allocation only). **תחבורה › תקציב (id 24)** (~₪0.5B) is still ministry section `0040` only — same open question.
+1. **ביטחון לאומי › תקציב (id 22)**: resolved — uses obudget section **`0007`** (`net_executed` / ביצוע בפועל) for the **full** ministry budget ([מפתח התקציב](https://next.obudget.org/i/budget/0007/2026)), not HQ-only `0010`/`00105101`. Series is 2009–2025 (2026 has revised allocation only). **תחבורה › תקציב (id 24)** is the full office total: `0040` + `0079` (2025 executed 41,506,074,295). The other ministries use the same 2025 executed definition; keys **23** and **70–89**. Prime Minister’s Office subtracts nested diaspora, heritage, and settlement sections.
 2. **כלי רכב חשמליים (id 29)**: values are share of **new first-registrations** (`moed_aliya_lakvish`, fuel=`חשמל`), not of the whole fleet. `indexes.info` and the datagov adapter match that definition; only complete calendar years are published.
-3. **תחבורה still on document**: תאונות דרכים (26) — no CBS/data.gov series matched site history; IAA/MOT/police file extractors are the next step. Vehicles/1000 (28), fuel Jan (32), road fatalities (36) use `curated`; rail passengers (34) uses CBS monthly series `1617` summed ×1000. נסיעות באוטובוסים (31) is automated from the CBS yearbook's public transport validations table; the site uses CBS from 2019, its first published year (2019–2021 leave out East Jerusalem companies). 2015–2018 stay from an older ministry file, so the series has a small break at 2019. Old 2019–2021 values: 756,513,000, 444,815,000, 605,148,000.
-4. **Freshness ≠ last label on site**: a card is green only while the *next* expected period is still inside its release window. Fuel (32) uses `year_offset: 0` and window `01-01..02-15`, so after publishing January 2025 it immediately expects January 2026 — with 2025 on site and today past mid-Feb 2026 the box is correctly red until 2026 is curated. Vehicles (28) stays red until new CBS rates are hand-added to `curated_series.yaml` (no live series id yet); catch-up through 2025 is in YAML (421 / 427).
+3. **תחבורה**: נוסעים בנתב"ג (30) is automated from the IAA monthly PDFs: international passengers only, without domestic flights. נסיעות באוטובוסים (31) is automated from the CBS yearbook's public transport validations table; the site uses CBS from 2019, its first published year (2019–2021 leave out East Jerusalem companies). 2015–2018 stay from an older ministry file, so the series has a small break at 2019. Old 2019–2021 values: 756,513,000, 444,815,000, 605,148,000. Still waiting for an extractor: תאונות דרכים (26) — no CBS/data.gov series matched site history; MOT/police file extractors are the next step. Vehicles/1000 (28) uses CBS series as a ratio, fuel Jan (32) the Energy Ministry notice, road fatalities (36) the CBS yearbook; rail passengers (34) uses CBS monthly series `1617` summed ×1000.
+4. **Freshness ≠ last label on site**: a card is green only while the *next* expected period is still inside its release window. Fuel (32) uses `year_offset: -1` and window `12-24..02-15`: the January notice comes out around December 30 of the year before.
 3. **שכר ממוצע (id 58)** and **אחוז אבטלה (id 60)** now resolve via `cbs_series` (IDs 615908 / 493549). Update live `indexes.source` URLs to the CBS series endpoints when publishing.
 4. **Monthly day convention**: ids 1 and 14 should share the same `recorded_at` per month (one has `30.08.2025`, the other `31.08.2025`). Normalize this in the first migration.
 5. **Methodology breaks**: CBS rebases the CPI and the police sometimes change yearbook definitions. The registry has a `notes`/`break_at` field, so the chart can later show a break marker.

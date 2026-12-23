@@ -1,0 +1,729 @@
+{
+ "NationalHistory": {
+  "arziPikuch": [
+   {
+    "SHANA_LOAZITH": 2014,
+    "CODE_PIKOH": 1,
+    "TEUR_SUG_PIKOH": "ממלכתי",
+    "Mispar_Mosdot_Arzi": 2497,
+    "Alut_Le_Talmid_Arzi": 16565,
+    "mispar_talmidim_bekita_arzi": 28.7,
+    "mispar_talmidim_arzi": 1124313,
+    "Achuz_talmidim_arzi": 69.21,
+    "Achuz_Mosdot_Arzi": 54.2,
+    "Achuz_Yaldei_gan_arzi": 61.32,
+    "Mispar_ganim_Arzi": 10313,
+    "Achuz_ganim_Arzi": 64.06,
+    "Mispar_Yaldei_gan_arzi": 281378
+   },
+   {
+    "SHANA_LOAZITH": 2015,
+    "CODE_PIKOH": 1,
+    "TEUR_SUG_PIKOH": "ממלכתי",
+    "Mispar_Mosdot_Arzi": 2551,
+    "Alut_Le_Talmid_Arzi": 17232,
+    "mispar_talmidim_bekita_arzi": 28.7,
+    "mispar_talmidim_arzi": 1148985,
+    "Achuz_talmidim_arzi": 68.98,
+    "Achuz_Mosdot_Arzi": 54.1,
+    "Achuz_Yaldei_gan_arzi": 61.12,
+    "Mispar_ganim_Arzi": 10779,
+    "Achuz_ganim_Arzi": 63.47,
+    "Mispar_Yaldei_gan_arzi": 292352
+   },
+   {
+    "SHANA_LOAZITH": 2016,
+    "CODE_PIKOH": 1,
+    "TEUR_SUG_PIKOH": "ממלכתי",
+    "Mispar_Mosdot_Arzi": 2580,
+    "Alut_Le_Talmid_Arzi": 18037,
+    "mispar_talmidim_bekita_arzi": 28.5,
+    "mispar_talmidim_arzi": 1167056,
+    "Achuz_talmidim_arzi": 68.79,
+    "Achuz_Mosdot_Arzi": 54.3,
+    "Achuz_Yaldei_gan_arzi": 60.8,
+    "Mispar_ganim_Arzi": 11407,
+    "Achuz_ganim_Arzi": 60.12,
+    "Mispar_Yaldei_gan_arzi": 298661
+   },
+   {
+    "SHANA_LOAZITH": 2017,
+    "CODE_PIKOH": 1,
+    "TEUR_SUG_PIKOH": "ממלכתי",
+    "Mispar_Mosdot_Arzi": 2627,
+    "Alut_Le_Talmid_Arzi": 18923,
+    "mispar_talmidim_bekita_arzi": 28.3,
+    "mispar_talmidim_arzi": 1184802,
+    "Achuz_talmidim_arzi": 68.5,
+    "Achuz_Mosdot_Arzi": 54.2,
+    "Achuz_Yaldei_gan_arzi": 60.49,
+    "Mispar_ganim_Arzi": 11729,
+    "Achuz_ganim_Arzi": 59.29,
+    "Mispar_Yaldei_gan_arzi": 304429
+   },
+   {
+    "SHANA_LOAZITH": 2018,
+    "CODE_PIKOH": 1,
+    "TEUR_SUG_PIKOH": "ממלכתי",
+    "Mispar_Mosdot_Arzi": 2675,
+    "Alut_Le_Talmid_Arzi": 19638,
+    "mispar_talmidim_bekita_arzi": 28.1,
+    "mispar_talmidim_arzi": 1202628,
+    "Achuz_talmidim_arzi": 68.09,
+    "Achuz_Mosdot_Arzi": 53.8,
+    "Achuz_Yaldei_gan_arzi": 60.23,
+    "Mispar_ganim_Arzi": 11772,
+    "Achuz_ganim_Arzi": 59.69,
+    "Mispar_Yaldei_gan_arzi": 309432
+   },
+   {
+    "SHANA_LOAZITH": 2019,
+    "CODE_PIKOH": 1,
+    "TEUR_SUG_PIKOH": "ממלכתי",
+    "Mispar_Mosdot_Arzi": 2711,
+    "Alut_Le_Talmid_Arzi": 20441,
+    "mispar_talmidim_bekita_arzi": 27.9,
+    "mispar_talmidim_arzi": 1218296,
+    "Achuz_talmidim_arzi": 67.72,
+    "Achuz_Mosdot_Arzi": 53.5,
+    "Achuz_Yaldei_gan_arzi": 60.06,
+    "Mispar_ganim_Arzi": 12004,
+    "Achuz_ganim_Arzi": 59.62,
+    "Mispar_Yaldei_gan_arzi": 313833
+   },
+   {
+    "SHANA_LOAZITH": 2020,
+    "CODE_PIKOH": 1,
+    "TEUR_SUG_PIKOH": "ממלכתי",
+    "Mispar_Mosdot_Arzi": 2761,
+    "Alut_Le_Talmid_Arzi": 20612,
+    "mispar_talmidim_bekita_arzi": 27.8,
+    "mispar_talmidim_arzi": 1233650,
+    "Achuz_talmidim_arzi": 67.21,
+    "Achuz_Mosdot_Arzi": 53.0,
+    "Achuz_Yaldei_gan_arzi": 59.77,
+    "Mispar_ganim_Arzi": 12221,
+    "Achuz_ganim_Arzi": 59.31,
+    "Mispar_Yaldei_gan_arzi": 319424
+   },
+   {
+    "SHANA_LOAZITH": 2021,
+    "CODE_PIKOH": 1,
+    "TEUR_SUG_PIKOH": "ממלכתי",
+    "Mispar_Mosdot_Arzi": 2785,
+    "Alut_Le_Talmid_Arzi": 21036,
+    "mispar_talmidim_bekita_arzi": 27.8,
+    "mispar_talmidim_arzi": 1255055,
+    "Achuz_talmidim_arzi": 66.72,
+    "Achuz_Mosdot_Arzi": 52.8,
+    "Achuz_Yaldei_gan_arzi": 59.28,
+    "Mispar_ganim_Arzi": 12348,
+    "Achuz_ganim_Arzi": 58.82,
+    "Mispar_Yaldei_gan_arzi": 319068
+   },
+   {
+    "SHANA_LOAZITH": 2022,
+    "CODE_PIKOH": 1,
+    "TEUR_SUG_PIKOH": "ממלכתי",
+    "Mispar_Mosdot_Arzi": 2824,
+    "Alut_Le_Talmid_Arzi": 22073,
+    "mispar_talmidim_bekita_arzi": 27.8,
+    "mispar_talmidim_arzi": 1266012,
+    "Achuz_talmidim_arzi": 66.24,
+    "Achuz_Mosdot_Arzi": 52.4,
+    "Achuz_Yaldei_gan_arzi": 58.56,
+    "Mispar_ganim_Arzi": 12537,
+    "Achuz_ganim_Arzi": 58.26,
+    "Mispar_Yaldei_gan_arzi": 319688
+   },
+   {
+    "SHANA_LOAZITH": 2023,
+    "CODE_PIKOH": 1,
+    "TEUR_SUG_PIKOH": "ממלכתי",
+    "Mispar_Mosdot_Arzi": 2864,
+    "Alut_Le_Talmid_Arzi": 24930,
+    "mispar_talmidim_bekita_arzi": 27.8,
+    "mispar_talmidim_arzi": 1285882,
+    "Achuz_talmidim_arzi": 65.73,
+    "Achuz_Mosdot_Arzi": 51.7,
+    "Achuz_Yaldei_gan_arzi": 58.29,
+    "Mispar_ganim_Arzi": 12626,
+    "Achuz_ganim_Arzi": 57.66,
+    "Mispar_Yaldei_gan_arzi": 316873
+   },
+   {
+    "SHANA_LOAZITH": 2024,
+    "CODE_PIKOH": 1,
+    "TEUR_SUG_PIKOH": "ממלכתי",
+    "Mispar_Mosdot_Arzi": 2935,
+    "Alut_Le_Talmid_Arzi": 26790,
+    "mispar_talmidim_bekita_arzi": 27.5,
+    "mispar_talmidim_arzi": 1293229,
+    "Achuz_talmidim_arzi": 65.11,
+    "Achuz_Mosdot_Arzi": 51.9,
+    "Achuz_Yaldei_gan_arzi": 57.07,
+    "Mispar_ganim_Arzi": 12503,
+    "Achuz_ganim_Arzi": 57.47,
+    "Mispar_Yaldei_gan_arzi": 304828
+   },
+   {
+    "SHANA_LOAZITH": 2025,
+    "CODE_PIKOH": 1,
+    "TEUR_SUG_PIKOH": "ממלכתי",
+    "Mispar_Mosdot_Arzi": 2936,
+    "Alut_Le_Talmid_Arzi": 27630,
+    "mispar_talmidim_bekita_arzi": 27.6,
+    "mispar_talmidim_arzi": 1298179,
+    "Achuz_talmidim_arzi": 64.32,
+    "Achuz_Mosdot_Arzi": 51.4,
+    "Achuz_Yaldei_gan_arzi": 56.02,
+    "Mispar_ganim_Arzi": 12257,
+    "Achuz_ganim_Arzi": 56.58,
+    "Mispar_Yaldei_gan_arzi": 299012
+   },
+   {
+    "SHANA_LOAZITH": 2014,
+    "CODE_PIKOH": 2,
+    "TEUR_SUG_PIKOH": "ממלכתי דתי",
+    "Mispar_Mosdot_Arzi": 745,
+    "Alut_Le_Talmid_Arzi": 20395,
+    "mispar_talmidim_bekita_arzi": 25.7,
+    "mispar_talmidim_arzi": 219708,
+    "Achuz_talmidim_arzi": 13.53,
+    "Achuz_Mosdot_Arzi": 16.2,
+    "Achuz_Yaldei_gan_arzi": 15.72,
+    "Mispar_ganim_Arzi": 2603,
+    "Achuz_ganim_Arzi": 16.17,
+    "Mispar_Yaldei_gan_arzi": 72124
+   },
+   {
+    "SHANA_LOAZITH": 2015,
+    "CODE_PIKOH": 2,
+    "TEUR_SUG_PIKOH": "ממלכתי דתי",
+    "Mispar_Mosdot_Arzi": 754,
+    "Alut_Le_Talmid_Arzi": 21238,
+    "mispar_talmidim_bekita_arzi": 25.9,
+    "mispar_talmidim_arzi": 225675,
+    "Achuz_talmidim_arzi": 13.55,
+    "Achuz_Mosdot_Arzi": 16.0,
+    "Achuz_Yaldei_gan_arzi": 15.9,
+    "Mispar_ganim_Arzi": 2736,
+    "Achuz_ganim_Arzi": 16.11,
+    "Mispar_Yaldei_gan_arzi": 76070
+   },
+   {
+    "SHANA_LOAZITH": 2016,
+    "CODE_PIKOH": 2,
+    "TEUR_SUG_PIKOH": "ממלכתי דתי",
+    "Mispar_Mosdot_Arzi": 771,
+    "Alut_Le_Talmid_Arzi": 22060,
+    "mispar_talmidim_bekita_arzi": 25.8,
+    "mispar_talmidim_arzi": 230783,
+    "Achuz_talmidim_arzi": 13.6,
+    "Achuz_Mosdot_Arzi": 16.2,
+    "Achuz_Yaldei_gan_arzi": 16.18,
+    "Mispar_ganim_Arzi": 2849,
+    "Achuz_ganim_Arzi": 15.02,
+    "Mispar_Yaldei_gan_arzi": 79474
+   },
+   {
+    "SHANA_LOAZITH": 2017,
+    "CODE_PIKOH": 2,
+    "TEUR_SUG_PIKOH": "ממלכתי דתי",
+    "Mispar_Mosdot_Arzi": 777,
+    "Alut_Le_Talmid_Arzi": 23318,
+    "mispar_talmidim_bekita_arzi": 25.8,
+    "mispar_talmidim_arzi": 236150,
+    "Achuz_talmidim_arzi": 13.65,
+    "Achuz_Mosdot_Arzi": 16.0,
+    "Achuz_Yaldei_gan_arzi": 16.22,
+    "Mispar_ganim_Arzi": 2941,
+    "Achuz_ganim_Arzi": 14.87,
+    "Mispar_Yaldei_gan_arzi": 81649
+   },
+   {
+    "SHANA_LOAZITH": 2018,
+    "CODE_PIKOH": 2,
+    "TEUR_SUG_PIKOH": "ממלכתי דתי",
+    "Mispar_Mosdot_Arzi": 789,
+    "Alut_Le_Talmid_Arzi": 23850,
+    "mispar_talmidim_bekita_arzi": 25.7,
+    "mispar_talmidim_arzi": 241809,
+    "Achuz_talmidim_arzi": 13.69,
+    "Achuz_Mosdot_Arzi": 15.9,
+    "Achuz_Yaldei_gan_arzi": 16.4,
+    "Mispar_ganim_Arzi": 3056,
+    "Achuz_ganim_Arzi": 15.5,
+    "Mispar_Yaldei_gan_arzi": 84267
+   },
+   {
+    "SHANA_LOAZITH": 2019,
+    "CODE_PIKOH": 2,
+    "TEUR_SUG_PIKOH": "ממלכתי דתי",
+    "Mispar_Mosdot_Arzi": 808,
+    "Alut_Le_Talmid_Arzi": 24572,
+    "mispar_talmidim_bekita_arzi": 25.6,
+    "mispar_talmidim_arzi": 248316,
+    "Achuz_talmidim_arzi": 13.8,
+    "Achuz_Mosdot_Arzi": 15.9,
+    "Achuz_Yaldei_gan_arzi": 16.56,
+    "Mispar_ganim_Arzi": 3179,
+    "Achuz_ganim_Arzi": 15.79,
+    "Mispar_Yaldei_gan_arzi": 86556
+   },
+   {
+    "SHANA_LOAZITH": 2020,
+    "CODE_PIKOH": 2,
+    "TEUR_SUG_PIKOH": "ממלכתי דתי",
+    "Mispar_Mosdot_Arzi": 810,
+    "Alut_Le_Talmid_Arzi": 24136,
+    "mispar_talmidim_bekita_arzi": 25.7,
+    "mispar_talmidim_arzi": 254801,
+    "Achuz_talmidim_arzi": 13.88,
+    "Achuz_Mosdot_Arzi": 15.6,
+    "Achuz_Yaldei_gan_arzi": 16.63,
+    "Mispar_ganim_Arzi": 3252,
+    "Achuz_ganim_Arzi": 15.78,
+    "Mispar_Yaldei_gan_arzi": 88872
+   },
+   {
+    "SHANA_LOAZITH": 2021,
+    "CODE_PIKOH": 2,
+    "TEUR_SUG_PIKOH": "ממלכתי דתי",
+    "Mispar_Mosdot_Arzi": 821,
+    "Alut_Le_Talmid_Arzi": 24593,
+    "mispar_talmidim_bekita_arzi": 25.9,
+    "mispar_talmidim_arzi": 264115,
+    "Achuz_talmidim_arzi": 14.04,
+    "Achuz_Mosdot_Arzi": 15.6,
+    "Achuz_Yaldei_gan_arzi": 16.98,
+    "Mispar_ganim_Arzi": 3336,
+    "Achuz_ganim_Arzi": 15.89,
+    "Mispar_Yaldei_gan_arzi": 91418
+   },
+   {
+    "SHANA_LOAZITH": 2022,
+    "CODE_PIKOH": 2,
+    "TEUR_SUG_PIKOH": "ממלכתי דתי",
+    "Mispar_Mosdot_Arzi": 840,
+    "Alut_Le_Talmid_Arzi": 25539,
+    "mispar_talmidim_bekita_arzi": 26.0,
+    "mispar_talmidim_arzi": 272052,
+    "Achuz_talmidim_arzi": 14.23,
+    "Achuz_Mosdot_Arzi": 15.6,
+    "Achuz_Yaldei_gan_arzi": 17.04,
+    "Mispar_ganim_Arzi": 3436,
+    "Achuz_ganim_Arzi": 15.97,
+    "Mispar_Yaldei_gan_arzi": 93016
+   },
+   {
+    "SHANA_LOAZITH": 2023,
+    "CODE_PIKOH": 2,
+    "TEUR_SUG_PIKOH": "ממלכתי דתי",
+    "Mispar_Mosdot_Arzi": 851,
+    "Alut_Le_Talmid_Arzi": 29138,
+    "mispar_talmidim_bekita_arzi": 26.0,
+    "mispar_talmidim_arzi": 280652,
+    "Achuz_talmidim_arzi": 14.35,
+    "Achuz_Mosdot_Arzi": 15.4,
+    "Achuz_Yaldei_gan_arzi": 17.32,
+    "Mispar_ganim_Arzi": 3514,
+    "Achuz_ganim_Arzi": 16.05,
+    "Mispar_Yaldei_gan_arzi": 94137
+   },
+   {
+    "SHANA_LOAZITH": 2024,
+    "CODE_PIKOH": 2,
+    "TEUR_SUG_PIKOH": "ממלכתי דתי",
+    "Mispar_Mosdot_Arzi": 868,
+    "Alut_Le_Talmid_Arzi": 30697,
+    "mispar_talmidim_bekita_arzi": 25.9,
+    "mispar_talmidim_arzi": 288004,
+    "Achuz_talmidim_arzi": 14.5,
+    "Achuz_Mosdot_Arzi": 15.4,
+    "Achuz_Yaldei_gan_arzi": 17.6,
+    "Mispar_ganim_Arzi": 3646,
+    "Achuz_ganim_Arzi": 16.76,
+    "Mispar_Yaldei_gan_arzi": 93991
+   },
+   {
+    "SHANA_LOAZITH": 2025,
+    "CODE_PIKOH": 2,
+    "TEUR_SUG_PIKOH": "ממלכתי דתי",
+    "Mispar_Mosdot_Arzi": 878,
+    "Alut_Le_Talmid_Arzi": 31452,
+    "mispar_talmidim_bekita_arzi": 25.9,
+    "mispar_talmidim_arzi": 297103,
+    "Achuz_talmidim_arzi": 14.72,
+    "Achuz_Mosdot_Arzi": 15.4,
+    "Achuz_Yaldei_gan_arzi": 18.08,
+    "Mispar_ganim_Arzi": 3707,
+    "Achuz_ganim_Arzi": 17.11,
+    "Mispar_Yaldei_gan_arzi": 96507
+   },
+   {
+    "SHANA_LOAZITH": 2014,
+    "CODE_PIKOH": 3,
+    "TEUR_SUG_PIKOH": "חרדי",
+    "Mispar_Mosdot_Arzi": 1367,
+    "Alut_Le_Talmid_Arzi": 10556,
+    "mispar_talmidim_bekita_arzi": 25.3,
+    "mispar_talmidim_arzi": 280415,
+    "Achuz_talmidim_arzi": 17.26,
+    "Achuz_Mosdot_Arzi": 29.7,
+    "Achuz_Yaldei_gan_arzi": 22.96,
+    "Mispar_ganim_Arzi": 3182,
+    "Achuz_ganim_Arzi": 19.77,
+    "Mispar_Yaldei_gan_arzi": 105376
+   },
+   {
+    "SHANA_LOAZITH": 2015,
+    "CODE_PIKOH": 3,
+    "TEUR_SUG_PIKOH": "חרדי",
+    "Mispar_Mosdot_Arzi": 1413,
+    "Alut_Le_Talmid_Arzi": 10968,
+    "mispar_talmidim_bekita_arzi": 25.4,
+    "mispar_talmidim_arzi": 291126,
+    "Achuz_talmidim_arzi": 17.48,
+    "Achuz_Mosdot_Arzi": 29.9,
+    "Achuz_Yaldei_gan_arzi": 22.98,
+    "Mispar_ganim_Arzi": 3468,
+    "Achuz_ganim_Arzi": 20.42,
+    "Mispar_Yaldei_gan_arzi": 109925
+   },
+   {
+    "SHANA_LOAZITH": 2016,
+    "CODE_PIKOH": 3,
+    "TEUR_SUG_PIKOH": "חרדי",
+    "Mispar_Mosdot_Arzi": 1402,
+    "Alut_Le_Talmid_Arzi": 11373,
+    "mispar_talmidim_bekita_arzi": 25.5,
+    "mispar_talmidim_arzi": 298779,
+    "Achuz_talmidim_arzi": 17.61,
+    "Achuz_Mosdot_Arzi": 29.5,
+    "Achuz_Yaldei_gan_arzi": 23.02,
+    "Mispar_ganim_Arzi": 4717,
+    "Achuz_ganim_Arzi": 24.86,
+    "Mispar_Yaldei_gan_arzi": 113090
+   },
+   {
+    "SHANA_LOAZITH": 2017,
+    "CODE_PIKOH": 3,
+    "TEUR_SUG_PIKOH": "חרדי",
+    "Mispar_Mosdot_Arzi": 1442,
+    "Alut_Le_Talmid_Arzi": 12182,
+    "mispar_talmidim_bekita_arzi": 25.6,
+    "mispar_talmidim_arzi": 308749,
+    "Achuz_talmidim_arzi": 17.85,
+    "Achuz_Mosdot_Arzi": 29.8,
+    "Achuz_Yaldei_gan_arzi": 23.29,
+    "Mispar_ganim_Arzi": 5113,
+    "Achuz_ganim_Arzi": 25.85,
+    "Mispar_Yaldei_gan_arzi": 117203
+   },
+   {
+    "SHANA_LOAZITH": 2018,
+    "CODE_PIKOH": 3,
+    "TEUR_SUG_PIKOH": "חרדי",
+    "Mispar_Mosdot_Arzi": 1507,
+    "Alut_Le_Talmid_Arzi": 12758,
+    "mispar_talmidim_bekita_arzi": 25.6,
+    "mispar_talmidim_arzi": 321890,
+    "Achuz_talmidim_arzi": 18.22,
+    "Achuz_Mosdot_Arzi": 30.3,
+    "Achuz_Yaldei_gan_arzi": 23.37,
+    "Mispar_ganim_Arzi": 4893,
+    "Achuz_ganim_Arzi": 24.81,
+    "Mispar_Yaldei_gan_arzi": 120068
+   },
+   {
+    "SHANA_LOAZITH": 2019,
+    "CODE_PIKOH": 3,
+    "TEUR_SUG_PIKOH": "חרדי",
+    "Mispar_Mosdot_Arzi": 1552,
+    "Alut_Le_Talmid_Arzi": 13175,
+    "mispar_talmidim_bekita_arzi": 25.6,
+    "mispar_talmidim_arzi": 332388,
+    "Achuz_talmidim_arzi": 18.48,
+    "Achuz_Mosdot_Arzi": 30.6,
+    "Achuz_Yaldei_gan_arzi": 23.38,
+    "Mispar_ganim_Arzi": 4951,
+    "Achuz_ganim_Arzi": 24.59,
+    "Mispar_Yaldei_gan_arzi": 122147
+   },
+   {
+    "SHANA_LOAZITH": 2020,
+    "CODE_PIKOH": 3,
+    "TEUR_SUG_PIKOH": "חרדי",
+    "Mispar_Mosdot_Arzi": 1637,
+    "Alut_Le_Talmid_Arzi": 13492,
+    "mispar_talmidim_bekita_arzi": 25.6,
+    "mispar_talmidim_arzi": 347021,
+    "Achuz_talmidim_arzi": 18.91,
+    "Achuz_Mosdot_Arzi": 31.4,
+    "Achuz_Yaldei_gan_arzi": 23.59,
+    "Mispar_ganim_Arzi": 5132,
+    "Achuz_ganim_Arzi": 24.91,
+    "Mispar_Yaldei_gan_arzi": 126082
+   },
+   {
+    "SHANA_LOAZITH": 2021,
+    "CODE_PIKOH": 3,
+    "TEUR_SUG_PIKOH": "חרדי",
+    "Mispar_Mosdot_Arzi": 1669,
+    "Alut_Le_Talmid_Arzi": 13713,
+    "mispar_talmidim_bekita_arzi": 25.6,
+    "mispar_talmidim_arzi": 362024,
+    "Achuz_talmidim_arzi": 19.24,
+    "Achuz_Mosdot_Arzi": 31.6,
+    "Achuz_Yaldei_gan_arzi": 23.73,
+    "Mispar_ganim_Arzi": 5310,
+    "Achuz_ganim_Arzi": 25.29,
+    "Mispar_Yaldei_gan_arzi": 127742
+   },
+   {
+    "SHANA_LOAZITH": 2022,
+    "CODE_PIKOH": 3,
+    "TEUR_SUG_PIKOH": "חרדי",
+    "Mispar_Mosdot_Arzi": 1729,
+    "Alut_Le_Talmid_Arzi": 14478,
+    "mispar_talmidim_bekita_arzi": 25.6,
+    "mispar_talmidim_arzi": 373129,
+    "Achuz_talmidim_arzi": 19.52,
+    "Achuz_Mosdot_Arzi": 32.1,
+    "Achuz_Yaldei_gan_arzi": 24.4,
+    "Mispar_ganim_Arzi": 5547,
+    "Achuz_ganim_Arzi": 25.78,
+    "Mispar_Yaldei_gan_arzi": 133216
+   },
+   {
+    "SHANA_LOAZITH": 2023,
+    "CODE_PIKOH": 3,
+    "TEUR_SUG_PIKOH": "חרדי",
+    "Mispar_Mosdot_Arzi": 1827,
+    "Alut_Le_Talmid_Arzi": 15976,
+    "mispar_talmidim_bekita_arzi": 25.8,
+    "mispar_talmidim_arzi": 389861,
+    "Achuz_talmidim_arzi": 19.93,
+    "Achuz_Mosdot_Arzi": 33.0,
+    "Achuz_Yaldei_gan_arzi": 24.39,
+    "Mispar_ganim_Arzi": 5759,
+    "Achuz_ganim_Arzi": 26.3,
+    "Mispar_Yaldei_gan_arzi": 132587
+   },
+   {
+    "SHANA_LOAZITH": 2024,
+    "CODE_PIKOH": 3,
+    "TEUR_SUG_PIKOH": "חרדי",
+    "Mispar_Mosdot_Arzi": 1850,
+    "Alut_Le_Talmid_Arzi": 16887,
+    "mispar_talmidim_bekita_arzi": 25.8,
+    "mispar_talmidim_arzi": 405025,
+    "Achuz_talmidim_arzi": 20.39,
+    "Achuz_Mosdot_Arzi": 32.7,
+    "Achuz_Yaldei_gan_arzi": 25.34,
+    "Mispar_ganim_Arzi": 5608,
+    "Achuz_ganim_Arzi": 25.78,
+    "Mispar_Yaldei_gan_arzi": 135341
+   },
+   {
+    "SHANA_LOAZITH": 2025,
+    "CODE_PIKOH": 3,
+    "TEUR_SUG_PIKOH": "חרדי",
+    "Mispar_Mosdot_Arzi": 1895,
+    "Alut_Le_Talmid_Arzi": 17705,
+    "mispar_talmidim_bekita_arzi": 26.2,
+    "mispar_talmidim_arzi": 422987,
+    "Achuz_talmidim_arzi": 20.96,
+    "Achuz_Mosdot_Arzi": 33.2,
+    "Achuz_Yaldei_gan_arzi": 25.9,
+    "Mispar_ganim_Arzi": 5698,
+    "Achuz_ganim_Arzi": 26.3,
+    "Mispar_Yaldei_gan_arzi": 138260
+   }
+  ]
+ },
+ "national/2014": {
+  "national": {
+   "artziKlali": {
+    "SHANA_LOAZITH": 2014,
+    "TALMIDIM": 1624436,
+    "ALUT_TALMID": 16046
+   }
+  }
+ },
+ "national/2015": {
+  "national": {
+   "artziKlali": {
+    "SHANA_LOAZITH": 2015,
+    "TALMIDIM": 1665786,
+    "ALUT_TALMID": 16680
+   }
+  }
+ },
+ "national/2016": {
+  "national": {
+   "artziKlali": {
+    "SHANA_LOAZITH": 2016,
+    "TALMIDIM": 1696618,
+    "ALUT_TALMID": 17411
+   }
+  }
+ },
+ "national/2017": {
+  "national": {
+   "artziKlali": {
+    "SHANA_LOAZITH": 2017,
+    "TALMIDIM": 1729701,
+    "ALUT_TALMID": 18320
+   }
+  }
+ },
+ "national/2018": {
+  "national": {
+   "artziKlali": {
+    "SHANA_LOAZITH": 2018,
+    "TALMIDIM": 1766327,
+    "ALUT_TALMID": 18961
+   }
+  }
+ },
+ "national/2019": {
+  "national": {
+   "artziKlali": {
+    "SHANA_LOAZITH": 2019,
+    "TALMIDIM": 1799000,
+    "ALUT_TALMID": 19669
+   }
+  }
+ },
+ "national/2020": {
+  "national": {
+   "artziKlali": {
+    "SHANA_LOAZITH": 2020,
+    "TALMIDIM": 1835472,
+    "ALUT_TALMID": 19757
+   }
+  }
+ },
+ "national/2021": {
+  "national": {
+   "artziKlali": {
+    "SHANA_LOAZITH": 2021,
+    "TALMIDIM": 1881194,
+    "ALUT_TALMID": 20128
+   }
+  }
+ },
+ "national/2022": {
+  "national": {
+   "artziKlali": {
+    "SHANA_LOAZITH": 2022,
+    "TALMIDIM": 1911193,
+    "ALUT_TALMID": 21085
+   }
+  }
+ },
+ "national/2023": {
+  "national": {
+   "artziKlali": {
+    "SHANA_LOAZITH": 2023,
+    "TALMIDIM": 1956395,
+    "ALUT_TALMID": 23755
+   }
+  }
+ },
+ "national/2024": {
+  "national": {
+   "artziKlali": {
+    "SHANA_LOAZITH": 2024,
+    "TALMIDIM": 1986258,
+    "ALUT_TALMID": 25344
+   }
+  }
+ },
+ "national/2025": {
+  "national": {
+   "artziKlali": {
+    "SHANA_LOAZITH": 2025,
+    "TALMIDIM": 2018269,
+    "ALUT_TALMID": 26122
+   }
+  }
+ },
+ "national/2026": {
+  "national": {
+   "artziKlali": null
+  }
+ },
+ "national/2027": {
+  "national": {
+   "artziKlali": null
+  }
+ },
+ "nationalEduPic": {
+  "groups": [
+   {
+    "Classes": [
+     {
+      "Indexes": [
+       {
+        "Id": "ACHUZ_MATEM_5YL",
+        "History": [
+         {
+          "Year": 2025,
+          "IndexValue": 17.113
+         },
+         {
+          "Year": 2024,
+          "IndexValue": 16.013
+         },
+         {
+          "Year": 2023,
+          "IndexValue": 16.204
+         },
+         {
+          "Year": 2022,
+          "IndexValue": 17.317
+         },
+         {
+          "Year": 2021,
+          "IndexValue": 16.578
+         },
+         {
+          "Year": 2020,
+          "IndexValue": 15.609
+         },
+         {
+          "Year": 2019,
+          "IndexValue": 15.45
+         },
+         {
+          "Year": 2018,
+          "IndexValue": 15.5
+         },
+         {
+          "Year": 2017,
+          "IndexValue": 14.3
+         },
+         {
+          "Year": 2016,
+          "IndexValue": 11.4
+         },
+         {
+          "Year": 2015,
+          "IndexValue": 10.4
+         },
+         {
+          "Year": 2014,
+          "IndexValue": 9.5
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

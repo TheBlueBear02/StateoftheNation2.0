@@ -36,6 +36,8 @@ police_yearbook:
     - "מתנדבי"
     - "תאונות דרכים"
     - "תאונות"
+    - "קורבנות רצח נשים"
+    - "רצח נשים"
     # Reversed-Hebrew forms (pdfplumber often emits RTL tables backwards)
     - "בכר שומש הבינג"
     - "בכר ךותמ הבינג"
@@ -43,10 +45,15 @@ police_yearbook:
     - "םדא חוכ"
     - "םירצעמ"
     - "םיבדנתמ"
+    - "םישנ חצר"
   prompt: prompts/police_yearbook.md
   # Per-index `anchors` pick each index's own pages first (the doc-wide ones above
   # match most pages, and the prompt budget cuts in page order).
   indexes:
+    18:
+      label: "רצח נשים"
+      anchors: ["קורבנות רצח נשים", "רצח נשים"]
+      definition: "סה״כ נשים שנרצחו בשנה, מכל מניע (לוח קורבנות רצח נשים - כללי). לא רק רצח בידי בן זוג. אופייני ~17–46 (2025≈46)."
     19:
       label: "תיקים במשטרה"
       anchors: ["סך תיקים", "תיקים שנפתחו"]
@@ -54,7 +61,7 @@ police_yearbook:
     20:
       label: "גניבות רכב"
       anchors: ["ללא רשות", "גניבת רכב", "שימוש ברכב"]
-      definition: "גניבה/שימוש ברכב ללא רשות — סה״כ ארצי שנתי. לא סך עבירות רכוש, לא גניבה מתוך רכב. ערכים אופייניים ~9k–25k (2023≈22165)."
+      definition: "גניבה/שימוש ברכב ללא רשות — סה״כ תיקי חקירה ארצי שנתי. לא סך עבירות רכוש, לא גניבה מתוך רכב, ולא מספר כלי הרכב שנגנבו בפועל (2025≈15199). ערכים אופייניים ~9k–25k (2025≈17735)."
     21:
       label: "כוח אדם במשטרה"
       anchors: ["מצבת כוח אדם", "כוח אדם"]
@@ -62,11 +69,11 @@ police_yearbook:
     39:
       label: "מעצרים פליליים"
       anchors: ["מעצרים פליליים", "מעצרים"]
-      definition: "מספר מעצרים פליליים בשנה (סה״כ ארצי). אופייני ~45k–55k (2023≈52256)."
+      definition: "מספר מעצרים פליליים בשנה (סה״כ ארצי). אופייני ~45k–70k (2025≈64605)."
     40:
       label: "מתנדבי המשטרה"
       anchors: ["מתנדבים", "מתנדבי"]
-      definition: "מספר מתנדבי המשטרה (לא שוטרים). אופייני ~24k–36k (2023≈35053)."
+      definition: "מצבת המתנדבים — מספר האנשים (לא שוטרים). לא מספר תפקידי ההתנדבות, שגבוה יותר כי חלקם מוצבים ביותר ממשרה אחת (2025: 36412 אנשים, לא 40632 תפקידים). אופייני ~24k–37k."
     26:
       label: "תאונות דרכים"
       anchors: ["תאונות דרכים"]
@@ -186,19 +193,198 @@ cbs_public_transport_validations:
   indexes:
     31: {label: "נסיעות באוטובסים", definition: "סה״כ תיקופי נסיעות באוטובוסים בקווים קבועים בשנה (ללא רכבת, רכבת קלה, כרמלית ורכבלית)", section: "BUS SERVICES ON SCHEDULED LINES"}
 
-btl_poverty_report:
-  title: "דוח העוני של הביטוח הלאומי"
-  extractor: pdf_llm
+btl_poverty_tables:
+  title: "דוח העוני והאי-שוויון של הביטוח הלאומי – לוחות (Excel)"
+  # The report's Excel tables (luhot{year}.xlsx), read without an LLM. Replaces the old
+  # PDF entry, which never produced a value.
+  extractor: yearbook_xlsx
   frequency: yearly
   discover:
-    page: "https://www.btl.gov.il/"
-    link_regex: '(?i)(עוני|poverty|gini).*\.pdf'
-    edition_from: link_text
+    page: "https://www.btl.gov.il/Publications/oni_report/Pages/default.aspx"
+    link_regex: '(?i)luhot20\d{2}\.xlsx$'
+    edition_from: url_year
     years_back: 3
-  anchors:
-    - "מקדם ג׳יני"
-    - "Gini"
-    - "אי-שוויון"
-  prompt: prompts/btl_poverty_report.md
+  table:
+    layout: year_columns
+    sheet_regex: 'נספח 5'
+    title_regex: 'ממדי העוני'
   indexes:
-    57: {label: "שוויון", definition: "מקדם ג׳יני להכנסה פנויה (לאחר העברות ומסים)"}
+    57:
+      first_year: 2022   # BTL changed method; 2012–2021 sit 2–3 points above the site
+      label: "שוויון"
+      definition: "מדד ג׳יני להכנסה נטו (אחרי מסים והעברות) × 100, מנספח 5 של דוח העוני"
+      row: "מדד גיני"
+      occurrence: 2   # the first Gini row is economic income, the second net income
+      scale: 100
+      decimals: 2
+
+# ── CBS statistical abstract, education chapter (Excel, read without an LLM) ──
+# The yearbook folder DocLib/{year}/4.ShnatonEducation is listed through SharePoint
+# and each table is picked by its title, because table numbers move between editions
+# (4.19 → 4.10, 4.79 → 4.36, 4.27x → 4.15x in 2025). Academic year 2024/25 is stored as
+# 2025, except university staff (2022/23 → 2022), which is how the site stored it.
+
+cbs_bagrut:
+  title: "תלמידי כיתות יב הנבחנים בבחינות בגרות וזכאים לתעודה – שנתון סטטיסטי (הלמ״ס)"
+  extractor: yearbook_xlsx
+  frequency: yearly
+  discover:
+    years_back: 2
+    sharepoint:
+      site: "https://www.cbs.gov.il/he/publications"
+      root: "DocLib/{year}"
+      folder_regex: 'ShnatonEducation'
+      title_regex: '^\d+\.\d+\s+תלמידי כיתות יב הנבחנים בבחינות בגרות וזכאים לתעודה'
+  table:
+    layout: year_rows
+    title_regex: 'תלמידי כיתות יב הנבחנים'
+    block: "TOTAL"
+    # Numbers after the year: met-university %, n, entitled %, entitled n, examinees %, n, 12th graders.
+    value_col: 2
+    count_col: 3
+    base_col: 6
+    decimals: 1
+  indexes:
+    # the site series starts in 2015
+    35: {label: "זכאים לתעודת בגרות", definition: "אחוז הזכאים לתעודת בגרות מתוך תלמידי כיתות יב (סך הכל)", first_year: 2015}
+
+cbs_degrees:
+  title: "מקבלי תארים ממוסדות להשכלה גבוהה, לפי תואר – שנתון סטטיסטי (הלמ״ס)"
+  extractor: yearbook_xlsx
+  frequency: yearly
+  # The newest edition prints the last two academic years; the earlier one can be revised.
+  discover:
+    years_back: 2
+    sharepoint:
+      site: "https://www.cbs.gov.il/he/publications"
+      root: "DocLib/{year}"
+      folder_regex: 'ShnatonEducation'
+      title_regex: '^\d+\.\d+\s+מקבלי תארים ממוסדות להשכלה גבוהה, לפי (סוג מוסד ו)?תואר\s*$'
+  table:
+    layout: degree_columns
+    title_regex: 'מקבלי תארים ממוסדות להשכלה גבוהה'
+    total_row: "GRAND TOTAL"
+    check_sum: true
+  indexes:
+    44: {label: "בוגרי תואר ראשון", row: "First degree", definition: "מקבלי תואר ראשון בשנה – אוניברסיטאות, מכללות אקדמיות ומכללות לחינוך, ללא האוניברסיטה הפתוחה"}
+    45: {label: "בוגרי תואר שלישי", row: "Third degree", definition: "מקבלי תואר שלישי בשנה"}
+
+cbs_dropouts:
+  title: "תלמידים בכיתות ז-יב שנשרו ממערכת החינוך – שנתון סטטיסטי (הלמ״ס)"
+  extractor: yearbook_xlsx
+  frequency: yearly
+  # One school year per edition, so the newest three editions are read (fills a gap).
+  editions_per_run: 3
+  discover:
+    years_back: 3
+    sharepoint:
+      site: "https://www.cbs.gov.il/he/publications"
+      root: "DocLib/{year}"
+      folder_regex: 'ShnatonEducation'
+      title_regex: 'שנשרו ממערכת החינוך של משרד החינוך.*לפי מעבר למסגרת לימוד חלופית'
+  table:
+    layout: single_year
+    title_regex: 'DROPPED OUT|שנשרו'
+    row: "GRAND TOTAL"
+    # Numbers: not enrolled %, n, yeshivot %, n, economy ministry %, n, alternative %, n, total %, total n, pupils 7-12.
+    value_col: 9
+    sum_cols: [1, 7]
+    # The site keeps hundreds (15,759 → 15,800).
+    round_to: 100
+  indexes:
+    62: {label: "נושרים ממערכת החינוך", definition: "סך התלמידים בכיתות ז-יב שנשרו ממערכת החינוך של משרד החינוך (כולל מי שעברו למסגרת חלופית)"}
+
+cbs_university_staff:
+  title: "סגל הוראה אקדמי באוניברסיטאות ובמכללות אקדמיות – שנתון סטטיסטי (הלמ״ס)"
+  extractor: yearbook_xlsx
+  frequency: yearly
+  discover:
+    years_back: 2
+    sharepoint:
+      site: "https://www.cbs.gov.il/he/publications"
+      root: "DocLib/{year}"
+      folder_regex: 'ShnatonEducation'
+      title_regex: '^\d+\.\d+\s+סגל הוראה אקדמי באוניברסיטאות ובמכללות אקדמיות, לפי תכונות נבחרות'
+  table:
+    layout: staff_columns
+    title_regex: 'ACADEMIC TEACHING STAFF|סגל הוראה אקדמי'
+    column: "Universities"
+    section: "SENIOR STAFF - TOTAL"
+    year_of: start
+    # Senior staff per 100,000 residents: ÷ population at the end of the year (CBS series 3700, thousands).
+    per_capita: {cbs_series: 3700, unit: 1000, per: 100000}
+    decimals: 1
+  indexes:
+    # the site series starts in 2015
+    49: {label: "סגל בכיר באוניברסיטאות", definition: "סגל אקדמי בכיר באוניברסיטאות לכל 100,000 תושבים", first_year: 2015}
+
+# ── Bank of Israel statistical appendix, chapter ו (public finance), Excel ──
+boi_public_debt:
+  title: "החוב הציבורי – הנספח הסטטיסטי של בנק ישראל (לוח ו-נ-18)"
+  extractor: yearbook_xlsx
+  frequency: yearly
+  discover:
+    # One file per annual report (around March); a year that isn't out answers 404.
+    blob_templates:
+      - "https://www.boi.org.il/boi_files/Statistics/StatAppendix_chap_f_{year}.xlsx"
+    edition_from: url_year
+    years_back: 2
+  table:
+    layout: year_columns
+    sheet_regex: '^לוח ו-נ-18$'
+    title_regex: 'החוב הציבורי'
+  indexes:
+    52:
+      first_year: 2014   # earlier site values predate the 2014 GDP revision
+      label: "יחס חוב תוצר"
+      definition: "החוב הציבורי כאחוז מהתמ״ג, סוף שנה (חלק ב׳ של הלוח)"
+      row: "^החוב הציבורי$"
+      occurrence: 2   # part א is NIS billions, part ב is % of GDP
+      decimals: 1
+    55:
+      first_year: 2012
+      label: "החוב הממשלתי"
+      definition: "יתרת החוב הממשלתי לסוף שנה, ₪ (חלק א׳ של הלוח, במיליארדים)"
+      row: "^החוב הממשלתי$"
+      occurrence: 1
+      scale: 1000000000
+      round_to: 100000000   # the site keeps tenths of a billion
+
+# ── CBS statistical abstract, transport chapter ──
+cbs_road_accidents:
+  title: "תאונות דרכים עם נפגעים, נפגעים, כלי רכב ונהגים מעורבים – שנתון סטטיסטי (הלמ״ס)"
+  extractor: yearbook_xlsx
+  frequency: yearly
+  discover:
+    years_back: 2
+    sharepoint:
+      site: "https://www.cbs.gov.il/he/publications"
+      root: "DocLib/{year}"
+      folder_regex: 'ShnatonTransport'
+      title_regex: '^\d+\.\d+\s+תאונות דרכים עם נפגעים, נפגעים, כלי רכב ונהגים מעורבים'
+  table:
+    layout: year_columns
+    title_regex: 'תאונות דרכים עם נפגעים|ROAD ACCIDENTS'
+  indexes:
+    36:
+      label: "הרוגים בתאונות דרכים"
+      definition: "הרוגים בתאונות דרכים בשנה (מספרים מוחלטים, לא שיעור ל-100,000)"
+      row: "^Killed"
+      occurrence: 1   # the second "Killed" row is the rate per 100,000
+
+# ── Energy Ministry monthly fuel price notice (gov.il PDF) ──
+fuel_price_notice:
+  title: "מחירי הדלק לחודש ינואר – הודעת משרד האנרגיה והתשתיות"
+  # The ministry's calculator API answers scripts with 403; the monthly notice is a plain
+  # gov.il PDF. Only the January notice feeds the index (published around Dec 30).
+  extractor: fuel_notice
+  frequency: yearly
+  discover:
+    blob_templates:
+      - "https://www.gov.il/BlobFolder/news/fuel-january-{next_year}/he/fuel-january-{next_year}.pdf"
+      - "https://www.gov.il/BlobFolder/news/fuel-january-{next_year}/he/fuel_january{next_year}.pdf"
+      - "https://www.gov.il/BlobFolder/news/fuel-january-{next_year}/he/fuel-01-{next_year}.pdf"
+    edition_from: url_year
+    years_back: 1
+  indexes:
+    32: {label: "מחיר הדלק", definition: "המחיר המרבי לליטר בנזין 95 בשירות עצמי כולל מע״מ, בתוקף מ-1 בינואר", month: 1}
