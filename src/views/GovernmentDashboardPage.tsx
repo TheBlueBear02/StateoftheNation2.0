@@ -1,8 +1,7 @@
 'use client'
 
-import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { DashboardChartPanel } from '../components/government/dashboard/DashboardChartPanel'
 import { DashboardEraAverages } from '../components/government/dashboard/DashboardEraAverages'
 import { DashboardIndexTiles } from '../components/government/dashboard/DashboardIndexTiles'
@@ -10,19 +9,14 @@ import { DashboardOfficeNav } from '../components/government/dashboard/Dashboard
 import {
   buildDashboardOffices,
   dashboardQuery,
-  type DashboardOffice,
   type EraMode,
 } from '../components/government/dashboard/dashboardModel'
 import { eraAverages } from '../components/government/dashboard/dashboardStats'
 import { HomeHeader } from '../components/home/HomeHeader'
 import { SiteFooter } from '../components/SiteFooter'
 import { useCurrentTermLabel } from '../hooks/useCurrentTermLabel'
-import { useGovernmentList } from '../hooks/useGovernmentList'
-import { useGovernmentMinisters } from '../hooks/useGovernmentMinisters'
 import { useOfficeDashboard } from '../hooks/useOfficeDashboard'
-import { getInitials } from '../lib/personDisplay'
 
-import type { GovernmentOfficeGroup } from '../lib/governmentStructure'
 import '../components/home/home.css'
 import '../components/government/government-home.css'
 import '../components/government/dashboard/dashboard-page.css'
@@ -33,42 +27,10 @@ function parseId(raw: string | null): number | null {
   return Number.isInteger(n) && n > 0 ? n : null
 }
 
-function words(name: string): Set<string> {
-  return new Set(name.replace(/[^\u0590-\u05FF\s]/g, ' ').split(/\s+/).filter((w) => w.length > 1))
-}
-
-/**
- * The dashboard keeps indexes on the office row that owns them, which can belong to an
- * older government. The office page link goes to the current government's office instead:
- * the one the same minister heads, with the closest name.
- */
-function currentOfficeId(entry: DashboardOffice, groups: GovernmentOfficeGroup[]): number | null {
-  const personId = entry.office.minister?.personId
-  const own = words(entry.office.name)
-  let best: { id: number; score: number } | null = null
-  for (const group of groups) {
-    if (group.officeId == null) continue
-    const heads = group.ministers.some((m) => m.personId === personId)
-    const shared = [...words(group.officeName)].filter((w) => own.has(w)).length
-    const score = (heads ? 10 : 0) + shared
-    if (score >= 10 + 1 || (!personId && shared >= 2)) {
-      if (!best || score > best.score) best = { id: group.officeId, score }
-    }
-  }
-  return best?.id ?? null
-}
-
 export function GovernmentDashboardPage() {
   const termLabel = useCurrentTermLabel()
   const { offices: rawOffices, primeMinisterHistory, loading, error } = useOfficeDashboard()
   const offices = useMemo(() => buildDashboardOffices(rawOffices), [rawOffices])
-
-  const { governments } = useGovernmentList()
-  const activeGovernment = useMemo(
-    () => governments.find((g) => g.isActive) ?? null,
-    [governments],
-  )
-  const { officeGroups } = useGovernmentMinisters(activeGovernment, null)
 
   const router = useRouter()
   const pathname = usePathname()
@@ -150,10 +112,6 @@ export function GovernmentDashboardPage() {
     }
   }, [entry, item])
 
-  const minister = entry?.office.minister ?? null
-  const ministerColor = entry?.office.ministerHistory.at(-1)?.factionColor ?? null
-  const officePageId = entry ? currentOfficeId(entry, officeGroups) : null
-  const showRail = (entry?.indexes.length ?? 0) > 1
 
   return (
     <div className="hm hm-gov-page gd-page" dir="rtl">
@@ -163,9 +121,6 @@ export function GovernmentDashboardPage() {
         <div className="hm-wrap gd">
           <header className="gd-hero">
             <h1 className="gd-hero__title">מדדי הממשלה</h1>
-            <p className="gd-hero__sub">
-              איך משרדי הממשלה עומדים ביעדים שלהם, שנה אחרי שנה ושר אחרי שר. כל הנתונים ממקורות רשמיים.
-            </p>
           </header>
 
           {error ? (
@@ -180,52 +135,15 @@ export function GovernmentDashboardPage() {
             <>
               <DashboardOfficeNav offices={offices} selectedId={entry.office.id} onSelect={selectOffice} />
 
-              <section className="gd-office" aria-labelledby="gd-office-h" key={entry.office.id}>
-                <div className="gd-office__id">
-                  <h2 id="gd-office-h" className="gd-office__name">
-                    {entry.office.name}
-                  </h2>
-                  <p className="gd-office__count">
-                    {entry.indexes.length === 1 ? 'מדד אחד' : `${entry.indexes.length} מדדים`}
-                  </p>
-                </div>
-                {minister ? (
-                  <div
-                    className="gd-office__min"
-                    style={{ ['--pc' as string]: ministerColor ?? 'var(--rule)' } as CSSProperties}
-                  >
-                    {minister.imageUrl ? (
-                      <img src={minister.imageUrl} alt="" width={52} height={52} />
-                    ) : (
-                      <span className="gd-office__init" aria-hidden="true">
-                        {getInitials(minister.fullName)}
-                      </span>
-                    )}
-                    <div>
-                      <strong>{minister.fullName}</strong>
-                      <span>
-                        {[minister.dutyDesc, minister.partyName].filter(Boolean).join(' · ')}
-                      </span>
-                    </div>
-                  </div>
-                ) : null}
-                {officePageId != null ? (
-                  <Link href={`/government/${officePageId}`} className="gd-office__link">
-                    לעמוד המשרד
-                  </Link>
-                ) : null}
-              </section>
-
-              <div className={showRail ? 'gd-body' : 'gd-body gd-body--solo'}>
-                {showRail ? (
-                  <aside className="gd-rail" aria-label="מדדי המשרד">
-                    <DashboardIndexTiles
-                      items={entry.indexes}
-                      selectedId={item.index.id}
-                      onSelect={selectIndex}
-                    />
-                  </aside>
-                ) : null}
+              {/* The index column stays even for a one-index office, so every office has the same layout. */}
+              <div className="gd-body">
+                <aside className="gd-rail" aria-label="מדדי המשרד">
+                  <DashboardIndexTiles
+                    items={entry.indexes}
+                    selectedId={item.index.id}
+                    onSelect={selectIndex}
+                  />
+                </aside>
                 <div className="gd-main">
                   <DashboardChartPanel
                     key={item.index.id}
@@ -234,7 +152,6 @@ export function GovernmentDashboardPage() {
                     eraMode={mode}
                     canShowPm={canShowPm}
                     onEraModeChange={setEraMode}
-                    averages={averages}
                     shareUrl={shareUrl}
                   />
                   <DashboardEraAverages item={item} averages={averages} mode={mode} />
@@ -264,7 +181,6 @@ function DashboardSkeleton() {
           <span key={i} />
         ))}
       </div>
-      <div className="gd-skel__office" aria-hidden="true" />
       <div className="gd-body" aria-hidden="true">
         <div className="gd-rail gd-skel__rail">
           {Array.from({ length: 5 }, (_, i) => (

@@ -182,6 +182,7 @@ export function HomePage() {
           parties={parties}
           source={source}
           loading={membersLoading}
+          showActions={false}
         />
 
         <CommitteesSection

@@ -63,9 +63,6 @@ export function DashboardEraAverages({ item, averages, mode }: DashboardEraAvera
   const { series } = item
   const higherIsBetter = item.index.higherIsBetter
   const unit = series.display.unit
-  const rule = series.monthly
-    ? 'ממוצע החודשים שבהם כיהנו'
-    : 'ממוצע השנים שבהן כיהנו לפחות חצי שנה'
 
   const maxAbs = Math.max(...averages.map((era) => Math.abs(era.average)), 0)
   const best = averages.length >= 3 ? averages[bestIndex(averages, higherIsBetter)] : null
@@ -82,11 +79,8 @@ export function DashboardEraAverages({ item, averages, mode }: DashboardEraAvera
     <section className="gd-eras" aria-labelledby={headingId}>
       <header className="gd-eras__head">
         <h2 id={headingId} className="gd-eras__title">
-          {mode === 'pm' ? 'ממוצע לפי ראש ממשלה' : 'ממוצע לפי שר'}
+          {mode === 'pm' ? 'הממוצע בתקופת כל ראש ממשלה' : 'הממוצע בתקופת כל שר'}
         </h2>
-        <p className="gd-eras__rule">
-          {rule}.{unit ? ` הערכים ב${unit}.` : null}
-        </p>
       </header>
 
       {/* The key replays the bar animation when the index or the mode changes. */}

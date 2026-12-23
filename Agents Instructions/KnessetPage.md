@@ -176,6 +176,22 @@ When coalition flags are added per faction per term, the page auto-detects them 
 | Loading | faction skeletons while the Knesset list loads, member data loads, or the selected term does not match `loadedTermId` |
 | Error | Hebrew message: `לא ניתן לטעון את נתוני הכנסת` |
 
+## Admin data editor (`/admin/knesset`)
+
+The same MK and faction edits in the admin design, linked in the admin navbar as **נתוני הכנסת**. It has no pipeline runner; that stays on `/knesset/edit`.
+
+| File | Role |
+|------|------|
+| `src/app/admin/knesset/page.tsx` | App Router page + noindex metadata |
+| `src/components/admin/knesset/KnessetDataEditor.tsx` | Term picker (defaults to the active Knesset), tabs **חברי כנסת** / **סיעות** with counts |
+| `src/components/admin/knesset/KnessetServerGate.tsx` | Second password prompt, admin styled. Verifies through `POST /api/knesset/verify-edit-access` and stores the password under `knesset-edit-secret`, the same key `/knesset/edit` uses |
+| `src/components/admin/knesset/MembersTab.tsx` | Table of the term's memberships: search, filters **הכול** / **ללא סיעה** / **חסרים פרטים** (no photo, gender or Wikipedia). A row opens a side panel with the person fields, photo URL or upload, and the membership faction. Shows `manual_fields` |
+| `src/components/admin/knesset/FactionsTab.tsx` | Table of the term's factions: period, coalition tag, missing fields (active term, open factions: colour, coalition, short name). Side panel edits `short_name`, `color`, `is_coalition`, `logo_url`, with a logo preview |
+| `src/components/admin/knesset/EditPanel.tsx` | Side panel (Escape / scrim closes; asks before discarding unsaved edits) |
+| `src/components/admin/knesset/knesset-admin.css` | `ad-kn*` and `ad-form` styles on top of `admin.css` |
+
+Data comes from `useKnessetMembershipEdits` and `useKnessetFactions`. Saves call the existing `updateKnessetMember`, `uploadKnessetMemberImage` and `updateKnessetFaction`, so the server rules below (secret check, `manual_fields`, `faction_id_manual`, official `FactionID` wins) apply unchanged. The admin shell's own gate (`pipeline-unlocked`) runs first. The Knesset password is asked for separately because writes are checked on the server.
+
 ## Edit Page (`/knesset/edit`)
 
 Password-gated private tool for running the Knesset OData sync pipeline, editing MK person and faction links, and editing manually curated faction metadata. App Router file order handles `/knesset/edit` vs `/knesset` (static `edit/` segment vs `src/app/knesset/page.tsx`).

@@ -165,26 +165,48 @@ export function TimeSeriesChart({
       const spaced = (i: number) =>
         valueLabels === 'spaced' &&
         (i === newest || ((newest - i) % every === 0 && (sel == null || Math.abs(i - sel) * slot >= 32)))
-      marks = points.slice(start, end).map((p, k) => {
+      const fontPx = labelStyle?.fontSize ?? 12
+      const vis = points.slice(start, end)
+      const tops = vis.map((p) => Math.min(yAt(p.value), base))
+      // Label baseline: clear of every bar under the label's width, not only its own,
+      // so a taller neighbour never covers it.
+      const labelY = (i: number, labelX: number, text: string) => {
+        const half = (text.length * fontPx * 0.56) / 2 + 2
+        const from = Math.max(start, indexAtX(labelX - half))
+        const to = Math.min(end - 1, indexAtX(labelX + half))
+        let top = tops[i - start]!
+        for (let j = from; j <= to; j++) top = Math.min(top, tops[j - start]!)
+        return Math.max(fontPx, top - 5)
+      }
+      const bars: ReactNode[] = []
+      const labels: ReactNode[] = []
+      vis.forEach((p, k) => {
         const i = start + k
         const x = xAt(i)
         const y = yAt(p.value)
         const on = i === sel
         const labelled = on || showAll || spaced(i)
+        bars.push(<path key={i} d={barPath(x - bw / 2, bw, y, base)} className={on ? 'tsc-bar is-on' : 'tsc-bar'} />)
+        if (!labelled) return
         // Beside the newest bar, the selected label moves left so both stay readable.
         const labelX =
           valueLabels === 'spaced' && !showAll && on && i !== newest ? Math.min(x, xAt(newest) - 30) : x
-        return (
-          <g key={i}>
-            <path d={barPath(x - bw / 2, bw, y, base)} className={on ? 'tsc-bar is-on' : 'tsc-bar'} />
-            {labelled ? (
-              <text x={labelX} y={Math.min(y, base) - 5} textAnchor="middle" className={on ? 'tsc-sv' : 'tsc-vl'} style={labelStyle}>
-                {formatNumber(p.value, decimals)}
-              </text>
-            ) : null}
-          </g>
+        const text = formatNumber(p.value, decimals)
+        // Spaced labels can be lifted above taller neighbours; every-bar labels have their own slot.
+        const ly = showAll ? Math.min(y, base) - 5 : labelY(i, labelX, text)
+        labels.push(
+          <text key={i} x={labelX} y={ly} textAnchor="middle" className={on ? 'tsc-sv' : 'tsc-vl'} style={labelStyle}>
+            {text}
+          </text>,
         )
       })
+      // Labels after all bars, so no bar is painted over a label.
+      marks = (
+        <>
+          {bars}
+          {labels}
+        </>
+      )
     } else {
       let d = ''
       for (let i = start; i < end; i++) {

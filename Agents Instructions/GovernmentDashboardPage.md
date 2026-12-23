@@ -15,19 +15,24 @@ Shareable chart deep links: `/government/dashboard?office=<officeId>&index=<inde
 ┌─────────────────────────────────────────────────────────┐
 │  Top strip + HomeHeader (new design)                    │
 ├─────────────────────────────────────────────────────────┤
-│  h1 מדדי הממשלה · sub (no breadcrumb)                     │
-│  Office tabs: 4 featured offices (photo, short name,    │
-│    index count) + "משרדים נוספים" (popover / phone sheet) │
-│  Selected office: name (h2), count, minister, link to   │
-│    the current government's office page                 │
+│  h1 מדדי הממשלה (no subtitle, no breadcrumb)                     │
+│  Office tabs: 4 slots + "משרדים נוספים" (popover /         │
+│    phone sheet, always last). Picking from the list     │
+│    brings that office into the slot beside it and       │
+│    slides every tab one slot right (view transition);   │
+│    the rightmost drops into the list. Unchosen tabs are compact   │
+│    (small photo, short name); the chosen tab is wider   │
+│    with a big photo, full name (`fullOfficeName`),      │
+│    minister and index count. No selected-office row.    │
 │  Body (≥1021px two columns; below, stacked):            │
 │    ├─ Index rail: tiles grouped מדדי ביצוע / מדדי מדיניות  │
+│    │    (always shown, even for a one-index office)     │
 │    │    (sticky column on desktop, swipe row on phones) │
 │    └─ Main column                                       │
 │         ├─ Chart panel: kicker + title, source/share/   │
-│         │    expand, key figures, chart, minister band  │
-│         │    + שרים/ראשי ממשלה switch, range chips       │
-│         └─ ממוצע לפי שר / ראש ממשלה (bar list)            │
+│         │    expand, bar (שרים/ראשי ממשלה switch + range │
+│         │    chips), chart, minister band (no caption)  │
+│         └─ הממוצע בתקופת כל שר / ראש ממשלה (bar list)    │
 ├─────────────────────────────────────────────────────────┤
 │  SiteFooter                                             │
 └─────────────────────────────────────────────────────────┘
@@ -46,14 +51,14 @@ Shareable chart deep links: `/government/dashboard?office=<officeId>&index=<inde
 | `src/lib/officeKpiPipeline.ts` | Client fetch helpers for the edit page + board |
 | `src/content/officeKpiRegistry.ts` | Registry mirror (`automated` + release windows) |
 | `src/content/pipelines/officeKpis.ts` | `/piplines` card + docs |
-| `src/views/GovernmentDashboardPage.tsx` | **Live view.** Shell: URL sync (`?office=&index=`), office header, rail + main layout, skeleton, era mode, per-era averages, office-page link (matches the current government's office by minister + name words) |
-| `src/components/government/dashboard/dashboardModel.ts` | `buildDashboardOffices` (offices with charted indexes, `featured` = more than one index, `UNIT_BY_INDEX` units), `shortOfficeName`, `dashboardQuery` |
+| `src/views/GovernmentDashboardPage.tsx` | **Live view.** Shell: URL sync (`?office=&index=`), rail + main layout, skeleton, era mode, per-era averages |
+| `src/components/government/dashboard/dashboardModel.ts` | `buildDashboardOffices` (offices with charted indexes, `featured` = more than one index, `UNIT_BY_INDEX` units), `shortOfficeName`, `fullOfficeName`, `dashboardQuery` |
 | `src/components/government/dashboard/dashboardStats.ts` (+ `.test.ts`) | Pure stats: `seriesStats`, `eraAverages` (yearly: years served ≥ half; monthly: point dates), `termChange`, `changeTone` |
-| `src/components/government/dashboard/DashboardOfficeNav.tsx` / `office-nav.css` | Office tabs + "משרדים נוספים" popover (desktop) / bottom sheet (≤640px) |
+| `src/components/government/dashboard/DashboardOfficeNav.tsx` / `office-nav.css` | Office tabs (compact unchosen; wide chosen tab with full name, minister, count) + "משרדים נוספים" popover (desktop) / bottom sheet (≤640px) |
 | `src/components/government/dashboard/DashboardIndexTiles.tsx` / `index-tiles.css` | Index tiles (icon, value, change by tone, period, sparkline); sticky rail ≥1021px, snap row below |
-| `src/components/government/dashboard/DashboardChartPanel.tsx` / `chart-panel.css` | Key figures (follow the scrub), `ChartFrame` + `TimeSeriesChart`, `MinisterBand`, era switch, range chips, popup table, link share |
+| `src/components/government/dashboard/DashboardChartPanel.tsx` / `chart-panel.css` | `ChartFrame` + `TimeSeriesChart`; era switch + range chips in a bar above the chart (under it in the popup), `MinisterBand`, popup table, link share |
 | `src/components/government/dashboard/DashboardEraAverages.tsx` / `era-averages.css` | Average per minister / PM, newest first, delta vs previous era, best tag |
-| `src/components/government/dashboard/dashboard-page.css` | Page frame, office header, layout, skeleton; `--good` / `--bad` |
+| `src/components/government/dashboard/dashboard-page.css` | Page frame, layout, skeleton; `--good` / `--bad` |
 | `src/lib/hotOfficeIndexes.ts` | Curated homepage hot-index names + picker |
 | `src/hooks/useOfficeDashboard.ts` | Client fetch wrapper |
 | `src/lib/fetchOfficeDashboard.ts` | Supabase queries + shaping + icon URL resolve + `ministerHistory` + shared `primeMinisterHistory` |
@@ -88,8 +93,8 @@ Every new government adds its own `offices` rows (`is_shown` defaults to true) w
 2. `indexes` for those office ids where `is_shown=true`, ordered `is_kpi desc`
 3. `index_data` for those index ids, ordered `recorded_at` — **paged** past PostgREST’s ~1000-row default (there are ~1300 points across shown offices; without paging the newest Ben Gvir–era points were truncated).
 4. Active `governments` + `minister_appointments` joined to `people`/`offices` for minister photos. Matching prefers exact `office_id`, then falls back by portfolio name (Knesset OData keeps many duplicate office rows; dashboard indexes and current appointments often sit on different ids).
-5. All `offices` (id/name) grouped by portfolio needle (+ aliases) → `minister_appointments` across governments for those ids → `knesset_memberships`/`knesset_factions` for faction colors. Built into `ministerHistory` per office (primary ministers only; consecutive same-person terms merged). Party labels prefer `short_name`, else compress Knesset list titles (`הליכוד - …` / `הליכוד בהנהגת …` → `הליכוד`). Memberships with a null `faction_id` (common on current terms) are skipped; resolution falls back to the latest membership that still has a party name. **ביטחון לאומי** aliases: `ביטחון הפנים` / `ביטחון פנים` / `בטחון הפנים` / `בטחון פנים` / `משטרה` so Public Security and National Security ministers render as one chronological eras strip. Era segment colors are keyed by party name (old-site palette + unify within the bar) so the same party keeps one color across different ministers / faction_ids.
-6. Shared `primeMinisterHistory`: office ids whose name/category includes `ראש הממשלה` → `minister_appointments` filtered with `classifyGovernmentRole === 'primeMinister'` (excludes deputy / alternate / שר במשרד ראש הממשלה) → same eras builder + faction coloring as office ministers. Returned once on `OfficeDashboardResult` (not per office).
+5. Minister timelines (`ministerHistory`, every shown office, not only the four curated ones): all `offices` rows (paged) → per office, the rows that are the same ministry (`ministerTimelineOfficeIds`, the same rule as the office page: the budget's renamed-office rules, plus older/newer names whose words start one another via `sameMinistryLineage`, e.g. `משרד התחבורה` ↔ `משרד התחבורה והבטיחות בדרכים`; security ministries only by their alias list, the PMO never with the alternate PM's office, and `DIFFERENT_MINISTRIES` blocks unrelated look-alikes such as `משרד הפיתוח` / `הכלכלה והתכנון`), plus, for the four curated portfolios, every row whose name contains the needle or an alias (`משרד התחבורה`, `משרד החינוך והתרבות`, `משרד המשטרה`…) → their `minister_appointments` across governments (paged, in id chunks) → `knesset_memberships`/`knesset_factions`. Built by `buildMinisterTimelineSpans` (in `fetchOfficeDashboard.ts`), the same builder as the office page strip: one head at a time (`buildMinisterTimeline` in `officeMinisterTimeline.ts`), a stand-in (ממלא מקום) counts only while there is no minister and only for runs of 60 days or more (a shorter one is dropped), and one person's runs less than 3 months (92 days) apart merge into one era, also across a dropped stand-in, and time with no known head stays a gap. `endDate` is null while the person serves. Party = the membership in force on the day the person took the ministry, short label, one colour per party name (`partyColorForEra`). `MinisterBand` draws gaps as empty columns so later ministers stay under their years.
+6. Shared `primeMinisterHistory`: office ids whose name/category includes `ראש הממשלה` → `minister_appointments` filtered with `classifyGovernmentRole === 'primeMinister'` (excludes deputy / alternate / שר במשרד ראש הממשלה) → `buildMinisterTimelineSpans` with the PMO name. Returned once on `OfficeDashboardResult` (not per office).
 
 Percent change on cards = latest vs previous data point (not minister-term averages from the old site).
 
@@ -101,7 +106,7 @@ Percent change on cards = latest vs previous data point (not minister-term avera
 - **Office header:** name (h2), index count, current minister (photo with party-colour ring, duty · party), **לעמוד המשרד** link to `/government/{id}` of the *current* government's matching office (dashboard indexes can live on an older office row). Phones: the link is plain blue text.
 - **Index rail:** groups מדדי ביצוע (`is_kpi`) and מדדי מדיניות. Tile = icon on a blue circle (red when `alert`), name, latest value + unit, change vs previous point (arrow + %, tone colour), period, 5-year sparkline. ≥1021px: 320px sticky column with its own scroll. Below: one horizontal snap row of ~178px cards above the chart. Selecting scrolls only the rail, never the page. Hidden when the office has a single index (chart takes the full width).
 - **Chart panel** (`DashboardChartPanel`, remounted per index): kicker (short name, red **מדד התראה** tag for alerts), title (`info`), unit · yearly/monthly · year span. Key figures row: latest value (or the scrubbed point), change vs previous point, change during the latest holder's term (`מאז כניסת …` while serving, else `בתקופת … (years)`; from the last point before the term), best value on record (highest, or lowest when lower is better; **שיא** badge when it is the latest). 4 across on wide panels, 2×2 at ≤620px panel width. Chart: `TimeSeriesChart` (bars ≤60 points, longer series as lines with area), inline 340px / 260px phones; `MinisterBand` under it with the same gutter and window; **שרים / ראשי ממשלה** switch (shared `primeMinisterHistory`); range chips 5 / 10 years / all (only sizes shorter than the series); expand popup with the data table (period, value, % change). Share copies the deep link (touch devices with Web Share open the share sheet); status **הקישור הועתק**.
-- **ממוצע לפי שר / ראש ממשלה:** follows the era switch. One row per era, newest first: photo, name, party, years, `בתפקיד` tag for the serving one, average + unit, bar scaled to the largest average in party colour, delta vs the previous era (tone colour), **הטוב ביותר** tag with ≥3 eras. 8 rows, then a show-all button. Eras with no data points are left out (so a minister who just took office and has no data yet does not appear, and the term-change figure falls back to the previous holder).
+- **הממוצע בתקופת כל שר / ראש ממשלה:** follows the era switch (no subtitle). One row per era, newest first: photo, name, party, years, `בתפקיד` tag for the serving one, average + unit, bar scaled to the largest average in party colour, delta vs the previous era (tone colour), **הטוב ביותר** tag with ≥3 eras. 8 rows, then a show-all button. Eras with no data points are left out (so a minister who just took office and has no data yet does not appear, and the term-change figure falls back to the previous holder).
 - **Deep links:** `?office=&index=` restore the view; selection writes the URL with `router.replace` (no history entries). A link whose office id is unknown still finds the office that owns the index.
 - **Loading:** skeleton of tabs, office header, rail and chart. Error and empty states in the page.
 - Dropped from the previous view: PNG image export and the two-era compare badge (replaced by the averages list).

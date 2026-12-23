@@ -95,7 +95,11 @@ export function dashboardHref(officeId: number, indexId: number): string {
   return `/government/dashboard?office=${officeId}&index=${indexId}`
 }
 
-export function buildHomeSeries(slide: HotOfficeIndexSlide): HomeSeries {
+/**
+ * @param maxBars Longest bar series drawn as bars; longer ones become lines. The small
+ *   homepage chart keeps the default; the dashboard's large chart allows more.
+ */
+export function buildHomeSeries(slide: HotOfficeIndexSlide, maxBars = 60): HomeSeries {
   const { office, index } = slide
   const display = indexDisplay(index)
   const labels = index.points.map((p) => p.label)
@@ -112,7 +116,7 @@ export function buildHomeSeries(slide: HotOfficeIndexSlide): HomeSeries {
   })
   // Bars cannot be drawn for 1000+ points; very long series read better as lines.
   const kind: 'bar' | 'line' =
-    index.chartType === 'bar' && n <= 60 ? 'bar' : 'line'
+    index.chartType === 'bar' && n <= maxBars ? 'bar' : 'line'
   return {
     key: index.id,
     officeId: office.id,

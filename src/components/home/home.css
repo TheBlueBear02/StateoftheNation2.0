@@ -178,6 +178,7 @@
 .hm-band__m::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--pc); opacity: 0.5; }
 .hm-band__m + .hm-band__m::before { left: 1px; }
 .hm-band__m:first-child { border-left: 0; }
+.hm-band__gap { min-width: 0; border-left: 1px solid var(--rule); }
 .hm-band__m img, .hm-band__ph {
   width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: #ddd;
   border: 1.5px solid var(--paper); outline: 1px solid var(--rule); display: block;
@@ -250,7 +251,7 @@
 @keyframes hm-ffd { from { transform: translateY(calc(var(--fs) * -1.1)); opacity: 0.2; } }
 
 /* ---------- government ---------- */
-.hm-gv { position: relative; overflow: hidden; border-top: 1px solid var(--rule); }
+.hm-gv { position: relative; overflow: hidden; }
 .hm-gv .hm-wrap { position: relative; z-index: 1; padding-block: 64px 72px; }
 .hm-gv-deco {
   position: absolute; top: 0; left: 0; width: 410px; height: 92px; pointer-events: none;
@@ -419,7 +420,7 @@
 .hm-gv.is-loading .hm-gv-main { min-height: 524px; }
 
 /* ---------- quote ---------- */
-.hm-qt { border-top: 1px solid var(--rule); }
+.hm-qt { border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
 .hm-qt-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 370px); column-gap: clamp(28px, 5vw, 72px); align-items: center; padding-top: 56px; }
 .hm-qt-fig { margin: 0; padding-bottom: 56px; }
 .hm-qt-fig blockquote { margin: 0; }
@@ -442,7 +443,7 @@
 .hm-sec-title a:hover { background: var(--blue-ink); }
 
 /* ---------- knesset ---------- */
-.hm-kn { position: relative; overflow: hidden; margin-top: clamp(20px, 3vw, 40px); border-top: 1px solid var(--rule); }
+.hm-kn { position: relative; overflow: hidden; margin-top: clamp(20px, 3vw, 40px); }
 .hm-kn .hm-wrap { position: relative; z-index: 1; padding-block: clamp(34px, 4.6vw, 64px) clamp(40px, 5vw, 72px); }
 .hm-d-arcs { left: 0; bottom: 0; width: 640px; height: 640px; }
 .hm-d-num { right: -26px; bottom: -96px; font: 700 380px/1 var(--font-heebo), Heebo, sans-serif; color: transparent; -webkit-text-stroke: 2px #e9ebee; letter-spacing: -0.02em; direction: ltr; user-select: none; }
@@ -522,7 +523,7 @@
 .hm-kn-note { grid-area: note; font-size: 11px; line-height: 1.5; color: var(--ink3); margin: 18px 0 0; max-width: 34em; }
 
 /* ---------- committees ---------- */
-.hm-cm { position: relative; overflow: hidden; border-top: 1px solid var(--rule); }
+.hm-cm { position: relative; overflow: hidden; }
 .hm-cm .hm-wrap { position: relative; z-index: 1; padding-block: clamp(34px, 4.6vw, 64px) clamp(40px, 5vw, 72px); }
 .hm-d-table { left: -190px; top: 10px; width: 440px; height: 520px; }
 .hm-cm-top { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: clamp(28px, 5vw, 64px); align-items: stretch; margin-bottom: clamp(28px, 3.6vw, 44px); }
@@ -618,7 +619,7 @@
 .hm-cm-note { font-size: 11px; line-height: 1.5; color: var(--ink3); margin: 16px 0 0; }
 
 /* ---------- q&a ---------- */
-.hm-qa { border-top: 1px solid var(--rule); scroll-margin-top: 16px; }
+.hm-qa { scroll-margin-top: 16px; }
 .hm-qa .hm-wrap { padding-block: clamp(34px, 4.6vw, 64px) clamp(40px, 5vw, 72px); }
 .hm-qa-head { padding-bottom: 16px; }
 .hm-qa-grid {

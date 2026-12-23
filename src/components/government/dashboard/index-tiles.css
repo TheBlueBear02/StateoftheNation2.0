@@ -12,7 +12,8 @@
   display: flex;
   flex-direction: column;
   max-height: calc(100vh - 32px);
-  max-height: calc(100dvh - 32px);
+  /* --gd-idx-max: window height below the rail's current top (set in DashboardIndexTiles). */
+  max-height: var(--gd-idx-max, calc(100dvh - 32px));
 }
 
 .gd-idx__scroll {

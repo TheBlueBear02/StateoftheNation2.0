@@ -79,6 +79,38 @@ function useEdgeState(ref: RefObject<HTMLElement | null>, contentKey: unknown) {
   }, [ref, contentKey])
 }
 
+/** Space kept free above (once stuck) and below the rail; matches `top` in index-tiles.css. */
+const RAIL_GAP = 16
+
+/**
+ * Caps the rail at the part of the window it can actually use: from its current top edge
+ * (lower down while the page is at the top, RAIL_GAP once it sticks) to the bottom of the
+ * window. A fixed `100vh` cap left its last tiles below the fold until the page scrolled.
+ */
+function useFitToWindow(ref: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    let frame = 0
+    const update = () => {
+      frame = 0
+      const top = Math.max(RAIL_GAP, el.getBoundingClientRect().top)
+      el.style.setProperty('--gd-idx-max', `${Math.max(240, window.innerHeight - top - RAIL_GAP)}px`)
+    }
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update)
+    }
+    update()
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
+    return () => {
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
+      if (frame) cancelAnimationFrame(frame)
+    }
+  }, [ref])
+}
+
 /** Index picker for one office: a sticky list beside the chart on desktop, a swipe row on mobile. */
 export function DashboardIndexTiles({
   items,
@@ -89,7 +121,9 @@ export function DashboardIndexTiles({
   selectedId: number
   onSelect: (indexId: number) => void
 }) {
+  const rootRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
+  useFitToWindow(rootRef)
   const shownItems = useRef<DashboardIndex[] | null>(null)
   useEdgeState(listRef, items)
 
@@ -135,7 +169,7 @@ export function DashboardIndexTiles({
   )
 
   return (
-    <div className="gd-idx">
+    <div ref={rootRef} className="gd-idx">
       <div ref={listRef} className="gd-idx__scroll" onKeyDown={onKeyDown}>
         {groups.map((group) => (
           <div

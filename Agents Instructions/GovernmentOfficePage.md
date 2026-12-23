@@ -40,7 +40,7 @@ With no budget for the government's years, the people take the place of the figu
 | `src/components/government/OfficeBudget.tsx` | Key figures and the budget chart |
 | `src/components/government/OfficeMinisterStrip.tsx` | Ministers under the budget chart, in line with its years |
 | `src/components/government/OfficePreviousMinisters.tsx` | Up to 10 earlier heads of the ministry, under the portrait |
-| `src/hooks/useOfficeMinisterTimeline.ts`, `src/lib/officeMinisterTimeline.ts` | Heads of the ministry across governments |
+| `src/hooks/useOfficeMinisterTimeline.ts`, `src/lib/officeMinisterTimeline.ts` | Heads of the ministry across governments. Built by `buildMinisterTimelineSpans` in `src/lib/fetchOfficeDashboard.ts`, shared with the dashboard and homepage minister bands |
 | `src/components/charts/TimeSeriesChart.tsx` | The site's shared bar chart, used for the budget |
 | `src/components/government/OfficePeople.tsx` | Ministers, deputies, and people who left early |
 | `src/components/government/OfficeIndicators.tsx` | Up to four main indicators |

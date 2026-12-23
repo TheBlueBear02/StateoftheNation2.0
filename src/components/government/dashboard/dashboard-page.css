@@ -9,66 +9,12 @@
 .gd { padding-block: clamp(22px, 3.4vw, 40px) 0; }
 
 /* ---------- hero ---------- */
-.gd-hero { margin-bottom: clamp(18px, 2.6vw, 28px); }
+.gd-hero { margin-bottom: clamp(8px, 1vw, 12px); }
 .hm .gd-hero__title {
   margin: 0;
   font: 600 clamp(30px, 3vw, 42px)/1.15 var(--font-heebo), Heebo, sans-serif;
   letter-spacing: -0.01em;
 }
-.gd-hero__sub {
-  margin: 8px 0 0;
-  max-width: 40em;
-  font-size: clamp(15px, 1.25vw, 17px);
-  line-height: 1.6;
-  color: var(--ink2);
-  text-wrap: pretty;
-}
-
-/* ---------- selected office ---------- */
-.gd-office {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 14px 28px;
-  padding: clamp(20px, 2.6vw, 30px) 0 clamp(16px, 2vw, 22px);
-  border-bottom: 1px solid var(--rule);
-  margin-bottom: clamp(18px, 2.4vw, 28px);
-  animation: gd-in 0.28s ease-out both;
-}
-.gd-office__id { flex: 1 1 260px; min-width: 0; }
-.hm .gd-office__name {
-  margin: 0;
-  font: 600 clamp(22px, 2vw, 28px)/1.25 var(--font-heebo), Heebo, sans-serif;
-}
-.gd-office__count { margin: 2px 0 0; font-size: 14px; color: var(--ink3); font-variant-numeric: tabular-nums; }
-.gd-office__min { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.gd-office__min img,
-.gd-office__init {
-  flex: none;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--pc);
-}
-.gd-office__min img { object-fit: cover; object-position: center 18%; background: #eef0f2; }
-.gd-office__init { display: grid; place-items: center; background: #eef0f2; font-weight: 600; color: var(--ink2); }
-.gd-office__min div { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
-.gd-office__min strong { font-size: 16.5px; font-weight: 600; }
-.gd-office__min span { font-size: 13.5px; color: var(--ink2); }
-.hm .gd-office__link {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1.5px solid var(--ink);
-  border-radius: 6px;
-  font-weight: 600;
-  font-size: 15px;
-  transition: background 0.15s, color 0.15s;
-}
-.hm .gd-office__link::after { content: '←'; font-size: 16px; line-height: 1; }
-.hm .gd-office__link:hover { background: var(--ink); color: #fff; }
 
 /* ---------- rail + main ---------- */
 .gd-body {
@@ -77,27 +23,16 @@
   gap: clamp(24px, 3vw, 44px);
   align-items: start;
 }
-.gd-body--solo { grid-template-columns: minmax(0, 1fr); }
 .gd-rail { min-width: 0; align-self: stretch; }
-.gd-main { min-width: 0; display: flex; flex-direction: column; gap: clamp(32px, 4vw, 52px); }
+.gd-main { min-width: 0; display: flex; flex-direction: column; gap: clamp(16px, 1.8vw, 22px); }
 .gd-empty { margin: 24px 0; font-size: 17px; color: var(--ink2); }
 
 @media (max-width: 1020px) {
   .gd-body { grid-template-columns: minmax(0, 1fr); gap: 20px; }
-  .gd-office { gap: 12px 18px; }
-  .gd-office__id { flex-basis: 100%; }
-}
-@media (max-width: 640px) {
-  .gd-office__min img, .gd-office__init { width: 44px; height: 44px; }
-  /* Phones: a plain text link, so the minister and the link share one row. */
-  .hm .gd-office__link { margin-inline-start: auto; padding: 0 2px; border: 0; color: var(--blue-ink); font-size: 14.5px; }
-  .hm .gd-office__link:hover { background: none; color: var(--blue-ink); text-decoration: underline; }
-  .gd-office__min span { font-size: 13px; }
 }
 
 /* ---------- loading ---------- */
 .gd-skel span,
-.gd-skel__office,
 .gd-skel__figs,
 .gd-skel__chart {
   display: block;
@@ -108,7 +43,6 @@
 .gd-skel .hm-sr { animation: none; background: none; }
 .gd-skel__tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 .gd-skel__tabs span { height: 68px; }
-.gd-skel__office { height: 64px; margin: 22px 0 26px; max-width: 520px; }
 .gd-skel__rail { display: flex; flex-direction: column; gap: 10px; }
 .gd-skel__rail span { height: 76px; }
 .gd-skel__figs { height: 96px; }
@@ -125,7 +59,5 @@
 @keyframes gd-in { from { opacity: 0; transform: translateY(4px); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .gd-office { animation: none; }
-  .gd-skel span, .gd-skel__office, .gd-skel__figs, .gd-skel__chart { animation: none; }
-  .hm .gd-office__link { transition: none; }
+  .gd-skel span, .gd-skel__figs, .gd-skel__chart { animation: none; }
 }

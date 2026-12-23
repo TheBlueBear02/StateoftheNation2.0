@@ -5,6 +5,9 @@ import type {
 import { UNIT_BY_INDEX } from '../../../hooks/useOfficeIndicators'
 import { buildHomeSeries, type HomeSeries } from '../../home/homeIndexes'
 
+/** Longest series the dashboard still draws as bars (see buildHomeSeries). */
+const DASHBOARD_MAX_BARS = 400
+
 export type IndexGroup = 'kpi' | 'policy'
 
 export type DashboardIndex = {
@@ -25,7 +28,9 @@ export type DashboardOffice = {
 export type EraMode = 'minister' | 'pm'
 
 function toDashboardIndex(office: OfficeDashboardOffice, index: OfficeDashboardIndex, group: IndexGroup): DashboardIndex {
-  const series = buildHomeSeries({ office, index })
+  // Like the old dashboard, a bar index stays bars at any length it has today (up to ~210
+  // monthly points); only far longer series fall back to a line.
+  const series = buildHomeSeries({ office, index }, DASHBOARD_MAX_BARS)
   const unit = UNIT_BY_INDEX[index.id]
   if (unit) series.display = { ...series.display, ...unit }
   return { index, series, group }
@@ -54,6 +59,12 @@ export function shortOfficeName(name: string): string {
     .replace(/^משרד\s+/, '')
     .replace(/^השרה?\s+/, '')
     .trim()
+}
+
+/** The office's full name, always starting with "משרד" / "המשרד" (e.g. "משרד האוצר"). */
+export function fullOfficeName(name: string): string {
+  const trimmed = name.trim()
+  return /^ה?משרד\s/.test(trimmed) ? trimmed : `משרד ${shortOfficeName(trimmed)}`
 }
 
 export function dashboardQuery(officeId: number, indexId: number | null): string {

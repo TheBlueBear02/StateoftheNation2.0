@@ -26,6 +26,8 @@ export type KnessetSeatsProps = {
   loading: boolean
   /** Section title + "לעמוד הכנסת" link. Off on /knesset, which has its own title. */
   showHeading?: boolean
+  /** Share and source buttons over the arc. Off on the homepage. */
+  showActions?: boolean
 }
 
 /** Knesset 120-seat arc with all / coalition / opposition / party filters (prototype r7). */
@@ -35,6 +37,7 @@ export function KnessetSeats({
   source,
   loading,
   showHeading = true,
+  showActions = true,
 }: KnessetSeatsProps) {
   const [bloc, setBloc] = useState<Bloc>('all')
   const [party, setParty] = useState<string | null>(null)
@@ -185,7 +188,7 @@ export function KnessetSeats({
             })}
           </div>
           <figure ref={revealArc} className="hm-kn-arc">
-            <ChartActions title="מושבי הכנסת לפי סיעה" source={KNESSET_DATA_URL} />
+            {showActions ? <ChartActions title="מושבי הכנסת לפי סיעה" source={KNESSET_DATA_URL} /> : null}
             <svg
               viewBox={`0 0 ${ARC_VIEWBOX.width} ${ARC_VIEWBOX.height}`}
               role="img"

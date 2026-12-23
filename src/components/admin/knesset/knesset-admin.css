@@ -1,0 +1,64 @@
+/* /admin/knesset — Knesset data editor. Builds on admin.css (ad-*); only adds ad-kn* and ad-form. */
+
+.ad-kn__count { margin-inline-start: auto; font-size: 13px; color: var(--ink3); }
+.ad-kn__table { min-width: 680px; }
+.ad-kn__table tbody tr.is-on { background: #eef4ff; }
+.ad-kn__who {
+  display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 0; cursor: pointer; text-align: start;
+}
+.ad-kn__who small { font-weight: 400; }
+.ad-kn__avatar {
+  width: 34px; height: 34px; border-radius: 50%; object-fit: cover; object-position: top; flex: none; background: var(--soft);
+}
+.ad-kn__avatar--empty {
+  display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: var(--ink3);
+  border: 1px dashed var(--rule);
+}
+.ad-kn__swatch { width: 14px; height: 34px; border-radius: 3px; flex: none; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08); }
+.ad-kn__tag { margin-inline-start: 8px; min-width: 0; }
+.ad-kn__bad { color: var(--bad); }
+.ad .ad-kn__miss { color: #8a5a00; }
+
+.ad-kn__summary {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 28px; padding: 4px 0 14px; font-size: 14px; color: var(--ink2);
+}
+.ad-kn__summary b { font-size: 22px; font-weight: 500; color: var(--ink); margin-inline-end: 4px; }
+.ad-kn__summary .ad-kn__bad b { color: var(--bad); }
+.ad-kn__note { margin-inline-start: auto; font-size: 12.5px; color: var(--ink3); }
+
+/* side panel content */
+.ad-kn__photo { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 18px; align-items: start; margin-top: 16px; }
+.ad-kn__photo > img, .ad-kn__photo > span {
+  width: 96px; height: 120px; border-radius: 6px; object-fit: cover; object-position: top; background: var(--soft);
+}
+.ad-kn__photo > span { display: flex; align-items: center; justify-content: center; font-size: 34px; color: var(--ink3); }
+.ad-kn__facts { margin-top: 16px; }
+.ad-kn__logo { display: block; max-width: 160px; max-height: 80px; margin-top: 10px; object-fit: contain; }
+
+.ad-form { display: flex; flex-direction: column; gap: 12px; }
+.ad-form h3 { margin: 18px 0 0 !important; padding-top: 14px; border-top: 1px solid var(--ink); }
+.ad-form > label, .ad-form__row > label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--ink3); }
+.ad-form input:not([type='file']):not([type='color']), .ad-form select {
+  box-sizing: border-box; width: 100%; min-width: 0; height: 40px; padding: 0 10px; border: 1.5px solid var(--rule); border-radius: 6px;
+  background: var(--paper); font: inherit; font-size: 14px; color: var(--ink);
+}
+.ad-form input:focus, .ad-form select:focus { border-color: var(--ink); outline: none; }
+.ad-form input[aria-invalid='true'] { border-color: var(--bad); }
+.ad-form input[dir='ltr'] { text-align: left; }
+.ad-form__row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ad-form__color { display: flex; gap: 8px; }
+.ad-form__color input[type='color'] {
+  flex: none; width: 48px; height: 40px; padding: 2px; border: 1.5px solid var(--rule); border-radius: 6px; background: var(--paper); cursor: pointer;
+}
+.ad-form__switch { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.ad-form__switch small { color: var(--ink3); font-size: 12.5px; }
+.ad-form .ad-up__file { flex: none; }
+.ad-form__actions {
+  position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; padding: 14px 0;
+  background: var(--paper); border-top: 1px solid var(--rule);
+}
+
+@media (max-width: 640px) {
+  .ad-form__row { grid-template-columns: 1fr; }
+  .ad-kn__count, .ad-kn__note { margin-inline-start: 0; }
+}

@@ -3,6 +3,7 @@ import test from 'node:test'
 import {
   buildMinisterTimeline,
   previousMinisters,
+  sameMinistryLineage,
   spansInYear,
   yearShare,
   type MinisterStint,
@@ -57,6 +58,29 @@ test('a stand-in fills in only while there is no minister', () => {
   )
 })
 
+test('a stand-in under two months is left out', () => {
+  assert.deepEqual(
+    buildMinisterTimeline([
+      stint(1, 'שר האוצר', '2024-01-01', '2025-01-19'),
+      stint(2, 'ממלא מקום שר האוצר', '2025-01-19', '2025-03-19'),
+      stint(1, 'שר האוצר', '2025-03-19', null),
+    ]),
+    [{ personId: 1, startDate: '2024-01-01', endDate: null }],
+  )
+})
+
+test('one minister\'s runs under 3 months apart are one era', () => {
+  const spans = buildMinisterTimeline([
+    stint(1, 'שר האוצר', '2020-01-01', '2021-01-01'),
+    stint(1, 'שר האוצר', '2021-03-15', '2022-01-01'),
+    stint(1, 'שר האוצר', '2022-06-01', '2023-01-01'),
+  ])
+  assert.deepEqual(spans.map((span) => [span.startDate, span.endDate]), [
+    ['2020-01-01', '2022-01-01'],
+    ['2022-06-01', '2023-01-01'],
+  ])
+})
+
 test('a long vacancy stays a gap', () => {
   const spans = buildMinisterTimeline([
     stint(1, 'שר האוצר', '2015-01-01', '2016-01-01'),
@@ -108,4 +132,17 @@ test('previous ministers come before the shown tenure, newest first', () => {
   assert.deepEqual(starts(1, '2009-01-01', '2013-01-01'), [])
   assert.deepEqual(starts(1, '2017-01-01', '2020-01-01'), ['2013', '2009'])
   assert.deepEqual(starts(null, '2015-01-01', '2020-01-01'), ['2013', '2009'])
+})
+
+test('older names of the same ministry share a lineage', () => {
+  assert.ok(sameMinistryLineage('משרד התחבורה', 'משרד התחבורה והבטיחות בדרכים'))
+  assert.ok(sameMinistryLineage('משרד החינוך, התרבות והספורט', 'משרד החינוך'))
+  assert.ok(sameMinistryLineage('משרד החינוך והתרבות', 'משרד החינוך'))
+  assert.ok(!sameMinistryLineage('משרד הכלכלה והתכנון', 'משרד הכלכלה והתעשייה'))
+  assert.ok(!sameMinistryLineage('משרד הפנים', 'משרד החוץ'))
+  assert.ok(!sameMinistryLineage('משרד ראש הממשלה', 'משרד התחבורה'))
+  assert.ok(!sameMinistryLineage('משרד ראש הממשלה', 'משרד ראש הממשלה החלופי'))
+  assert.ok(!sameMinistryLineage('משרד הפיתוח', 'המשרד לפיתוח הנגב והגליל'))
+  assert.ok(!sameMinistryLineage('משרד הכלכלה', 'משרד הכלכלה והתכנון'))
+  assert.ok(sameMinistryLineage('המשרד לפיתוח הנגב והגליל', 'הפיתוח הנגב והגליל'))
 })

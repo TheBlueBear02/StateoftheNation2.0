@@ -1,5 +1,6 @@
 'use client'
 
+import { flushSync } from 'react-dom'
 import {
   useCallback,
   useEffect,
@@ -10,7 +11,7 @@ import {
   type KeyboardEvent,
 } from 'react'
 import { getInitials } from '../../../lib/personDisplay'
-import { shortOfficeName, type DashboardOffice } from './dashboardModel'
+import { fullOfficeName, shortOfficeName, type DashboardOffice } from './dashboardModel'
 import './office-nav.css'
 
 type Props = {
@@ -53,6 +54,24 @@ function OfficeAvatar({ entry, size }: { entry: DashboardOffice; size: 'lg' | 's
   )
 }
 
+/** Tab text: the chosen office gets its full name, minister and index count; the rest only a short name. */
+function TabText({ entry, on }: { entry: DashboardOffice; on: boolean }) {
+  const minister = entry.office.minister
+  return (
+    <span className="gd-onav__txt">
+      <span className="gd-onav__name">
+        {on ? fullOfficeName(entry.office.name) : shortOfficeName(entry.office.name)}
+      </span>
+      {on ? (
+        <span className="gd-onav__min">
+          {minister ? <>{minister.fullName} · </> : null}
+          <span className="gd-onav__sub">{countLabel(entry.indexes.length)}</span>
+        </span>
+      ) : null}
+    </span>
+  )
+}
+
 function GridIcon() {
   return (
     <svg viewBox="0 0 20 20" aria-hidden="true">
@@ -64,10 +83,33 @@ function GridIcon() {
   )
 }
 
+/** Bar after picking `id` from the list: every tab moves one slot right, the rightmost drops off. */
+function shiftIn(bar: number[], id: number): number[] {
+  if (bar.includes(id)) return bar
+  return bar.length === 0 ? [id] : [...bar.slice(1), id]
+}
+
+type ViewTransitionDoc = Document & { startViewTransition?: (update: () => void) => unknown }
+
 export function DashboardOfficeNav({ offices, selectedId, onSelect }: Props) {
-  const featured = offices.filter((o) => o.featured)
-  const others = offices.filter((o) => !o.featured)
-  const selectedOther = others.find((o) => o.office.id === selectedId) ?? null
+  // The bar holds as many offices as there are featured ones; the rest sit in the list.
+  // Picking from the list brings that office into the bar (see `shiftIn`).
+  const [bar, setBar] = useState<number[]>(() =>
+    shiftIn(
+      offices.filter((o) => o.featured).map((o) => o.office.id),
+      selectedId,
+    ),
+  )
+  const [sliding, setSliding] = useState(false)
+  const byId = new Map(offices.map((o) => [o.office.id, o]))
+  const featured = bar.map((id) => byId.get(id)).filter((o): o is DashboardOffice => o != null)
+  const others = offices.filter((o) => !bar.includes(o.office.id))
+
+  // A selection made elsewhere (URL, back/forward) also joins the bar, without animation.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- syncs the bar to an outside selection
+    setBar((prev) => shiftIn(prev, selectedId))
+  }, [selectedId])
 
   const [open, setOpen] = useState(false)
   const [fade, setFade] = useState({ start: false, end: false })
@@ -172,8 +214,27 @@ export function DashboardOfficeNav({ offices, selectedId, onSelect }: Props) {
   }, [open])
 
   const pick = (id: number) => {
-    close(true)
-    if (id !== selectedId) onSelect(id)
+    const doc = document as ViewTransitionDoc
+    const apply = () => {
+      setOpen(false)
+      setBar((prev) => shiftIn(prev, id))
+      if (id !== selectedId) onSelect(id)
+    }
+    if (!doc.startViewTransition || prefersReducedMotion()) {
+      apply()
+      moreRef.current?.focus({ preventScroll: true })
+      return
+    }
+    // The browser animates every tab from its old slot to its new one (see office-nav.css).
+    // Width transitions are switched off meanwhile, so the snapshots show the final layout.
+    flushSync(() => setSliding(true))
+    const transition = doc.startViewTransition(() => flushSync(apply)) as {
+      finished: Promise<void>
+    }
+    transition.finished.finally(() => {
+      setSliding(false)
+      moreRef.current?.focus({ preventScroll: true })
+    })
   }
 
   const onMoreKey = (e: KeyboardEvent<HTMLButtonElement>) => {
@@ -201,6 +262,7 @@ export function DashboardOfficeNav({ offices, selectedId, onSelect }: Props) {
   if (fade.start) rootClass += ' is-fade-start'
   if (fade.end) rootClass += ' is-fade-end'
   if (open) rootClass += ' is-open'
+  if (sliding) rootClass += ' is-sliding'
 
   return (
     <div ref={rootRef} className={rootClass} role="group" aria-label="בחירת משרד">
@@ -212,6 +274,7 @@ export function DashboardOfficeNav({ offices, selectedId, onSelect }: Props) {
               key={entry.office.id}
               type="button"
               className="gd-onav__tab"
+              style={{ viewTransitionName: `gd-tab-${entry.office.id}` } as CSSProperties}
               aria-pressed={on}
               data-on={on ? 'true' : undefined}
               title={entry.office.name}
@@ -220,10 +283,7 @@ export function DashboardOfficeNav({ offices, selectedId, onSelect }: Props) {
               }}
             >
               <OfficeAvatar entry={entry} size="lg" />
-              <span className="gd-onav__txt">
-                <span className="gd-onav__name">{shortOfficeName(entry.office.name)}</span>
-                <span className="gd-onav__sub">{countLabel(entry.indexes.length)}</span>
-              </span>
+              <TabText entry={entry} on={on} />
             </button>
           )
         })}
@@ -236,25 +296,15 @@ export function DashboardOfficeNav({ offices, selectedId, onSelect }: Props) {
             aria-haspopup="true"
             aria-expanded={open}
             aria-controls={open ? popId : undefined}
-            data-on={selectedOther ? 'true' : undefined}
-            title={selectedOther?.office.name}
+            style={{ viewTransitionName: 'gd-tab-more' } as CSSProperties}
             onClick={() => setOpen((v) => !v)}
             onKeyDown={onMoreKey}
           >
-            {selectedOther ? (
-              <OfficeAvatar key={selectedOther.office.id} entry={selectedOther} size="lg" />
-            ) : (
-              <span className="gd-onav__icon" aria-hidden="true">
-                <GridIcon />
-              </span>
-            )}
+            <span className="gd-onav__icon" aria-hidden="true">
+              <GridIcon />
+            </span>
             <span className="gd-onav__txt">
-              <span className="gd-onav__name">
-                {selectedOther ? shortOfficeName(selectedOther.office.name) : 'משרדים נוספים'}
-              </span>
-              <span className="gd-onav__sub">
-                {selectedOther ? 'משרדים נוספים' : `${others.length} משרדים`}
-              </span>
+              <span className="gd-onav__name">משרדים נוספים</span>
             </span>
             <i className="gd-onav__chev" aria-hidden="true" />
           </button>

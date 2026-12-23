@@ -19,9 +19,22 @@ type Segment = {
   /** Full term dates for the minister card; a merged run keeps its first start and last end. */
   startDate: string
   endDate: string | null
+  /** Empty column: nobody headed the ministry then. */
+  gap?: boolean
 }
 
 const DAY = 86_400_000
+const GAP: Omit<Segment, 'key' | 'days'> = {
+  fullName: '',
+  imageUrl: null,
+  color: null,
+  party: null,
+  startYear: 0,
+  endYear: 0,
+  startDate: '',
+  endDate: null,
+  gap: true,
+}
 
 function toTime(iso: string | null | undefined): number | null {
   if (!iso) return null
@@ -56,13 +69,21 @@ function buildMinisterSegments(
 ): Segment[] {
   const [d0, d1] = domain
   const segments: Segment[] = []
+  // Time no minister headed the ministry stays as an empty column, so later columns
+  // keep sitting under their own years.
+  let cursor = d0
+  const addGap = (until: number) => {
+    if (until - cursor >= DAY * 20) segments.push({ ...GAP, key: `gap-${cursor}`, days: (until - cursor) / DAY })
+  }
   for (const era of eras) {
     const s = toTime(era.startDate)
     const e = toTime(era.endDate) ?? now
     if (s == null) continue
-    const from = Math.max(s, d0)
+    const from = Math.max(s, d0, cursor)
     const to = Math.min(e, d1)
     if (to - from < DAY * 20) continue
+    addGap(from)
+    cursor = to
     const prev = segments[segments.length - 1]
     const endYear = new Date(e).getUTCFullYear()
     if (prev && prev.key === String(era.personId)) {
@@ -84,6 +105,7 @@ function buildMinisterSegments(
       endDate: era.endDate || null,
     })
   }
+  addGap(Math.min(d1, now))
   return segments
 }
 
@@ -149,6 +171,7 @@ export function MinisterBand({
       {total > 0 ? (
         <div className="hm-band__row">
           {placed.map(({ s, px, key }) => {
+            if (s.gap) return <div key={key} className="hm-band__gap" style={{ flex: s.days }} aria-hidden="true" />
             const years = s.startYear === s.endYear ? `${s.startYear}` : `${s.startYear}–${s.endYear}`
             // Years only when they fit on one row; the photo needs ~32px.
             const showYears = px >= years.length * 6.6 + 8

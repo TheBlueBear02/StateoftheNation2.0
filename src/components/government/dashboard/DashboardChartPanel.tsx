@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { formatNumber, formatSigned, windowFor, yearOf } from '../../charts/chartMath'
 import { ChartDataTable, type ChartDataTableRow } from '../../charts/ChartDataTable'
 import { ChartFrame, ChartRangeChips, type ChartMode, type RangeOption } from '../../charts/ChartFrame'
@@ -10,10 +10,7 @@ import { MinisterBand } from '../../home/MinisterBand'
 import { changeAt, formatValue, pointPeriod, type HomeSeries } from '../../home/homeIndexes'
 import { useMediaQuery } from '../../home/useMediaQuery'
 import type { DashboardIndex, EraMode } from './dashboardModel'
-import { changeTone, seriesStats, termChange, type EraAverage } from './dashboardStats'
 import './chart-panel.css'
-
-type Tone = ReturnType<typeof changeTone>
 
 export type DashboardChartPanelProps = {
   item: DashboardIndex
@@ -22,8 +19,6 @@ export type DashboardChartPanelProps = {
   eraMode: EraMode
   canShowPm: boolean
   onEraModeChange: (mode: EraMode) => void
-  /** Per-era averages for `eras`, oldest first (the last one is the latest holder). */
-  averages: EraAverage[]
   /** Absolute deep link of this chart; '' until the page has mounted. */
   shareUrl: string
 }
@@ -51,146 +46,6 @@ function gutterFor(values: number[], decimals: number, phone: boolean): number {
   const maxAbs = values.reduce((m, v) => Math.max(m, Math.abs(v)), 0)
   const chars = formatNumber(maxAbs, decimals).length
   return Math.min(72, Math.max(phone ? 30 : 42, Math.ceil(chars * 6.8 + 10)))
-}
-
-/** `2019-05-14`, `2022-12-29` → `2019–2022` (era dates are ISO, year first). */
-function yearsOf(start: string, end: string | null): string {
-  const a = start.slice(0, 4)
-  const b = end ? end.slice(0, 4) : String(new Date().getFullYear())
-  return a === b ? a : `\u2066${a}–${b}\u2069`
-}
-
-const TONE_WORD: Record<Tone, string> = { good: 'שיפור', bad: 'הרעה', flat: 'ללא שינוי' }
-
-function Delta({ pct, tone }: { pct: number; tone: Tone }) {
-  return (
-    <>
-      <b className={`gd-chart-delta is-${tone}`} dir="ltr">
-        {pct !== 0 ? (
-          <svg className="gd-chart-arrow" viewBox="0 0 16 16" aria-hidden="true">
-            <path d={pct > 0 ? 'M8 13V3M3.5 7.5 8 3l4.5 4.5' : 'M8 3v10M3.5 8.5 8 13l4.5-4.5'} />
-          </svg>
-        ) : null}
-        {formatSigned(pct, 1)}%
-      </b>
-      <span className="hm-sr"> ({TONE_WORD[tone]})</span>
-    </>
-  )
-}
-
-type FigCell = {
-  key: string
-  label: ReactNode
-  value: ReactNode
-  note: ReactNode
-  live?: boolean
-}
-
-function PanelFigures({
-  series,
-  higherIsBetter,
-  selected,
-  averages,
-  eraMode,
-}: {
-  series: HomeSeries
-  higherIsBetter: boolean
-  selected: number | null
-  averages: EraAverage[]
-  eraMode: EraMode
-}) {
-  const { values, labels } = series
-  const n = values.length
-  const stats = useMemo(() => seriesStats(values, labels), [values, labels])
-  const unit = series.display.unit
-  const cells: FigCell[] = []
-
-  // (a) + (b) follow the scrubbed point, so the numbers above the chart track the pointer.
-  const live = selected != null
-  const shown = selected ?? n - 1
-  cells.push({
-    key: 'value',
-    live,
-    label: live ? 'בנקודה שנבחרה' : 'הנתון האחרון',
-    value: (
-      <>
-        <b>{formatValue(series, values[shown])}</b>
-        {unit ? <span>{unit}</span> : null}
-      </>
-    ),
-    note: pointPeriod(series, shown),
-  })
-
-  if (stats.changePct != null || live) {
-    const pct = changeAt(series, shown)
-    cells.push({
-      key: 'change',
-      live,
-      label: 'שינוי',
-      value: pct == null ? <b>—</b> : <Delta pct={pct} tone={changeTone(pct, higherIsBetter)} />,
-      note: pct == null ? 'אין נקודה קודמת' : `לעומת ${pointPeriod(series, shown - 1)}`,
-    })
-  }
-
-  // (c) change during the latest holder's term.
-  const era = averages.at(-1)
-  const term = era ? termChange(era, values, labels) : null
-  if (era && term && term.pct != null) {
-    const role = eraMode === 'pm' ? 'ראש הממשלה ' : ''
-    const label =
-      era.endDate == null
-        ? `מאז כניסת ${role}${era.fullName}`
-        : `בתקופת ${role}${era.fullName} (${yearsOf(era.startDate, era.endDate)})`
-    cells.push({
-      key: 'term',
-      label: (
-        <>
-          {era.imageUrl ? (
-            <img
-              className="gd-chart-face"
-              src={era.imageUrl}
-              alt=""
-              width={22}
-              height={22}
-              style={{ ['--pc' as string]: era.factionColor ?? 'var(--rule)' }}
-            />
-          ) : null}
-          {label}
-        </>
-      ),
-      value: <Delta pct={term.pct} tone={changeTone(term.pct, higherIsBetter)} />,
-      note: `מ־${pointPeriod(series, term.from.index)} עד ${pointPeriod(series, term.to.index)}`,
-    })
-  }
-
-  // (d) the best value on record (lowest when lower is better).
-  const best = higherIsBetter ? stats.high : stats.low
-  if (best && n >= 3) {
-    cells.push({
-      key: 'record',
-      label: higherIsBetter ? 'הערך הגבוה ביותר' : 'הערך הנמוך ביותר',
-      value: (
-        <>
-          <b>{formatValue(series, best.value)}</b>
-          {unit ? <span>{unit}</span> : null}
-          {best.index === n - 1 ? <em className="gd-chart-badge">שיא</em> : null}
-        </>
-      ),
-      note: pointPeriod(series, best.index),
-    })
-  }
-
-  return (
-    <dl className="gd-chart-figs" data-count={cells.length} aria-label="נתונים עיקריים">
-      {cells.map((cell) => (
-        <div key={cell.key} className={cell.live ? 'is-live' : undefined}>
-          <dt>{cell.label}</dt>
-          <dd className="gd-chart-v">{cell.value}</dd>
-          <dd className="gd-chart-note">{cell.note}</dd>
-        </div>
-      ))}
-    </dl>
-  )
 }
 
 function EraModeToggle({ mode, onChange }: { mode: EraMode; onChange: (mode: EraMode) => void }) {
@@ -246,14 +101,13 @@ async function shareChart(title: string, url: string): Promise<string | null> {
   }
 }
 
-/** Main chart of the government dashboard: header, key figures, chart, minister band, popup with table. */
+/** Main chart of the government dashboard: header, controls bar, chart, minister band, popup with table. */
 export function DashboardChartPanel({
   item,
   eras,
   eraMode,
   canShowPm,
   onEraModeChange,
-  averages,
   shareUrl,
 }: DashboardChartPanelProps) {
   const { series, index } = item
@@ -316,22 +170,30 @@ export function DashboardChartPanel({
     />
   )
 
-  const showEras = eras.length > 0 || canShowPm
-  const eraBlock = showEras ? (
-    <div className="gd-chart-eras">
-      <div className="gd-chart-eras__head">
-        <p className="gd-chart-eras__cap">
-          {eraMode === 'pm' ? 'ראשי הממשלה בתקופת הגרף' : 'השרים שכיהנו במשרד בתקופת הגרף'}
-        </p>
-        {canShowPm ? <EraModeToggle mode={eraMode} onChange={onEraModeChange} /> : null}
-      </div>
-      {eras.length > 0 ? (
+  const eraBand =
+    eras.length > 0 ? (
+      <div className="gd-chart-eras">
         <MinisterBand eras={eras} kind={series.kind} dates={dates} labels={labels} gutter={gutter} />
-      ) : (
-        <p className="gd-chart-eras__empty">אין נתוני כהונה לתקופה הזאת</p>
-      )}
-    </div>
-  ) : null
+      </div>
+    ) : null
+
+  const changeRange = (size: number) => {
+    setRange(size)
+    setRawSel(null)
+  }
+
+  // Era switch and range chips share one bar above the chart (inline and in the popup).
+  const controlBar =
+    canShowPm || options.length > 0 ? (
+      <div className="gd-chart-bar">
+        {canShowPm ? <EraModeToggle mode={eraMode} onChange={onEraModeChange} /> : null}
+        {options.length > 0 ? (
+          <div className="gd-chart-range">
+            <ChartRangeChips options={options} value={range} onChange={changeRange} />
+          </div>
+        ) : null}
+      </div>
+    ) : null
 
   const rows = useMemo(() => {
     const out: ChartDataTableRow[] = []
@@ -378,42 +240,19 @@ export function DashboardChartPanel({
             </p>
           </div>
         }
-        toolbar={
-          <PanelFigures
-            series={series}
-            higherIsBetter={index.higherIsBetter}
-            selected={sel}
-            averages={averages}
-            eraMode={eraMode}
-          />
-        }
+        toolbar={controlBar}
         chart={chart}
-        footer={eraBlock}
+        footer={eraBand}
         popupFooter={
           <>
-            {eraBlock}
+            {eraBand}
             {/* Inside the dialog, so it is not made inert with the page behind it. */}
             <p className={`gd-chart-toast${statusClass}`} role="status">
               {status.text}
             </p>
           </>
         }
-        controls={
-          options.length > 0
-            ? () => (
-                <div className="gd-chart-range">
-                  <ChartRangeChips
-                    options={options}
-                    value={range}
-                    onChange={(size) => {
-                      setRange(size)
-                      setRawSel(null)
-                    }}
-                  />
-                </div>
-              )
-            : undefined
-        }
+        controls={controlBar ? (mode) => (mode === 'popup' ? controlBar : null) : undefined}
         table={
           <ChartDataTable
             caption={series.title}
