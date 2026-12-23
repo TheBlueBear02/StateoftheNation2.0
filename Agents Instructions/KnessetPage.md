@@ -2,7 +2,7 @@
 
 > See [ProjectOverview.md](./ProjectOverview.md) for repo structure, tech stack, and data model.
 
-Knesset members for any selected term. The route uses the **redesigned homepage shell** (`.hm` layout, `HomeHeader`, `SiteFooter`, `home.css` tokens), the same as [GovernmentPage.md](./GovernmentPage.md) — not `SiteLayout` / `SiteHeader`. The hemicycle is **not shown** on this page any more; its components (`KnessetHemicycle`, `MKDot`, `CenterCounter`) and the grid layout below are kept in the repo but unused here.
+Knesset members for any selected term. The route uses the **redesigned homepage shell** (`.hm` layout, `HomeHeader`, `SiteFooter`, `home.css` tokens), the same as [GovernmentPage.md](./GovernmentPage.md) — not `SiteLayout` / `SiteHeader`. The old hemicycle (and its seat-grid layout code) was removed in the Dec 2026 cleanup; the seat charts come from the homepage (`KnessetSeats`).
 
 Route: `/knesset`
 
@@ -38,14 +38,15 @@ Route: `/knesset`
 | `src/components/home/home.css` | Homepage shell tokens and header |
 | `src/components/knesset/Tooltip.tsx` | Desktop-only floating tooltip |
 | `src/components/knesset/FactionList.tsx` | Member list with sort modes (party groups, flat sorted, bloc groups) |
-| `src/components/knesset/KnessetHemicycle.tsx`, `MKDot.tsx`, `CenterCounter.tsx` | Hemicycle (not rendered on this page) |
 | `src/hooks/useKnessetList.ts` | Loads all Knesset terms for the picker |
 | `src/hooks/useKnessetMembers.ts` | Supabase fetch for selected term + derived counts + `factionGroups` |
-| `src/lib/hemicycle.ts` | Seat positions, bloc/faction layout, `factionColorFromId`, colors and initials used by `FactionList` |
+| `src/lib/factionGroups.ts` | `buildFactionGroups`: members grouped by faction, coalition first (when known) then by size |
+| `src/lib/personDisplay.ts` | `getInitials`, `tintColor`, `resolveFactionColor` (DB color, else a stable generated one) |
 | `src/lib/memberRoles.ts` | Formats minister appointments and membership `duty_desc` into display roles |
 | `src/lib/memberSort.ts` | `MemberSortMode` type and Hebrew sort option labels |
 | `src/lib/governmentTermFormat.ts` | `formatGovernmentDate` (also used for the Knesset term dates) |
-| `src/lib/supabase.ts` | Supabase client + types (`KnessetOption`, etc.) |
+| `src/lib/supabase.ts` | Browser Supabase client (anon) |
+| `src/lib/dbTypes.ts` | Row and option types (`KnessetOption`, etc.) |
 | `src/hooks/useCurrentTermLabel.ts` | Client fetch of `governments.is_active` + `knessets.is_active` for the header line |
 | `src/lib/termLabel.ts` | `ממשלת ישראל ה{n} \| הכנסת ה{n}` formatter |
 | `Layer 1 - Gathering Data/knesset/fix_faction_links_all.py` | Backfill for `faction_id` links across Knessets |
@@ -126,10 +127,8 @@ supabase
 ### Derived client-side
 
 - `factionName` — `short_name` when present, otherwise `name`
-- `factionColor` — DB `color` when set (non-empty), else stable hash from `faction_id` via `resolveFactionColor()` / `factionColorFromId()` (HSL); falls back to faction name hash when `faction_id` is null
+- `factionColor` — DB `color` when set (non-empty), else stable hash from `faction_id` via `resolveFactionColor()` (HSL); falls back to faction name hash when `faction_id` is null
 - `hasCoalitionData` — `true` when any loaded member has `faction.is_coalition === true`
-- `coalitionCount` / `oppositionCount` — only meaningful when `hasCoalitionData`
-- Layout mode — `buildHemicycleLayout(..., { splitByBloc: hasCoalitionData })`
 - Faction sort — coalition-first when `splitByBloc`, else by seat count desc only
 - Per-MK tenure stats (`computeMemberTenureStats` in `src/lib/knessetTenure.ts`):
   - `knessetNumber`, `firstElectedYear`, `totalDaysInKnesset`, `totalYearsInKnesset`
@@ -147,42 +146,7 @@ Historical terms typically lack `knesset_factions.is_coalition`. Until backfille
 
 When coalition flags are added per faction per term, the page auto-detects them and restores the split layout + donut.
 
-## Parliament Grid Layout
-
-### Grid mask (17 × 15)
-
-Fixed `SEAT_GRID` in `src/lib/hemicycle.ts`: 15 rows × 17 columns. Each cell is `'X'` (seat) or `'.'` (empty). Seat pitch is **40×33** px (width × height) so the SVG silhouette is wider than tall. Wing vs arc regions use `LEFT_WING_MAX_COL = 3` and `RIGHT_WING_MIN_COL = GRID_COLS - 4` (outer four columns on each side).
-
-- **Total seats** — 120 (`'X'` cells)
-
-### Bloc assignment (when `hasCoalitionData`)
-
-1. Group MKs by faction
-2. Sort factions: coalition first, then by seat count descending; same for opposition
-3. Split seats left-to-right: leftmost `coalitionCount` seats = coalition, rest = opposition
-4. Fill each side wing-first, bottom-up, keeping factions contiguous
-
-### Faction-only assignment (when `!hasCoalitionData`)
-
-1. Group MKs by faction, sort by seat count descending
-2. Split factions into two halves by cumulative seat count (~50/50)
-3. Fill left half with the same wing/arc ordering as coalition side; fill right half with opposition-side ordering (identical geometry to the current Knesset layout, without coalition labels)
-
 ## Component Specs
-
-### MKDot
-
-- Border: `2.5px solid factionColor` (DB color or hash-derived HSL)
-- Interior: clipped `<image>` when `image_url` exists; else initials on 20% tint
-- Hover: scales to 1.15× for every dot in the hovered member’s faction (`factionName` match); tooltip still shows the individual member under the cursor
-- **Loading / entrance animation:** while the Knesset list or selected-term members are loading, `KnessetHemicycle` shows the standard page skeleton shimmer panel instead of rendering animated placeholder seats. When member data finishes loading, the real SVG mounts and each dot fades/scales in sequentially via CSS (`mk-dot-reveal`, 520ms, stagger 14ms). Reveal order from `SEAT_REVEAL_ORDER` in `hemicycle.ts` — left wing bottom-up (starting bottom-left), then the shared top arc left-to-right, then the right wing top-to-bottom. Respects `prefers-reduced-motion`.
-
-### CenterCounter
-
-- **With coalition data:** white disc with drop shadow; two-tone ring starting at 6 o'clock (coalition `#5C63E3` left arc, opposition `#FFC25E` right arc); fraction-style text — colored `{coalition}/{opposition}` on top (coalition num larger, italic black slash, opposition num slightly smaller), black divider line, large bold total below
-- **Without coalition data:** single neutral grey ring, large total count, label **הכנסת**
-- **Hemicycle hover:** when the user hovers an MK dot and coalition data exists, a blurred halo behind the white disc glows in the hovered member's bloc color (coalition or opposition); fades out when hover ends
-- **Entrance animation:** gently scales/fades in when the top-arc reveal pass begins (`ARC_REVEAL_START_INDEX × SEAT_REVEAL_STAGGER_MS` delay)
 
 ### Tooltip
 
@@ -286,7 +250,7 @@ After unlock, a **חברי כנסת** section lists every membership of the sele
 
 Each card edits the person (`full_name`, `gender`, `birth_date`, `email`, `twitter_handle`, `wikipedia_url`, `image_url`) and that membership's faction. The faction dropdown is the factions of the selected Knesset, plus **ללא סיעה**. There is no separate bio column on `people`.
 
-A photo can be pasted as a URL or uploaded (JPEG, PNG, or WebP, up to 4MB). Uploads go to the public Supabase Storage bucket `mk-images`. The public site already renders `people.image_url`, so the hemicycle, committees, and government pages use the new URL with no extra preference logic. Static files under `public/images/KM Images` stay the bulk source; **עדכן תמונות** skips a person whose `manual_fields` includes `image_url`.
+A photo can be pasted as a URL or uploaded (JPEG, PNG, or WebP, up to 4MB). Uploads go to the public Supabase Storage bucket `mk-images`. The public site already renders `people.image_url`, so the Knesset, committees, and government pages use the new URL with no extra preference logic. Static files under `public/images/KM Images` stay the bulk source; **עדכן תמונות** skips a person whose `manual_fields` includes `image_url`.
 
 Saving a faction sets `faction_id`, `faction_id_provisional=false`, and `faction_id_manual=true`. The nightly provisional matcher and **החל קישורי סיעות** leave that row alone, including a deliberate null. When OData later publishes a `FactionID`, that official value overwrites the manual one and clears `faction_id_manual`. Changed person columns are added to `people.manual_fields` so the person sync does not overwrite them. `is_current` still follows OData.
 

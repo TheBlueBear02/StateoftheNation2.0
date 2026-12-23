@@ -25,7 +25,8 @@ import {
   resolveOfficeBudget,
 } from '../lib/governmentOfficeBudget'
 import { compositionSnapshotDate, nextGovernmentStart } from '../lib/governmentSnapshot'
-import { resolveFactionColor } from '../lib/hemicycle'
+import { resolveFactionColor } from '../lib/personDisplay'
+
 import type { GovMember } from '../lib/homeGovernment'
 import { previousMinisters } from '../lib/officeMinisterTimeline'
 import { officePersonKey } from '../lib/officeTermPeople'

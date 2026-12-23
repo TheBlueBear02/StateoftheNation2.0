@@ -9,7 +9,7 @@ import {
   type MouseEvent,
 } from 'react'
 import type { ElectionOverviewMapPin } from '../../hooks/useAllElectionMapPins'
-import type { ElectionParty } from '../../lib/supabase'
+import type { ElectionParty } from '../../lib/dbTypes'
 import {
   MAP_IMAGE_SRC,
   MAP_VIEWBOX,

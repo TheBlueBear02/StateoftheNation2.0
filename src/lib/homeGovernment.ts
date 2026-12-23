@@ -70,6 +70,13 @@ function partyKey(name: string): string {
   return name.replace(/["'״׳`’]/g, '').replace(/\s+/g, ' ').trim()
 }
 
+/** `people.gender` per person, from appointments loaded with their gender. */
+export function genderByPerson(
+  appointments: ReadonlyArray<{ personId: number; gender?: string | null }>,
+): ReadonlyMap<number, string | null> {
+  return new Map(appointments.map((a) => [a.personId, a.gender ?? null]))
+}
+
 export function buildGovSummary(
   appointments: GovAppointmentInput[],
   genderByPerson: ReadonlyMap<number, string | null>,

@@ -2,7 +2,7 @@
 
 import type { OfficePerson } from '../../hooks/useOfficeTermPeople'
 import { formatGovernmentDate } from '../../lib/governmentTermFormat'
-import { getInitials, resolveFactionColor, tintColor } from '../../lib/hemicycle'
+import { getInitials, resolveFactionColor, tintColor } from '../../lib/personDisplay'
 
 function PersonCard({ person }: { person: OfficePerson }) {
   const color = resolveFactionColor(person.factionId, person.factionColor, person.factionName)

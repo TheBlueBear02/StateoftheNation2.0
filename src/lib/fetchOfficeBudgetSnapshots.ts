@@ -5,7 +5,7 @@ import {
   pickBudgetIndexRow,
   type OfficeBudgetSnapshot,
 } from './governmentOfficeBudget'
-import type { IndexChartType, IndexDataRow, IndexRow } from './supabase'
+import type { IndexChartType, IndexDataRow, IndexRow } from './dbTypes'
 import { supabase, supabaseConfigError } from './supabase'
 
 const INDEX_DATA_PAGE = 1000
@@ -60,7 +60,7 @@ function rememberName(
  * Latest תקציב index per KPI office. Government terms use separate office rows,
  * so callers should resolve by id and then by name / alias.
  */
-export async function fetchOfficeBudgetSnapshots(_officeIds: number[] = []): Promise<{
+export async function fetchOfficeBudgetSnapshots(): Promise<{
   byOfficeId: Map<number, OfficeBudgetSnapshot>
   byOfficeName: Map<string, OfficeBudgetSnapshot>
   error: string | null

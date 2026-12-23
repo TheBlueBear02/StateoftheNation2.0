@@ -4,7 +4,7 @@ import {
   nextGovernmentStart,
   normalizeDate,
 } from './governmentSnapshot.ts'
-import type { GovernmentAppointmentRow, GovernmentOption, OfficeRow } from './supabase.ts'
+import type { GovernmentAppointmentRow, GovernmentOption, OfficeRow } from './dbTypes.ts'
 
 export type GovernmentHistoryPoint = {
   governmentId: number

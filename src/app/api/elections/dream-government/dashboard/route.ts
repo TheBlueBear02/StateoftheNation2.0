@@ -6,7 +6,7 @@ import {
   type DreamCabinetCandidateMetaRow,
 } from '@/lib/fetchDreamCabinetDashboard'
 import type { DreamCabinetStatsRpcRow } from '@/lib/fetchDreamCabinetStats'
-import { ACTIVE_ELECTION_YEAR } from '@/lib/supabase'
+import { ACTIVE_ELECTION_YEAR } from '@/lib/constants'
 import {
   getServiceEnv,
   jsonError,

@@ -1,5 +1,5 @@
 import { deputyPositionTitle, normalizeGovernmentDutyDesc } from './governmentStructure'
-import type { MinisterAppointmentRow, OfficeRow } from './supabase'
+import type { MinisterAppointmentRow, OfficeRow } from './dbTypes'
 
 const GENERIC_KM_DUTIES = new Set(['חבר כנסת', 'חברת כנסת'])
 

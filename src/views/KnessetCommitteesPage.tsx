@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { PageBreadcrumb } from '../components/PageBreadcrumb'
 import { SiteLayout } from '../components/SiteLayout'
@@ -77,18 +77,16 @@ export function KnessetCommitteesPage() {
   const [selectedPersonId, setSelectedPersonId] = useState<number | null>(null)
   const [activeOrdinal, setActiveOrdinal] = useState<number | null>(null)
   const [playing, setPlaying] = useState(false)
-  function committeesPath(
-    committeeId: number | null,
-    sessionId: number | null = null,
-    messageId: number | null = null,
-  ) {
-    return buildCommitteesSharePath(
-      committeeId,
-      sessionId,
-      messageId,
-      selectedKnesset?.knessetNumber ?? urlKnessetNumber,
-    )
-  }
+  const pathKnessetNumber = selectedKnesset?.knessetNumber ?? urlKnessetNumber
+  const committeesPath = useCallback(
+    (
+      committeeId: number | null,
+      sessionId: number | null = null,
+      messageId: number | null = null,
+    ) =>
+      buildCommitteesSharePath(committeeId, sessionId, messageId, pathKnessetNumber),
+    [pathKnessetNumber],
+  )
 
   const urlCommitteeId = parsePositiveInt(searchParams.get('committee'))
   const urlSessionId = parsePositiveInt(searchParams.get('session'))
@@ -331,7 +329,7 @@ export function KnessetCommitteesPage() {
   useEffect(() => {
     if (
       urlMessageId == null ||
-      selectedSession == null ||
+      selectedSession?.id == null ||
       transcriptLoading ||
       parts.length === 0
     ) {
@@ -515,6 +513,7 @@ export function KnessetCommitteesPage() {
   }, [
     committees,
     committeesLoading,
+    committeesPath,
     router,
     selectedCommittee?.id,
     sessions,

@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { formatKnessetTitle } from '../../hooks/useKnessetList'
-import type { KnessetOption } from '../../lib/supabase'
+import type { KnessetOption } from '../../lib/dbTypes'
 
 /** Years of a term, e.g. "2022–2026" or "2026–היום". */
 function formatKnessetYears(term: KnessetOption): string {

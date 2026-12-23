@@ -20,7 +20,7 @@ import {
   selectRecentRegularPolls,
   sumDisplayBlocTotals,
 } from '../lib/pollChartData'
-import type { PartyBloc } from '../lib/supabase'
+import type { PartyBloc } from '../lib/dbTypes'
 import './ElectionsPollsPage.css'
 
 const WIKI_SOURCE =

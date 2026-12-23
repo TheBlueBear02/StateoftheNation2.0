@@ -2,7 +2,12 @@ import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { getSiteUrl } from '@/lib/runtimeEnv'
+import { HydrateQueries } from '@/components/QueryProvider'
+import { prefetchDashboardPage } from '@/lib/queries/prefetch'
 import { GovernmentDashboardPage } from '@/views/GovernmentDashboardPage'
+
+/** Rebuilt in the background at most every 5 minutes; visitors get the cached page. */
+export const revalidate = 300
 
 export const metadata: Metadata = {
   title: 'מדדי הממשלה',
@@ -11,8 +16,9 @@ export const metadata: Metadata = {
   alternates: { canonical: '/government/dashboard' },
 }
 
-export default function Page() {
+export default async function Page() {
   const siteUrl = getSiteUrl()
+  const queries = await prefetchDashboardPage()
 
   return (
     <>
@@ -50,9 +56,11 @@ export default function Page() {
           },
         }}
       />
-      <Suspense fallback={null}>
-        <GovernmentDashboardPage />
-      </Suspense>
+      <HydrateQueries queries={queries}>
+        <Suspense fallback={null}>
+          <GovernmentDashboardPage />
+        </Suspense>
+      </HydrateQueries>
     </>
   )
 }

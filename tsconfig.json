@@ -38,6 +38,8 @@
   ],
   "exclude": [
     "node_modules",
+    "design",
+    ".claude",
     "vite-plugins",
     "dist",
     "**/*.test.ts"

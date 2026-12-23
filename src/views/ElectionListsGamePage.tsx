@@ -16,7 +16,7 @@ import {
   type CandidateRating,
 } from '../lib/listFitScore'
 import { computePartyLastNTrend } from '../lib/pollChartData'
-import type { ElectionParty } from '../lib/supabase'
+import type { ElectionParty } from '../lib/dbTypes'
 import './ElectionListsGamePage.css'
 
 type GameStep = 'pick' | 'rate' | 'report'

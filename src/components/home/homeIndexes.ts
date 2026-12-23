@@ -1,4 +1,4 @@
-import { formatNumber, isSubYearly, percentChange, periodLabel, yearOf } from '../charts/chartMath'
+import { formatNumber, isSubYearly, percentChange, periodLabel, yearOf } from '../charts/chartMath.ts'
 import type { TimeSeriesPoint } from '../charts/TimeSeriesChart'
 import type { OfficeDashboardIndex } from '../../lib/fetchOfficeDashboard'
 import type { HotOfficeIndexSlide } from '../../lib/hotOfficeIndexes'
@@ -15,8 +15,11 @@ export type IndexDisplay = {
   /** Raw value ÷ divisor = displayed value. */
   divisor: number
   decimals: number
-  /** One sentence for the fast-facts band (value already formatted); null = no fact. */
-  fact?: ((value: string, period: string) => string) | null
+  /**
+   * One sentence for the fast-facts band, with `{value}` (already formatted) and `{period}`
+   * slots; null = no fact. A string, not a function, so the series can be sent from the server.
+   */
+  fact?: string | null
 }
 
 export const HOME_INDEX_DISPLAY: Record<number, IndexDisplay> = {
@@ -24,25 +27,25 @@ export const HOME_INDEX_DISPLAY: Record<number, IndexDisplay> = {
     unit: 'מקרי רצח',
     divisor: 1,
     decimals: 0,
-    fact: (v, p) => `בשנת ${p} היו ${v} מקרי רצח בחברה הערבית.`,
+    fact: 'בשנת {period} היו {value} מקרי רצח בחברה הערבית.',
   },
   22: {
     unit: 'הרוגים',
     divisor: 1,
     decimals: 0,
-    fact: (v, p) => `בשנת ${p} נהרגו ${v} בני אדם בתאונות דרכים.`,
+    fact: 'בשנת {period} נהרגו {value} בני אדם בתאונות דרכים.',
   },
   41: {
     unit: 'טריליון ₪',
     divisor: 1e12,
     decimals: 2,
-    fact: (v, p) => `החוב הממשלתי ב־${p} עמד על ${v} טריליון ₪.`,
+    fact: 'החוב הממשלתי ב־{period} עמד על {value} טריליון ₪.',
   },
   11: {
     unit: 'מיליארד ₪',
     divisor: 1e9,
     decimals: 1,
-    fact: (v, p) => `תקציב משרד החינוך בפועל ב־${p} היה ${v} מיליארד ₪.`,
+    fact: 'תקציב משרד החינוך בפועל ב־{period} היה {value} מיליארד ₪.',
   },
   42: {
     unit: '',
@@ -149,7 +152,9 @@ export function latestFact(series: HomeSeries): string | null {
   if (n === 0 || series.display.fact === null) return null
   const value = formatValue(series, series.values[n - 1])
   const period = pointPeriod(series, n - 1)
-  if (series.display.fact) return series.display.fact(value, period)
+  if (series.display.fact) {
+    return series.display.fact.replace('{value}', value).replace('{period}', period)
+  }
   const unit = series.display.unit ? ` ${series.display.unit}` : ''
   return `${series.name} (${period}): ${value}${unit}.`
 }

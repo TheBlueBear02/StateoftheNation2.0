@@ -14,7 +14,7 @@ import { formatGovernmentDate } from '../lib/governmentTermFormat'
 import { useCurrentTermLabel } from '../hooks/useCurrentTermLabel'
 import { useKnessetMembers } from '../hooks/useKnessetMembers'
 import { formatKnessetMembersTitle, useKnessetList } from '../hooks/useKnessetList'
-import type { KnessetOption } from '../lib/supabase'
+import type { KnessetOption } from '../lib/dbTypes'
 import '../components/home/home.css'
 import '../components/government/government-home.css'
 import './KnessetPage.css'
@@ -42,20 +42,11 @@ function KnessetTermPeriod({ term }: { term: KnessetOption | null }) {
 export function KnessetPage() {
   const termLabel = useCurrentTermLabel()
   const { knessets, loading: listLoading } = useKnessetList()
-  const [selectedKnesset, setSelectedKnesset] = useState<KnessetOption | null>(
-    null,
-  )
+  const [pickedKnesset, setSelectedKnesset] = useState<KnessetOption | null>(null)
   const [sortMode, setSortMode] = useState<MemberSortMode>('parties')
-
-  useEffect(() => {
-    if (selectedKnesset || knessets.length === 0) {
-      return
-    }
-
-    const defaultTerm =
-      knessets.find((term) => term.isActive) ?? knessets[0] ?? null
-    setSelectedKnesset(defaultTerm)
-  }, [knessets, selectedKnesset])
+  // Until the visitor picks a term, show the current one (derived, so it is in the first render).
+  const selectedKnesset =
+    pickedKnesset ?? knessets.find((term) => term.isActive) ?? knessets[0] ?? null
 
   const { members, factionGroups, hasCoalitionData, loading, error } =
     useKnessetMembers(selectedKnesset)

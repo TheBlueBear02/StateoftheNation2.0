@@ -7,7 +7,7 @@ import {
   selectRecentRegularPolls,
   selectRecentRegularPollsForPublisher,
 } from './pollChartData'
-import type { ElectionPartyLeader, PartyBloc } from './supabase'
+import type { ElectionPartyLeader, PartyBloc } from './dbTypes'
 
 /** Always pinned to the far left (end of RTL order). Normalized short names. */
 const BORDERS_LEFTMOST_PARTY_KEYS = new Set([

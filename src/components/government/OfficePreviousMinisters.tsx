@@ -1,7 +1,7 @@
 'use client'
 
 import type { OfficeMinisterSpan } from '../../hooks/useOfficeMinisterTimeline'
-import { getInitials, tintColor } from '../../lib/hemicycle'
+import { getInitials, tintColor } from '../../lib/personDisplay'
 import { spanYears } from './OfficeMinisterStrip'
 
 /** Who headed the ministry before the minister in the portrait, newest first. */

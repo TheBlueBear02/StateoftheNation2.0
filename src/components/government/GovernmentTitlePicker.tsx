@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { formatGovernmentLabel } from '../../hooks/useGovernmentList'
-import type { GovernmentOption } from '../../lib/supabase'
+import type { GovernmentOption } from '../../lib/dbTypes'
 
 export function formatGovernmentHeading(government: GovernmentOption | null): string {
   if (!government) return 'הממשלה'

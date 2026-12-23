@@ -4,7 +4,7 @@ import {
   DREAM_ALL_OFFICES,
   type DreamOfficeId,
 } from '@/lib/dreamGovernmentOffices'
-import { ACTIVE_ELECTION_YEAR } from '@/lib/supabase'
+import { ACTIVE_ELECTION_YEAR } from '@/lib/constants'
 import { getServiceEnv, jsonError, jsonOk } from '@/server/apiCommon'
 
 const VALID_OFFICE_IDS = new Set<string>(

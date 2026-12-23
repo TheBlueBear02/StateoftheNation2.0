@@ -3,7 +3,8 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import type { GovernmentAppointment, GovernmentOfficeGroup } from '../../lib/governmentStructure'
-import { getInitials, resolveFactionColor, tintColor } from '../../lib/hemicycle'
+import { getInitials, resolveFactionColor, tintColor } from '../../lib/personDisplay'
+
 import { useMediaQuery } from '../home/useMediaQuery'
 import { useReveal } from '../home/useReveal'
 

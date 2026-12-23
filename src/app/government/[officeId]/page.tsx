@@ -1,9 +1,20 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { cache } from 'react'
+import { HydrateQueries } from '@/components/QueryProvider'
+import { prefetchOfficePage } from '@/lib/queries/prefetch'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { createServerSupabaseClient } from '@/lib/supabaseServer'
 import { getSiteUrl } from '@/lib/runtimeEnv'
 import { GovernmentOfficePage } from '@/views/GovernmentOfficePage'
+
+/** Rebuilt in the background at most every 5 minutes; visitors get the cached page. */
+export const revalidate = 300
+
+/** No office is built ahead; each is built on its first visit, then cached like the rest. */
+export function generateStaticParams(): { officeId: string }[] {
+  return []
+}
 
 type Props = {
   params: Promise<{ officeId: string }>
@@ -15,7 +26,8 @@ function parseOfficeId(raw: string): number | null {
   return Number.isSafeInteger(id) && id > 0 ? id : null
 }
 
-async function loadOfficeName(officeId: number): Promise<string | null> {
+/** Cached per request: metadata and the page both need it. */
+const loadOfficeName = cache(async (officeId: number): Promise<string | null> => {
   const client = createServerSupabaseClient()
   if (!client) return null
   const { data } = await client
@@ -25,7 +37,7 @@ async function loadOfficeName(officeId: number): Promise<string | null> {
     .maybeSingle()
   if (!data) return null
   return data.knesset_category_name?.trim() || data.name?.trim() || null
-}
+})
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { officeId: raw } = await params
@@ -48,7 +60,7 @@ export default async function Page({ params }: Props) {
   const officeId = parseOfficeId(raw)
   if (officeId == null) notFound()
 
-  const name = await loadOfficeName(officeId)
+  const [name, queries] = await Promise.all([loadOfficeName(officeId), prefetchOfficePage(officeId)])
   const siteUrl = getSiteUrl()
 
   return (
@@ -74,7 +86,9 @@ export default async function Page({ params }: Props) {
           },
         }}
       />
-      <GovernmentOfficePage officeId={officeId} />
+      <HydrateQueries queries={queries}>
+        <GovernmentOfficePage officeId={officeId} />
+      </HydrateQueries>
     </>
   )
 }

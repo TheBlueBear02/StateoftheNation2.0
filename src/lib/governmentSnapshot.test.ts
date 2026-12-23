@@ -5,7 +5,7 @@ import {
   compositionSnapshotDate,
   nextGovernmentStart,
 } from './governmentSnapshot.ts'
-import type { GovernmentAppointmentRow } from './supabase.ts'
+import type { GovernmentAppointmentRow } from './dbTypes.ts'
 
 function row(
   partial: Partial<GovernmentAppointmentRow> & Pick<GovernmentAppointmentRow, 'id' | 'person_id'>,

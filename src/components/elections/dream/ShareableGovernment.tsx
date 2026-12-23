@@ -1,5 +1,6 @@
 import { forwardRef } from 'react'
-import { getInitials } from '../../../lib/hemicycle'
+import { getInitials } from '../../../lib/personDisplay'
+
 import {
   DREAM_MINISTER_OFFICES,
   DREAM_PM_OFFICE,

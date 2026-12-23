@@ -114,13 +114,13 @@ export function MinisterBand({
   const [hoveredKey, setHoveredKey] = useState<string | null>(null)
 
   // Columns are flex-sized by days; the card needs the hovered column's middle in px.
+  const placed: Array<{ s: (typeof segments)[number]; px: number; key: string; center: number }> = []
   let offset = insets.left
-  const placed = segments.map((s) => {
+  for (const s of segments) {
     const px = total > 0 ? (s.days / total) * plot : 0
-    const item = { s, px, key: `${s.key}-${s.startYear}`, center: offset + px / 2 }
+    placed.push({ s, px, key: `${s.key}-${s.startYear}`, center: offset + px / 2 })
     offset += px
-    return item
-  })
+  }
   const hovered = placed.find((item) => item.key === hoveredKey) ?? null
 
   return (

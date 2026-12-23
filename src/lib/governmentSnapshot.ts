@@ -1,4 +1,4 @@
-import type { GovernmentAppointmentRow, GovernmentOption } from './supabase'
+import type { GovernmentAppointmentRow, GovernmentOption } from './dbTypes'
 
 export function toDateString(date: Date): string {
   return date.toISOString().slice(0, 10)

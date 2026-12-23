@@ -10,7 +10,7 @@ import { SeatsTrend } from '../components/elections/SeatsTrend'
 import { StatsBar } from '../components/elections/StatsBar'
 import { useElectionCandidates } from '../hooks/useElectionCandidates'
 import type { ElectionCandidate } from '../lib/fetchElectionCandidates'
-import type { ElectionParty } from '../lib/supabase'
+import type { ElectionParty } from '../lib/dbTypes'
 import './ElectionPartyPage.css'
 
 type ElectionPartyPageProps = {

@@ -9,7 +9,7 @@ Shareable deep links: `/knesset/committees?knesset=<number>` (that term's commit
 
 Status: **frontend MVP live** (schema + ingest + page). Full membership roster around the table; when protocol attendance exists, absentees render gray. Keyword search not built yet.
 
-Homepage teaser: `#knesset-committees` in `src/App.tsx` (directly under the hot-indexes / government dashboard carousel) links here with media from `public/committees-home-page.png`. See [HomePage.md](./HomePage.md).
+Homepage section: `CommitteesSection` (`src/components/home/CommitteesSection.tsx`) links here. See [HomePage.md](./HomePage.md).
 
 ## Page structure
 

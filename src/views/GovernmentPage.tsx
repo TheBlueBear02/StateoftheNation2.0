@@ -10,7 +10,6 @@ import { GovernmentHistoryChart } from '../components/government/GovernmentHisto
 import { OfficeTreemapBoard } from '../components/government/OfficeTreemapBoard'
 import { HomeHeader } from '../components/home/HomeHeader'
 import { useMediaQuery } from '../components/home/useMediaQuery'
-import { usePeopleGender } from '../components/home/usePeopleGender'
 import { SiteFooter } from '../components/SiteFooter'
 import { useCurrentTermLabel } from '../hooks/useCurrentTermLabel'
 import { useGovernmentList } from '../hooks/useGovernmentList'
@@ -19,8 +18,8 @@ import { useGovernmentMinisters } from '../hooks/useGovernmentMinisters'
 import { useOfficeBudgets } from '../hooks/useOfficeBudgets'
 import { budgetsForYear, budgetYearForTerm } from '../lib/governmentOfficeBudget'
 import { nextGovernmentStart } from '../lib/governmentSnapshot'
-import { buildGovSummary } from '../lib/homeGovernment'
-import type { GovernmentOption } from '../lib/supabase'
+import { buildGovSummary, genderByPerson } from '../lib/homeGovernment'
+import type { GovernmentOption } from '../lib/dbTypes'
 import '../components/home/home.css'
 import '../components/government/government-home.css'
 
@@ -30,18 +29,17 @@ const MEMBER_ROTATE_MS = 3000
 export function GovernmentPage() {
   const termLabel = useCurrentTermLabel()
   const { governments, loading: listLoading, error: listError } = useGovernmentList()
-  const [selectedGovernment, setSelectedGovernment] = useState<GovernmentOption | null>(null)
+  const [pickedGovernment, setSelectedGovernment] = useState<GovernmentOption | null>(null)
+  // Until the visitor picks one, show the current government (derived, so it is in the first render).
+  const selectedGovernment =
+    pickedGovernment ??
+    governments.find((government) => government.isActive) ??
+    governments[0] ??
+    null
   const [memberIndex, setMemberIndex] = useState(0)
   /** Bumped on a manual pick so the auto-swap timer starts over. */
   const [rotateEpoch, setRotateEpoch] = useState(0)
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
-
-  useEffect(() => {
-    if (selectedGovernment || governments.length === 0) return
-    const defaultGovernment =
-      governments.find((government) => government.isActive) ?? governments[0] ?? null
-    setSelectedGovernment(defaultGovernment)
-  }, [governments, selectedGovernment])
 
   useEffect(() => {
     setMemberIndex(0)
@@ -67,7 +65,7 @@ export function GovernmentPage() {
     points: historyPoints,
     loading: historyLoading,
     error: historyError,
-  } = useGovernmentHistory(governments, listLoading)
+  } = useGovernmentHistory()
 
   const officeIds = useMemo(
     () =>
@@ -101,14 +99,9 @@ export function GovernmentPage() {
     [byOfficeName, budgetYear],
   )
 
-  const govPersonIds = useMemo(
-    () => [...new Set(appointments.map((a) => a.personId))],
-    [appointments],
-  )
-  const genders = usePeopleGender(govPersonIds)
   const govSummary = useMemo(
-    () => buildGovSummary(appointments, genders),
-    [appointments, genders],
+    () => buildGovSummary(appointments, genderByPerson(appointments)),
+    [appointments],
   )
   const shownMember = useMemo(() => {
     const { members } = govSummary

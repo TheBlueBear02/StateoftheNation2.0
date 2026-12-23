@@ -1,20 +1,20 @@
-import { resolveFactionColor } from './hemicycle'
+import { resolveFactionColor } from './personDisplay'
+
 import {
   classifyGovernmentRole,
   normalizeGovernmentDutyDesc,
 } from './governmentStructure'
-import {
-  supabase,
-  supabaseConfigError,
-  type GovernmentAppointmentRow,
-  type GovernmentMembershipFactionRow,
-  type IndexChartType,
-  type IndexDataRow,
-  type IndexRow,
-  type KnessetFaction,
-  type KnessetPerson,
-  type OfficeDashboardOfficeRow,
-} from './supabase'
+import { supabase, supabaseConfigError } from './supabase'
+import type {
+  GovernmentAppointmentRow,
+  GovernmentMembershipFactionRow,
+  IndexChartType,
+  IndexDataRow,
+  IndexRow,
+  KnessetFaction,
+  KnessetPerson,
+  OfficeDashboardOfficeRow,
+} from './dbTypes'
 import { OFFICE_INDEX_ICON_BY_NAME } from './officeIndexIconMap'
 
 /** PostgREST default page size; office dashboard series exceed one page. */
@@ -944,29 +944,4 @@ export async function fetchOfficeDashboard(): Promise<OfficeDashboardResult> {
     )
 
   return { offices: result, primeMinisterHistory, error: null }
-}
-
-export function formatIndexValue(value: number | null | undefined): string {
-  if (value === null || value === undefined || !Number.isFinite(value)) {
-    return '—'
-  }
-  const abs = Math.abs(value)
-  if (abs >= 1_000_000_000) {
-    return `${(value / 1_000_000_000).toFixed(1)}B`
-  }
-  if (abs >= 1_000_000) {
-    return `${(value / 1_000_000).toFixed(1)}M`
-  }
-  if (abs >= 1_000) {
-    return value.toLocaleString('he-IL', { maximumFractionDigits: 1 })
-  }
-  return Number.isInteger(value) ? String(value) : value.toFixed(1)
-}
-
-export function formatPercentChange(value: number | null | undefined): string {
-  if (value === null || value === undefined || !Number.isFinite(value)) {
-    return ''
-  }
-  const arrow = value > 0 ? '▲' : value < 0 ? '▼' : ''
-  return `${arrow}${Math.abs(value).toFixed(1)}%`
 }

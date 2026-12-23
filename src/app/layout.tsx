@@ -1,6 +1,7 @@
 import localFont from 'next/font/local'
 import type { Metadata, Viewport } from 'next'
 import { Analytics } from '@vercel/analytics/next'
+import { QueryProvider } from '@/components/QueryProvider'
 import {
   getDefaultOgImageUrl,
   getFacebookAppId,
@@ -82,7 +83,7 @@ export default function RootLayout({
   return (
     <html lang="he" dir="rtl" className={heebo.variable}>
       <body className={heebo.className}>
-        {children}
+        <QueryProvider>{children}</QueryProvider>
         <Analytics />
       </body>
     </html>

@@ -3,7 +3,7 @@
 import { useId, useState, type CSSProperties } from 'react'
 import { formatNumber } from '../../charts/chartMath'
 import { formatValue } from '../../home/homeIndexes'
-import { getInitials, tintColor } from '../../../lib/hemicycle'
+import { getInitials, tintColor } from '../../../lib/personDisplay'
 import type { DashboardIndex, EraMode } from './dashboardModel'
 import { changeTone, type EraAverage } from './dashboardStats'
 import './era-averages.css'

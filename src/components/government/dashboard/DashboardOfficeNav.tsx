@@ -9,7 +9,7 @@ import {
   type CSSProperties,
   type KeyboardEvent,
 } from 'react'
-import { getInitials } from '../../../lib/hemicycle'
+import { getInitials } from '../../../lib/personDisplay'
 import { shortOfficeName, type DashboardOffice } from './dashboardModel'
 import './office-nav.css'
 

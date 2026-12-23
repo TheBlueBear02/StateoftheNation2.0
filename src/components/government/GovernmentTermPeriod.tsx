@@ -1,7 +1,7 @@
 'use client'
 
 import { formatGovernmentDate } from '../../lib/governmentTermFormat'
-import type { GovernmentOption } from '../../lib/supabase'
+import type { GovernmentOption } from '../../lib/dbTypes'
 
 type GovernmentTermPeriodProps = {
   government: GovernmentOption | null

@@ -6,11 +6,3 @@ export function formatGovernmentDate(value: string | null): string {
     year: 'numeric',
   }).format(new Date(value))
 }
-
-/** Single line legacy (pyramid): end–start with en-dash. */
-export function formatGovernmentPeriod(
-  startDate: string | null,
-  endDate: string | null,
-): string {
-  return `${endDate ? formatGovernmentDate(endDate) : 'היום'}–${formatGovernmentDate(startDate)}`
-}

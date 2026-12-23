@@ -1,4 +1,4 @@
-import './OfficeErasBar.css'
+import './MinisterTooltip.css'
 
 const PLACEHOLDER_SRC = '/images/offices/minister_placeholder.svg'
 /** About half the card's width, so it stays inside the chart box. */

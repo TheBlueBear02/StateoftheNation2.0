@@ -1,8 +1,10 @@
 'use client'
 
 import { useMemo, useState, type MouseEvent } from 'react'
-import type { FactionGroup } from '../../lib/hemicycle'
-import { getInitials, resolveFactionColor, tintColor } from '../../lib/hemicycle'
+import type { FactionGroup } from '../../lib/factionGroups'
+
+import { getInitials, resolveFactionColor, tintColor } from '../../lib/personDisplay'
+
 import type { KnessetMember } from '../../hooks/useKnessetMembers'
 import type { MemberSortMode } from '../../lib/memberSort'
 import { formatTenureDays, formatTenureYears } from '../../lib/knessetTenure'

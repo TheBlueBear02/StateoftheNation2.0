@@ -2,7 +2,8 @@
 
 import { useEffect, type CSSProperties } from 'react'
 import type { GovMember } from '../../lib/homeGovernment'
-import { getInitials, tintColor } from '../../lib/hemicycle'
+import { getInitials, tintColor } from '../../lib/personDisplay'
+
 import { useReveal } from '../home/useReveal'
 
 type GovernmentLeadPanelProps = {

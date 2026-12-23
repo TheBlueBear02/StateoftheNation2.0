@@ -5,7 +5,8 @@ import {
   calculateAge,
   type ElectionCandidate,
 } from '../../hooks/useElectionCandidates'
-import { getInitials, tintColor } from '../../lib/hemicycle'
+import { getInitials, tintColor } from '../../lib/personDisplay'
+
 import { formatTenureYears } from '../../lib/knessetTenure'
 
 const PAGE_SIZE_DESKTOP = 9

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useLayoutEffect } from 'react'
 import { periodKey } from '../../../lib/adminCoverage'
 import { ADAPTER_FAMILY_HE } from '../../../lib/officeKpiPipeline'
 import { periodWords, timeAgo } from '../adminFormat'
@@ -43,7 +43,9 @@ export function CoverageMatrix({ rows, years, selected, onSelect, saving, onTogg
   const tableRef = useRef<HTMLTableElement>(null)
   const wheelAcc = useRef(0)
   const rowsRef = useRef(rows)
-  rowsRef.current = rows
+  useLayoutEffect(() => {
+    rowsRef.current = rows
+  })
 
   // React registers wheel listeners as passive, so preventDefault needs a native listener.
   useEffect(() => {

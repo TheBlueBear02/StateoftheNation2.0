@@ -18,6 +18,8 @@ export type GovernmentAppointment = {
   factionId: number | null
   factionName: string | null
   factionColor: string | null
+  /** `people.gender` ('זכר' / 'נקבה'); only set where the query loads it. */
+  gender?: string | null
   additionalRoles: string[]
 }
 

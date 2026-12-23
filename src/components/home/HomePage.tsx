@@ -8,10 +8,9 @@ import { useGovernmentMinisters } from '../../hooks/useGovernmentMinisters'
 import { useKnessetCommittees } from '../../hooks/useKnessetCommittees'
 import { useKnessetList } from '../../hooks/useKnessetList'
 import { useKnessetMembers } from '../../hooks/useKnessetMembers'
-import { useOfficeDashboard } from '../../hooks/useOfficeDashboard'
+import { useHomeHotSlides } from '../../hooks/useOfficeDashboard'
 import { useSiteUpdates } from '../../hooks/useSiteUpdates'
 import { buildSeatParties } from '../../lib/homeKnesset'
-import { HOT_INDEX_COUNT, pickHotOfficeIndexes } from '../../lib/hotOfficeIndexes'
 import { CommitteesSection } from './CommitteesSection'
 import { FastFacts, type FastFact } from './FastFacts'
 import { HeroIndexChart, type HeroSlide } from './HeroIndexChart'
@@ -23,8 +22,7 @@ import { KnessetSeats } from './KnessetSeats'
 import { GovernmentSection } from './GovernmentSection'
 import { FaqSection } from './FaqSection'
 import { QuoteSection } from './QuoteSection'
-import { usePeopleGender } from './usePeopleGender'
-import { buildGovSummary } from '../../lib/homeGovernment'
+import { buildGovSummary, genderByPerson } from '../../lib/homeGovernment'
 import { buildHomeSeries, latestFact } from './homeIndexes'
 import './home.css'
 
@@ -32,7 +30,7 @@ import './home.css'
 export function HomePage() {
   const termLabel = useCurrentTermLabel()
   const { items: updates } = useSiteUpdates()
-  const { offices, loading: indexesLoading } = useOfficeDashboard()
+  const { slides: hotSlides, loading: indexesLoading } = useHomeHotSlides()
   const { knessets } = useKnessetList()
   const { governments } = useGovernmentList()
   const activeKnesset = useMemo(
@@ -49,19 +47,18 @@ export function HomePage() {
     officeCount,
     loading: governmentLoading,
   } = useGovernmentMinisters(activeGovernment)
-  const govPersonIds = useMemo(() => [...new Set(appointments.map((a) => a.personId))], [appointments])
-  const genders = usePeopleGender(govPersonIds)
-  const govSummary = useMemo(() => buildGovSummary(appointments, genders), [appointments, genders])
+  const govSummary = useMemo(
+    () => buildGovSummary(appointments, genderByPerson(appointments)),
+    [appointments],
+  )
   const { committees } = useKnessetCommittees(activeKnesset?.id ?? null, activeKnesset != null)
 
   const [active, setActive] = useState(0)
 
   const slides: HeroSlide[] = useMemo(
     () =>
-      pickHotOfficeIndexes(offices, HOT_INDEX_COUNT)
-        .filter((s) => s.index.points.length > 0)
-        .map((s) => ({ series: buildHomeSeries(s), eras: s.office.ministerHistory })),
-    [offices],
+      hotSlides.map((s) => ({ series: buildHomeSeries(s), eras: s.office.ministerHistory })),
+    [hotSlides],
   )
   const series = useMemo(() => slides.map((s) => s.series), [slides])
 

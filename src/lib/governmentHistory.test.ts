@@ -6,7 +6,7 @@ import {
   historyLabelIndexes,
   womenPercent,
 } from './governmentHistory.ts'
-import type { GovernmentOption } from './supabase.ts'
+import type { GovernmentOption } from './dbTypes.ts'
 
 const government: GovernmentOption = {
   id: 38,

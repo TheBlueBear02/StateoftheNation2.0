@@ -74,17 +74,6 @@ export type KnessetStageResult =
     }
   | PipelineError
 
-export type KnessetFullSyncResult =
-  | {
-      ok: true
-      elapsedSeconds: number
-      message: string
-      lastPipelineRunAt: string
-      summary: PipelineRunSummary
-      siteUpdate?: KnessetSiteUpdate | null
-    }
-  | PipelineError
-
 export type KnessetSaveSiteUpdateResult =
   | {
       ok: true
@@ -182,19 +171,6 @@ export async function runKnessetStage(stage: number): Promise<KnessetStageResult
     method: 'POST',
     headers: getEditHeaders(),
     body: JSON.stringify({ stage }),
-  })
-
-  return parseResponse(response)
-}
-
-export async function runKnessetFullSync(): Promise<KnessetFullSyncResult> {
-  if (!isDev) {
-    return devOnlyError()
-  }
-
-  const response = await fetch('/api/knesset/pipeline/sync-full', {
-    method: 'POST',
-    headers: getEditHeaders(),
   })
 
   return parseResponse(response)

@@ -54,11 +54,6 @@ export function getElectionsEditSecret(): string | undefined {
   return getPipelineEditSecret()
 }
 
-/** @deprecated Prefer getPipelineEditSecret — kept as alias for existing callers. */
-export function getKnessetEditSecret(): string | undefined {
-  return getPipelineEditSecret()
-}
-
 /** Ensure an absolute origin URL (bare domains get https://). */
 function normalizeSiteUrl(raw: string): string {
   const trimmed = raw.trim().replace(/\/$/, '')

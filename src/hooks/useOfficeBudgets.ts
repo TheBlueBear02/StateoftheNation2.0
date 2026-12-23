@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
-import { fetchOfficeBudgetSnapshots } from '../lib/fetchOfficeBudgetSnapshots'
 import type { OfficeBudgetSnapshot } from '../lib/governmentOfficeBudget'
+import { fetchOfficeBudgets, officeBudgetsKey } from '../lib/queries/officeBudgets'
+import { useQuery } from './useQuery'
 
 export type UseOfficeBudgetsResult = {
   byOfficeId: Map<number, OfficeBudgetSnapshot>
@@ -9,41 +9,22 @@ export type UseOfficeBudgetsResult = {
   error: string | null
 }
 
+const NO_BY_ID = new Map<number, OfficeBudgetSnapshot>()
+const NO_BY_NAME = new Map<string, OfficeBudgetSnapshot>()
+
+/**
+ * Budget series for every office. The data covers all offices, so it is fetched once and
+ * shared; it waits until the caller has offices to show (`officeIds` not empty).
+ */
 export function useOfficeBudgets(officeIds: number[]): UseOfficeBudgetsResult {
-  const [byOfficeId, setByOfficeId] = useState<Map<number, OfficeBudgetSnapshot>>(new Map())
-  const [byOfficeName, setByOfficeName] = useState<Map<string, OfficeBudgetSnapshot>>(new Map())
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  // The fetch returns every office's budgets, so it runs once and not again per government.
-  const enabled = officeIds.length > 0
-
-  useEffect(() => {
-    let cancelled = false
-
-    if (!enabled) {
-      setByOfficeId(new Map())
-      setByOfficeName(new Map())
-      setLoading(false)
-      setError(null)
-      return
-    }
-
-    void (async () => {
-      setLoading(true)
-      setError(null)
-      const result = await fetchOfficeBudgetSnapshots()
-      if (cancelled) return
-      setByOfficeId(result.byOfficeId)
-      setByOfficeName(result.byOfficeName)
-      setError(result.error)
-      setLoading(false)
-    })()
-
-    return () => {
-      cancelled = true
-    }
-  }, [enabled])
-
-  return { byOfficeId, byOfficeName, loading, error }
+  const { data, loading, error } = useQuery(
+    officeIds.length > 0 ? officeBudgetsKey : null,
+    fetchOfficeBudgets,
+  )
+  return {
+    byOfficeId: data?.byOfficeId ?? NO_BY_ID,
+    byOfficeName: data?.byOfficeName ?? NO_BY_NAME,
+    loading,
+    error,
+  }
 }
