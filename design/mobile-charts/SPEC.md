@@ -16,7 +16,7 @@ Shared inline layout (phone, ≤ 899px): title + office/subtitle + 44×44 expand
 Desktop inline (≥ 900px): same structure, chart 300px, 6 y-ticks, readout items in one row.
 
 Per type:
-- **Bar** – latest bar is selected by default. Touch/drag/hover/arrow keys move the selection; selected bar = #4890fd, others #bcd3fb; value labels on all bars only when the bar is ≥ 44px wide (phone) or 34px (desktop), otherwise selected + none. Readout: value, unit, period, and % change vs previous period. Range: 5 / 10 / all years. Y axis starts at 0.
+- **Bar** – no bar is selected until the reader points at one (changed 12.2026; it was the latest bar). Touch/drag/hover/arrow keys move the selection; selected bar = #4890fd, others #bcd3fb; value labels on all bars only when the bar is ≥ 44px wide (phone) or 34px (desktop), otherwise selected + none. Readout: value, unit, period, and % change vs previous period. Range: 5 / 10 / all years. Y axis starts at 0.
 - **Line** – scrub shows a dashed vertical guide + dot; readout like bar (monthly period, % vs previous month). Range 5y / 10y / all (months). Y axis auto (not zero based); x-labels = Januaries, thinned.
 - **Donut** – tap a slice **or** a legend row (rows are 44px, 2 columns on phones); selected slice is pulled out 7px, centre shows value + name, readout shows name, seats, % of 120. Prev/next buttons and arrow keys cycle slices. No range toggle. Never rely on colour alone: the legend rows and table carry names and numbers (see open issue on palette).
 - **Multi-series** – scrub moves one vertical guide; the readout lists **all visible series** at that point in fixed order (name + value, 3 columns on phone, 5 on desktop; hidden series show "—"). Legend chips toggle series (`aria-pressed`, min 1 visible, y-domain re-fits). Range 4 / 8 weeks / all. A series with missing early values (e.g. a party that appeared later) draws from its first value; table shows "—".
@@ -34,7 +34,7 @@ Redraw: the chart is plain SVG sized from its container (a `ResizeObserver` on t
 
 ## 3. Interaction details
 - Touch: `touch-action: pan-y` on the chart host, so horizontal drag scrubs and vertical drag still scrolls the page. Use Pointer Events (`pointerdown` + capture, `pointermove`, `pointerup/cancel`). Mouse: hover selects without pressing.
-- Selection never disappears (no tooltip that vanishes on release); the readout is fixed above the chart, so the finger never covers it.
+- A touch selection stays after release and clears on a press elsewhere; a mouse selection clears when the pointer leaves the chart (changed 12.2026); the readout is fixed above the chart, so the finger never covers it.
 - Prev/next buttons (44×44) in the readout allow precise stepping; chevrons are SVG (text chevrons get mirrored in RTL).
 - Range change resets selection to the latest point of the new window.
 - Chart numbers use tabular figures (`font-variant-numeric: tabular-nums`).

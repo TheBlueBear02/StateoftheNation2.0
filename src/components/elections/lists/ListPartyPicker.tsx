@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
-import type { ElectionParty } from '../../../lib/supabase'
-import { getInitials } from '../../../lib/hemicycle'
+import type { ElectionParty } from '../../../lib/dbTypes'
+import { getInitials } from '../../../lib/personDisplay'
+
 
 type ListPartyPickerProps = {
   parties: ElectionParty[]

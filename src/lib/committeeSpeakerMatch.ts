@@ -176,7 +176,7 @@ function firstStaffNameFromBody(body: string): string | null {
       continue
     }
     // Drop trailing role notes ("שם – יועמ״ש").
-    text = text.replace(/\s*[–—\-].*$/u, '').trim()
+    text = text.replace(/\s*[–—-].*$/u, '').trim()
     text = text.replace(SPEAKER_PREFIX_RE, '').trim()
     text = normalizeSpeakerText(text)
     if (!text || text.length < 2) {
@@ -392,7 +392,7 @@ export function normalizeProtocolSectionHeader(header: string): string {
   return header
     .replace(/[\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/gu, '')
     .replace(/[\u0591-\u05C7]/gu, '')
-    .replace(/^[\s<"«『【\[]+|[\s>"»』】\]]+$/gu, '')
+    .replace(/^[\s<"«『【[]+|[\s>"»』】\]]+$/gu, '')
     .replace(/[:：.。־–—-]+$/gu, '')
     .trim()
 }

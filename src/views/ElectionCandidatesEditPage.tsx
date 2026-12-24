@@ -17,7 +17,8 @@ import {
   type ElectionCandidate,
 } from '../hooks/useElectionCandidates'
 import { useElectionParties } from '../hooks/useElectionParties'
-import { getInitials, tintColor } from '../lib/hemicycle'
+import { getInitials, tintColor } from '../lib/personDisplay'
+
 import { updateElectionCandidate } from '../lib/updateElectionCandidate'
 import { deleteElectionCandidate } from '../lib/deleteElectionCandidate'
 import { unlinkElectionCandidatePerson } from '../lib/unlinkElectionCandidatePerson'
@@ -457,7 +458,7 @@ function EditableCandidateCard({
 
   const previewImage = draft.imageUrl.trim() || null
   const displayName = draft.fullName || candidate.fullName
-  const missingFields = useMemo(() => getMissingFields(draft), [draft])
+  const missingFields = getMissingFields(draft)
   const pipelineRunning = pipelineState.status === 'running'
   const showEnrichButton =
     isDev &&

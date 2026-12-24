@@ -4,14 +4,9 @@ import {
   resolvePartyBranding,
   type PartyBranding,
 } from '../lib/pollChartData'
-import {
-  ACTIVE_ELECTION_YEAR,
-  supabase,
-  supabaseConfigError,
-  type PartyBloc,
-  type PartyLineageRow,
-  type PollAggregateRow,
-} from '../lib/supabase'
+import { supabase, supabaseConfigError } from '../lib/supabase'
+import { ACTIVE_ELECTION_YEAR } from '../lib/constants'
+import type { PartyBloc, PartyLineageRow, PollAggregateRow } from '../lib/dbTypes'
 
 export type AggregateMethod = 'weighted' | 'last3'
 

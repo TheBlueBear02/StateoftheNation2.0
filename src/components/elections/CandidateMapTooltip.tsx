@@ -1,4 +1,5 @@
-import { getInitials, tintColor } from '../../lib/hemicycle'
+import { getInitials, tintColor } from '../../lib/personDisplay'
+
 import { formatTenureYears } from '../../lib/knessetTenure'
 
 export type CandidateMapTooltipPerson = {

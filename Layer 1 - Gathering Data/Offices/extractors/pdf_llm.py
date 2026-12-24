@@ -283,6 +283,10 @@ def items_to_observations(
             value = float(item["value"])
         except (KeyError, TypeError, ValueError):
             continue
+        # documents.yaml `scale`: the site's unit differs from the document's (Gini 0.3692 → 36.92).
+        scale = spec.indexes[key].get("scale")
+        if scale is not None:
+            value = round(value * float(scale), 6)
         hist = history_by_key.get(key) or []
         if not _plausible_vs_history(value, period, hist, frequency=entry.frequency):
             log.warning(

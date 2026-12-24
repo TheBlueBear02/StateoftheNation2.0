@@ -36,7 +36,7 @@ def backtest():
     return by_key
 
 
-@pytest.mark.parametrize("key", [22, 24, 25, 27, 33, 37, 50])
+@pytest.mark.parametrize("key", [22, 23, 24, 25, 27, 33, 37, 50, 70])
 def test_ministry_budgets_match_history_exactly(backtest, key):
     assert backtest[key]["same"] >= 9
     assert backtest[key]["revision"] == 0

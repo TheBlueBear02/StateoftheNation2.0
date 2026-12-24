@@ -100,6 +100,18 @@ def test_obudget_skips_unfinished_year(fixture_json):
     ]
 
 
+def test_obudget_subtracts_nested_sections():
+    entry = ENTRIES[70]
+    rows = [
+        {"year": 2025, "code": "0004", "value": 100.0},
+        {"year": 2025, "code": "00045203", "value": 10.0},
+        {"year": 2025, "code": "00045212", "value": 20.0},
+        {"year": 2025, "code": "00045213", "value": 5.0},
+    ]
+    obs = obudget_obs(FetchTask(entry, since=date(2025, 1, 1)), rows, "q")
+    assert [(o.period.year, o.value) for o in obs] == [(2025, 65.0)]
+
+
 def test_obudget_query_is_injection_safe():
     assert "raw_budget" in build_query(["0020"], "net_executed", 2020)
     with pytest.raises(AdapterError):
@@ -252,6 +264,16 @@ def test_failing_adapter_is_isolated():
     assert "obudget" in result.errors
     assert {r["status"] for r in result.state_rows if r["index_id"] == 22} == {"error"}
     assert {r["status"] for r in result.state_rows if r["index_id"] == 56} <= {"checking", "overdue"}
+
+
+def test_documents_on_skips_doc_keys_without_a_spec():
+    # cbs_education_yearbook is in kpi_sources.yaml but not documents.yaml: it must be
+    # listed as no_adapter, not sent to the document adapter (which raises unknown doc_key).
+    result = run(OfflineStore(), list(ENTRIES.values()), date(2026, 12, 25), plan_only=True,
+                 enable_documents=True)
+    by_key = {it.entry.key: it for it in result.items}
+    assert by_key[35].reason == "no_adapter"
+    assert by_key[57].reason != "no_adapter"
 
 
 def test_plan_only_offline_covers_all_entries():

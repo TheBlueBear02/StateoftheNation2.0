@@ -16,6 +16,7 @@ export const HOT_INDEX_PICKS: readonly (string | number)[] = [
   'הרוגים בתאונות דרכים',
   'החוב הממשלתי',
   11, // תקציב — Education ministry (name is not unique across offices)
+  42, // מדד מחירי הדירות — Ministry of Finance (monthly line)
 ]
 
 export type HotOfficeIndexSlide = {

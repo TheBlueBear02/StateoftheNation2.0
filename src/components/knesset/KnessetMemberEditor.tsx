@@ -10,7 +10,7 @@ import {
   type MembershipEdit,
 } from '../../hooks/useKnessetMembershipEdits'
 import { useKnessetFactions } from '../../hooks/useKnessetFactions'
-import type { KnessetOption } from '../../lib/supabase'
+import type { KnessetOption } from '../../lib/dbTypes'
 import { MEMBER_EDIT_MIGRATION } from '../../lib/knessetMemberEdit'
 import {
   updateKnessetMember,

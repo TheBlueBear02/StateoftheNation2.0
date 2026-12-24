@@ -13,8 +13,6 @@ export const PERSON_MANUAL_FIELDS = [
   'twitter_handle',
 ] as const
 
-export type PersonManualField = (typeof PERSON_MANUAL_FIELDS)[number]
-
 const MANUAL_FIELD_SET = new Set<string>(PERSON_MANUAL_FIELDS)
 const GENDERS = new Set(['זכר', 'נקבה'])
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/

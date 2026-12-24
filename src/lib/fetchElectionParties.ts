@@ -1,13 +1,13 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import {
-  ACTIVE_ELECTION_YEAR,
-  type ElectionOption,
-  type ElectionParty,
-  type ElectionPartyLeader,
-  type ElectionLeaderCandidateRow,
-  type ElectionPartyRow,
-  type ElectionRow,
-} from './supabase'
+import { ACTIVE_ELECTION_YEAR } from './constants'
+import type {
+  ElectionOption,
+  ElectionParty,
+  ElectionPartyLeader,
+  ElectionLeaderCandidateRow,
+  ElectionPartyRow,
+  ElectionRow,
+} from './dbTypes'
 
 function normalizeElection(row: ElectionRow): ElectionOption {
   return {

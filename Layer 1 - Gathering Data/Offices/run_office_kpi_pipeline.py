@@ -20,7 +20,8 @@ Usage:
 
 Env: SUPABASE_URL, SUPABASE_SERVICE_KEY (not needed with --offline),
      OPENAI_API_KEY (PDF LLM + homepage headline),
-     OFFICE_KPI_DOCUMENTS=true (opt-in document sources; same as --documents),
+     OFFICE_KPI_DOCUMENTS=true (opt-in document sources; same as --documents)
+       or a list of sources: OFFICE_KPI_DOCUMENTS=iaa_monthly_stats,
      OFFICE_KPI_DOC_FIXTURES=/path (optional local {doc_key}.pdf overrides),
      PIPELINE_RUN_SOURCE.
 """
@@ -46,6 +47,8 @@ sys.path.insert(0, str(LAYER1))
 
 from adapters import ADAPTERS, FAMILY_ORDER, with_documents  # noqa: E402
 from adapters.base import FetchTask  # noqa: E402
+from adapters.document import enabled_doc_keys  # noqa: E402
+from documents_registry import load_documents  # noqa: E402
 from extractors.pdf_llm import reset_llm_budget  # noqa: E402
 from models import Candidate, Observation  # noqa: E402
 from periods import next_period, period_of, to_site  # noqa: E402
@@ -94,6 +97,7 @@ def build_candidates(
     key_to_id: dict[int, int],
     history: dict[int, list[tuple[date, float]]],
     today: date,
+    approved_tables: set[int] | None = None,
 ) -> list[Candidate]:
     # Last observation wins per (key, period)
     latest_obs: dict[tuple[int, date], Observation] = {}
@@ -125,7 +129,9 @@ def build_candidates(
             kind=kind,
             previous_value=prev,
         )
-        cand = validate(cand, entry, series, today)
+        cand = validate(
+            cand, entry, series, today, table_approved=index_id in (approved_tables or ())
+        )
         out.append(cand)
         if not cand.rejected and cand.kind != "same":
             series[:] = sorted([(d, v) for d, v in series if d != recorded_at] + [(recorded_at, obs.value)])
@@ -143,6 +149,7 @@ def run(
     backtest: bool = False,
     adapters: dict | None = None,
     enable_documents: bool | None = None,
+    save_documents: bool = True,
 ) -> RunResult:
     entries_by_key = {e.key: e for e in entries}
 
@@ -169,7 +176,7 @@ def run(
         if enable_documents or "document" in ADAPTERS:
             adapters = with_documents(
                 True,
-                store=store,
+                store=store if save_documents else None,  # a dry run uploads nothing
                 history_by_key=history_by_key,
                 filled_months_by_key=filled_months_by_key,
                 force_refresh=force or backtest,
@@ -188,12 +195,21 @@ def run(
             dates.append(staged[index_id])
         latest_by_key[e.key] = period_of(max(dates), e.frequency) if dates else None
 
+    implemented = set(adapters)
+    doc_keys = None if enable_documents else enabled_doc_keys()
+    if "document" in implemented:
+        # A document source runs only when documents.yaml describes it; the rest stay
+        # "no_adapter" (listed in the report) instead of failing the night.
+        described = set(load_documents())
+        implemented.remove("document")
+        implemented |= {f"document:{k}" for k in (described if doc_keys is None else doc_keys & described)}
+
     items = plan(
         entries,
         latest_by_key,
         states,
         today,
-        set(adapters),
+        implemented,
         force=force or backtest,
         only_keys=only_keys,
     )
@@ -227,7 +243,9 @@ def run(
             log.exception("[%s] adapter failed", family)
             result.errors[family] = f"{type(exc).__name__}: {exc}"
 
-    result.candidates = build_candidates(observations, entries_by_key, key_to_id, history, today)
+    result.candidates = build_candidates(
+        observations, entries_by_key, key_to_id, history, today, store.approved_tables(ids)
+    )
 
     targets = {it.entry.key: it.target for it in due}
     for c in result.candidates:
@@ -370,6 +388,7 @@ def main(argv: list[str] | None = None) -> int:
         plan_only=args.plan_only,
         backtest=args.backtest,
         enable_documents=True if args.documents else None,
+        save_documents=not dry,
     )
     entries_by_key = {e.key: e for e in entries}
 

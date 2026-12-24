@@ -372,6 +372,7 @@ Records each person's ministerial appointment in a specific government.
 | `is_current` | boolean | OData `IsCurrent` mirror — government page filters by appointment date ranges, not this flag |
 | `is_acting` | boolean | Not in OData. Set false on insert only; sync does not overwrite a curated value |
 | `duty_desc` | text | Role description from OData |
+| `position_type_id` | integer | OData `PositionID` (`KNS_Position.Id`). 39/57 minister; 40/59/285079/285080 deputy minister. The site uses it to recognise deputies when `duty_desc` is unclear. Added by `schema_minister_appointment_position_type.sql`; the sync skips it until the column exists |
 | `created_at` | timestamptz | Row creation timestamp |
 
 **Data source:** `load_all_knesset_data.py` → Knesset OData `KNS_PersonToPosition`, filtered to rows where both `GovernmentNum` and `GovMinistryID` are non-null (ministerial roles).
@@ -405,7 +406,7 @@ KPI definitions attached to a government office. Each index defines one trackabl
 
 **Data source:** Curated. Seeded from the old Flask `sn.db` by `Layer 1 - Gathering Data/knesset/seed_office_dashboard.py` (idempotent upsert by `office_id` + `name`). Definitions are curated; data points are refreshed by the office KPI pipeline.
 
-**Used by:** `/government/dashboard` via `fetchOfficeDashboard.ts`.
+**Used by:** `/government/dashboard` via `fetchOfficeDashboard.ts`, and the `/government` budget treemap via the shown **תקציב** indexes. Those series are Open Budget `net_executed` through 2025. Transport is sections `0040` + `0079`.
 
 ---
 

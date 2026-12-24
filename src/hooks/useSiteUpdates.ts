@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useState } from 'react'
-import { supabase, supabaseConfigError } from '../lib/supabase'
+import { useMemo } from 'react'
+import { collapseRepeatedUpdates } from '../lib/siteUpdateDedupe'
+import {
+  fetchSiteUpdates,
+  siteUpdatesKey,
+  type SiteUpdateRow,
+} from '../lib/queries/siteUpdates'
+import { useQuery } from './useQuery'
 
-export type SiteUpdateRow = {
-  id: number
-  event_type: string
-  headline: string
-  href: string
-  occurred_at: string
-}
+export type { SiteUpdateRow }
 
 const TARGET_COUNT = 10
 const JERUSALEM_TZ = 'Asia/Jerusalem'
@@ -70,9 +70,9 @@ export function formatSiteUpdateWhen(occurredAt: string): string | null {
   return `${Number(day)}.${Number(month)}`
 }
 
-/** Map DB rows to strip items (newest first, capped at TARGET_COUNT). */
+/** Map DB rows to strip items (newest first, one per headline per day, capped at TARGET_COUNT). */
 export function mapSiteUpdateItems(rows: SiteUpdateRow[]): NewsStripItem[] {
-  return rows.slice(0, TARGET_COUNT).map((row) => ({
+  return collapseRepeatedUpdates(rows).slice(0, TARGET_COUNT).map((row) => ({
     key: `update-${row.id}`,
     headline: row.headline,
     href: row.href,
@@ -81,41 +81,7 @@ export function mapSiteUpdateItems(rows: SiteUpdateRow[]): NewsStripItem[] {
 }
 
 export function useSiteUpdates() {
-  const [items, setItems] = useState<NewsStripItem[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-
-  const refetch = useCallback(async () => {
-    if (!supabase) {
-      setError(supabaseConfigError)
-      setItems([])
-      setLoading(false)
-      return
-    }
-
-    setLoading(true)
-    setError(null)
-
-    const { data, error: queryError } = await supabase
-      .from('site_updates')
-      .select('id, event_type, headline, href, occurred_at')
-      .order('occurred_at', { ascending: false })
-      .limit(TARGET_COUNT)
-
-    if (queryError) {
-      setError(queryError.message)
-      setItems([])
-      setLoading(false)
-      return
-    }
-
-    setItems(mapSiteUpdateItems((data ?? []) as SiteUpdateRow[]))
-    setLoading(false)
-  }, [])
-
-  useEffect(() => {
-    void refetch()
-  }, [refetch])
-
+  const { data, loading, error, refetch } = useQuery(siteUpdatesKey, fetchSiteUpdates)
+  const items = useMemo(() => mapSiteUpdateItems(data ?? []), [data])
   return { items, loading, error, refetch }
 }

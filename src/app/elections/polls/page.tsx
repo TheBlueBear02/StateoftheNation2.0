@@ -4,7 +4,7 @@ import { fetchPolls } from '@/lib/fetchPolls'
 import { computeLastNAverage, type PartySeatAverage } from '@/lib/pollChartData'
 import { getSiteUrl } from '@/lib/runtimeEnv'
 import { createServerSupabaseClient } from '@/lib/supabaseServer'
-import type { PartyBloc } from '@/lib/supabase'
+import type { PartyBloc } from '@/lib/dbTypes'
 import { ElectionsPollsPage } from '@/views/ElectionsPollsPage'
 
 export const metadata: Metadata = {

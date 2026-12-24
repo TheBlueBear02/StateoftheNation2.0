@@ -64,7 +64,7 @@ export function releaseWindow(
   const year =
     new Date(`${targetIso.slice(0, 10)}T00:00:00Z`).getUTCFullYear() +
     Number(release.year_offset ?? 1)
-  let start = mmdd(year, startS)
+  const start = mmdd(year, startS)
   let end = mmdd(year, endS)
   if (end < start) {
     end = mmdd(year + 1, endS)

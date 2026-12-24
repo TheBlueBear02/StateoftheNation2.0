@@ -2,10 +2,13 @@
 
 params:
   codes: budget section codes summed per year (e.g. ["0020"] = Ministry of Education)
+  subtract: optional codes removed from that yearly sum (nested sections that
+    belong to another office, e.g. diaspora inside the Prime Minister's Office)
   field: raw_budget column, default "net_executed" (actual spending)
 
 Only years where every requested code has a non-null value are emitted, so an
 in-progress year (executed not published yet) never produces a partial total.
+A subtract code that is missing for a year is treated as zero.
 
 Access note: bare GETs to /api/query return HTTP 200 with ``status: ["Bot detected"]``
 and empty rows. A short session warm-up against the site origin (browser-like
@@ -54,8 +57,16 @@ def build_query(codes: list[str], field: str, since_year: int) -> str:
     )
 
 
+def task_codes(task: FetchTask) -> list[str]:
+    codes = [str(c) for c in task.entry.params["codes"]]
+    for code in task.entry.params.get("subtract") or []:
+        codes.append(str(code))
+    return codes
+
+
 def to_observations(task: FetchTask, rows: list[dict], query: str) -> list[Observation]:
     codes = [str(c) for c in task.entry.params["codes"]]
+    subtract = [str(c) for c in task.entry.params.get("subtract") or []]
     by_year: dict[int, dict[str, float | None]] = {}
     for r in rows:
         by_year.setdefault(int(r["year"]), {})[str(r["code"])] = r.get("value")
@@ -64,6 +75,12 @@ def to_observations(task: FetchTask, rows: list[dict], query: str) -> list[Obser
         if any(vals.get(c) is None for c in codes):
             continue
         total = sum(float(vals[c]) for c in codes)
+        for code in subtract:
+            extra = vals.get(code)
+            if extra is not None:
+                total -= float(extra)
+        if total <= 0:
+            continue
         period = date(year, 1, 1)
         if period < task.since:
             continue
@@ -75,7 +92,7 @@ def to_observations(task: FetchTask, rows: list[dict], query: str) -> list[Obser
                 raw_value=str(total),
                 source_url=f"{ORIGIN}/i/budget/{codes[0]}/{year}",
                 method="api",
-                evidence={"codes": codes, "query": query},
+                evidence={"codes": codes, "subtract": subtract, "query": query},
             )
         )
     return out
@@ -141,11 +158,10 @@ class ObudgetAdapter:
             seen: set[str] = set()
             since_year = min(t.since.year for t in group)
             for t in group:
-                for c in t.entry.params["codes"]:
-                    cs = str(c)
-                    if cs not in seen:
-                        seen.add(cs)
-                        all_codes.append(cs)
+                for c in task_codes(t):
+                    if c not in seen:
+                        seen.add(c)
+                        all_codes.append(c)
             query = build_query(all_codes, field, since_year)
             payload = _query(session, query)
             status = payload.get("status") or []
@@ -156,7 +172,7 @@ class ObudgetAdapter:
                 )
             rows = payload.get("rows") or []
             for t in group:
-                codes = {str(c) for c in t.entry.params["codes"]}
+                codes = set(task_codes(t))
                 subset = [r for r in rows if str(r.get("code")) in codes]
                 out.extend(to_observations(t, subset, query))
         return out

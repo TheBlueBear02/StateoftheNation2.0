@@ -10,7 +10,7 @@ import {
   type BordersPartyColumn,
 } from '../lib/governmentBorders'
 import { supabase, supabaseConfigError } from '../lib/supabase'
-import type { ElectionPartyLeader } from '../lib/supabase'
+import type { ElectionPartyLeader } from '../lib/dbTypes'
 import { usePolls } from './usePolls'
 
 export type UseGovernmentBordersDataResult = {

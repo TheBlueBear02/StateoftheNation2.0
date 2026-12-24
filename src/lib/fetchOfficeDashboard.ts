@@ -1,24 +1,95 @@
-import { resolveFactionColor } from './hemicycle'
+import { resolveFactionColor } from './personDisplay'
+
 import {
   classifyGovernmentRole,
   normalizeGovernmentDutyDesc,
 } from './governmentStructure'
-import {
-  supabase,
-  supabaseConfigError,
-  type GovernmentAppointmentRow,
-  type GovernmentMembershipFactionRow,
-  type IndexChartType,
-  type IndexDataRow,
-  type IndexRow,
-  type KnessetFaction,
-  type KnessetPerson,
-  type OfficeDashboardOfficeRow,
-} from './supabase'
+import { supabase, supabaseConfigError } from './supabase'
+import type {
+  GovernmentAppointmentRow,
+  GovernmentMembershipFactionRow,
+  IndexChartType,
+  IndexDataRow,
+  IndexRow,
+  KnessetFaction,
+  KnessetPerson,
+  OfficeDashboardOfficeRow,
+} from './dbTypes'
 import { OFFICE_INDEX_ICON_BY_NAME } from './officeIndexIconMap'
+import { officeBudgetMatchKeys } from './governmentOfficeBudget'
+import {
+  buildMinisterTimeline,
+  ministryNameWords,
+  sameMinistryLineage,
+  type MinisterSpan,
+} from './officeMinisterTimeline'
+import { buildFactionMap, normalizeAppointments } from './queries/governmentMinisters'
 
 /** PostgREST default page size; office dashboard series exceed one page. */
 const INDEX_DATA_PAGE_SIZE = 1000
+/** Ids per `.in()` filter, so the request URL stays short. */
+const ID_CHUNK = 200
+const PRIME_MINISTER_OFFICE = 'משרד ראש הממשלה'
+
+type OfficeNameRow = { id: number; name: string | null; knesset_category_name: string | null }
+
+/** Every row of a query, past the PostgREST cap; `page` must order its rows. */
+async function fetchAllPages<T>(
+  page: (
+    from: number,
+    to: number,
+  ) => PromiseLike<{ data: unknown[] | null; error: { message: string } | null }>,
+): Promise<{ rows: T[]; error: string | null }> {
+  const rows: T[] = []
+  for (let from = 0; ; from += INDEX_DATA_PAGE_SIZE) {
+    const { data, error } = await page(from, from + INDEX_DATA_PAGE_SIZE - 1)
+    if (error) return { rows: [], error: error.message }
+    const chunk = (data ?? []) as T[]
+    rows.push(...chunk)
+    if (chunk.length < INDEX_DATA_PAGE_SIZE) return { rows, error: null }
+  }
+}
+
+/** Security ministries are matched only by their alias list, never by shared words. */
+function isSecurityMinistry(name: string): boolean {
+  return officeBudgetMatchKeys(name).includes('משטרה')
+}
+
+/**
+ * Office rows (in any government) that are the same ministry as `officeName`: the
+ * renamed-office rules that match it to its budget, plus older and newer names whose
+ * words start one another (משרד התחבורה, משרד החינוך והתרבות). Always includes `officeId`.
+ */
+export function ministerTimelineOfficeIds(
+  officeRows: readonly OfficeNameRow[],
+  officeId: number,
+  officeName: string,
+): number[] {
+  const keys = officeBudgetMatchKeys(officeName)
+  const security = isSecurityMinistry(officeName)
+  const ids = new Set([officeId])
+  for (const row of officeRows) {
+    const name = row.name?.trim() ?? ''
+    const category = row.knesset_category_name?.trim() ?? ''
+    const shown = category || name
+    const byKeys =
+      (keys.includes(name) || keys.includes(category)) &&
+      officeBudgetMatchKeys(shown).some((key) => keys.includes(key))
+    const byLineage =
+      !security &&
+      [name, category].some(
+        (candidate) =>
+          candidate && !isSecurityMinistry(candidate) && sameMinistryLineage(candidate, officeName),
+      )
+    if (byKeys || byLineage) ids.add(row.id)
+  }
+  return [...ids]
+}
+
+/** First word of a ministry name, to narrow the office rows to load for `ministerTimelineOfficeIds`. */
+export function ministryNameSearchWord(officeName: string): string | null {
+  return ministryNameWords(officeName)[0] ?? null
+}
 
 /**
  * Fetch all index_data rows for the given index ids, paging past the ~1000-row
@@ -98,7 +169,8 @@ export type OfficeDashboardMinisterEra = {
   factionName: string | null
   factionColor: string | null
   startDate: string
-  endDate: string
+  /** null while the person still serves. */
+  endDate: string | null
 }
 
 export type OfficeDashboardPoint = {
@@ -209,7 +281,7 @@ function officeDisplayName(row: OfficeDashboardOfficeRow): string {
 
 function displayOrderRank(name: string): number {
   const idx = OFFICE_DASHBOARD_DISPLAY_ORDER.findIndex((needle) =>
-    name.includes(needle),
+    portfolioMatchTerms(needle).some((term) => name.includes(term)),
   )
   return idx === -1 ? 99 : idx
 }
@@ -305,8 +377,8 @@ function appointmentMatchesOffice(
   if (!apptName) return false
 
   for (const needle of OFFICE_DASHBOARD_DISPLAY_ORDER) {
-    if (!officeName.includes(needle)) continue
     const terms = portfolioMatchTerms(needle)
+    if (!terms.some((term) => officeName.includes(term))) continue
     if (terms.some((term) => apptName.includes(term))) {
       return true
     }
@@ -319,6 +391,9 @@ function ministerRank(row: GovernmentAppointmentRow): number {
   if (duty.startsWith('סגן') || duty.startsWith('סגנית')) return 40
   if (duty.includes('ממלא מקום') || duty.includes('מ"מ') || row.is_acting) return 30
   if (duty.startsWith('שר נוסף') || duty.startsWith('שרה נוספת')) return 20
+  // The Knesset sometimes sends a placeholder such as "." as the role: it must
+  // not outrank, or enter the timeline beside, someone titled שר.
+  if (duty && !/\p{L}/u.test(duty)) return 35
   return 0
 }
 
@@ -361,8 +436,9 @@ function pickMinisterForOffice(
 
 function portfolioNeedle(officeName: string): string | null {
   return (
-    OFFICE_DASHBOARD_DISPLAY_ORDER.find((needle) => officeName.includes(needle)) ??
-    null
+    OFFICE_DASHBOARD_DISPLAY_ORDER.find((needle) =>
+      portfolioMatchTerms(needle).some((term) => officeName.includes(term)),
+    ) ?? null
   )
 }
 
@@ -381,6 +457,34 @@ function officeMatchesNeedle(
   )
 }
 
+/**
+ * Each new government adds its own rows for the same ministries (shown by
+ * default), while the curated indexes stay on the older row. Keep one row per
+ * portfolio: the one that holds the most indexes, else the oldest. It takes the
+ * name of the newest row, so a ministry the new government renamed shows its
+ * current name (the pipeline still matches on the name stored in the DB).
+ */
+function dropDuplicatePortfolios(
+  offices: OfficeDashboardOfficeRow[],
+  indexCount: (officeId: number) => number,
+): OfficeDashboardOfficeRow[] {
+  const groups = new Map<string, OfficeDashboardOfficeRow[]>()
+  for (const row of offices) {
+    const key =
+      OFFICE_DASHBOARD_DISPLAY_ORDER.find((needle) =>
+        officeMatchesNeedle(row, needle),
+      ) ?? officeDisplayName(row)
+    groups.set(key, [...(groups.get(key) ?? []), row])
+  }
+  return [...groups.values()].map((rows) => {
+    const [kept] = [...rows].sort(
+      (a, b) => indexCount(b.id) - indexCount(a.id) || a.id - b.id,
+    )
+    const newest = rows.reduce((a, b) => (b.id > a.id ? b : a))
+    return { ...kept!, name: officeDisplayName(newest) }
+  })
+}
+
 type MembershipForEra = {
   personId: number
   startDate: string | null
@@ -393,7 +497,7 @@ type MembershipForEra = {
  * Prefer DB short_name; otherwise compress Knesset list names like
  * `הליכוד - …` / `הליכוד בהנהגת …` down to the base party label.
  */
-function shortFactionLabel(
+export function shortFactionLabel(
   shortName: string | null | undefined,
   fullName: string | null | undefined,
 ): string | null {
@@ -499,7 +603,7 @@ const OFFICE_DASHBOARD_PARTY_COLORS: Record<string, string> = {
   בלד: '#b33900',
 }
 
-function partyColorForEra(
+export function partyColorForEra(
   factionName: string | null,
   dbColor: string | null | undefined,
 ): string {
@@ -511,52 +615,6 @@ function partyColorForEra(
   if (trimmed) return trimmed
   if (key) return resolveFactionColor(null, null, key)
   return '#9a9a9a'
-}
-
-/**
- * Within one eras strip, force identical party labels to share one color
- * (Knesset OData often stores the same party under different faction_ids/colors).
- */
-function unifyEraFactionColors(
-  eras: OfficeDashboardMinisterEra[],
-): OfficeDashboardMinisterEra[] {
-  const colorByParty = new Map<string, string>()
-
-  for (const era of eras) {
-    const key = normalizePartyKey(era.factionName)
-    if (!key) continue
-    const color = era.factionColor?.trim()
-    if (color && !colorByParty.has(key)) {
-      colorByParty.set(key, color)
-    }
-  }
-
-  for (const era of eras) {
-    const key = normalizePartyKey(era.factionName)
-    if (!key || colorByParty.has(key)) continue
-    colorByParty.set(key, partyColorForEra(era.factionName, null))
-  }
-
-  return eras.map((era) => {
-    const compressedName = era.factionName
-      ? compressFactionLabel(era.factionName)
-      : null
-    const key = normalizePartyKey(compressedName)
-    if (!key) {
-      return compressedName === era.factionName
-        ? era
-        : { ...era, factionName: compressedName }
-    }
-    const color = colorByParty.get(key) ?? partyColorForEra(compressedName, era.factionColor)
-    if (color === era.factionColor && compressedName === era.factionName) {
-      return era
-    }
-    return {
-      ...era,
-      factionName: compressedName,
-      factionColor: color,
-    }
-  })
 }
 
 function resolveFactionAtDate(
@@ -603,80 +661,57 @@ function resolveFactionAtDate(
   }
 }
 
-/** Build chronological minister eras for one portfolio (primary ministers only). */
-function buildMinisterEras(
+/** One head of a ministry, with photo and the party they sat in on the day they took it. */
+export type MinisterTimelineSpan = MinisterSpan & {
+  fullName: string
+  imageUrl: string | null
+  factionName: string | null
+  factionColor: string
+}
+
+/**
+ * Heads of one ministry over the years, from its Knesset `minister_appointments` rows:
+ * one person at a time, a stand-in only while there is no minister (`buildMinisterTimeline`).
+ * Shared by the office page strip and the dashboard / homepage minister bands.
+ * `officeName` overrides each row's office name (the PM strip passes the PMO name).
+ */
+export function buildMinisterTimelineSpans(
   rows: GovernmentAppointmentRow[],
-  memberships: MembershipForEra[],
-  today: string,
-): OfficeDashboardMinisterEra[] {
-  const primary = rows
-    .filter((row) => ministerRank(row) === 0)
-    .filter((row) => normalizeDate(row.start_date))
-    .sort((a, b) =>
-      (normalizeDate(a.start_date) ?? '').localeCompare(
-        normalizeDate(b.start_date) ?? '',
-      ),
-    )
+  memberships: GovernmentMembershipFactionRow[],
+  officeName?: string,
+): MinisterTimelineSpan[] {
+  const info = new Map(normalizeAppointments(rows, new Map()).map((item) => [item.id, item]))
+  const people = new Map([...info.values()].map((item) => [item.personId, item]))
 
-  type Draft = {
-    personId: number
-    fullName: string
-    imageUrl: string | null
-    startDate: string
-    endDate: string | null
-  }
-
-  const drafts: Draft[] = []
-  for (const row of primary) {
-    const startDate = normalizeDate(row.start_date)!
-    const endDate = normalizeDate(row.end_date)
-    const person = unwrapRelation<KnessetPerson>(row.person)
-    const last = drafts[drafts.length - 1]
-    if (last && last.personId === row.person_id) {
-      // Merge consecutive terms for the same person; null end = still open.
-      if (!last.endDate) {
-        // keep open
-      } else if (!endDate || endDate > last.endDate) {
-        last.endDate = endDate
-      }
-      if (!last.imageUrl && person?.image_url) {
-        last.imageUrl = person.image_url
-      }
-      continue
-    }
-    drafts.push({
+  const spans = buildMinisterTimeline(
+    rows.map((row) => ({
       personId: row.person_id,
-      fullName: person?.full_name ?? 'שר/ה',
-      imageUrl: person?.image_url ?? null,
-      startDate,
-      endDate,
-    })
-  }
-
-  return unifyEraFactionColors(
-    drafts.map((draft, i) => {
-      const next = drafts[i + 1]
-      const endDate =
-        next?.startDate ?? draft.endDate ?? today
-      const faction = resolveFactionAtDate(
-        memberships,
-        draft.personId,
-        draft.startDate,
-      )
-      return {
-        personId: draft.personId,
-        fullName: draft.fullName,
-        imageUrl: draft.imageUrl,
-        factionName: faction.factionName,
-        factionColor: partyColorForEra(
-          faction.factionName,
-          faction.factionColor,
-        ),
-        startDate: draft.startDate,
-        endDate,
-      }
-    }),
+      dutyDesc: row.duty_desc,
+      officeName: officeName ?? info.get(row.id)!.officeName,
+      positionTypeId: row.position_type_id ?? null,
+      isActing: Boolean(row.is_acting),
+      startDate: row.start_date,
+      endDate: row.end_date,
+    })),
   )
+
+  return spans.map((span) => {
+    // Party on the day the person took the ministry.
+    const known = memberships.filter(
+      (row) => row.person_id === span.personId && (row.start_date ?? '') <= span.startDate,
+    )
+    const faction = buildFactionMap(known).get(span.personId)
+    const person = people.get(span.personId)!
+    // Short party names and one color per party, as in the homepage's minister band.
+    const factionName = shortFactionLabel(null, faction?.factionName)
+    return {
+      ...span,
+      fullName: person.fullName,
+      imageUrl: person.imageUrl,
+      factionName,
+      factionColor: partyColorForEra(factionName, faction?.factionColor),
+    }
+  })
 }
 
 export async function fetchOfficeDashboard(): Promise<OfficeDashboardResult> {
@@ -772,61 +807,66 @@ export async function fetchOfficeDashboard(): Promise<OfficeDashboardResult> {
     appointmentRows = (appts ?? []) as unknown as GovernmentAppointmentRow[]
   }
 
-  // Historical minister eras: collect every duplicate office id per portfolio needle,
-  // then load appointments across all governments for those ids.
-  const { data: allOfficeRows } = await supabase
-    .from('offices')
-    .select('id, name, knesset_category_name')
+  // Minister timelines: every office row of each shown portfolio across governments
+  // (renames and duplicate rows included), then their appointments in one paged load.
+  const { rows: allOfficeRows, error: allOfficeError } = await fetchAllPages<OfficeNameRow>(
+    (from, to) =>
+      supabase!.from('offices').select('id, name, knesset_category_name').order('id').range(from, to),
+  )
+  if (allOfficeError) return emptyOfficeDashboardResult(allOfficeError)
 
-  const portfolioOfficeIds = new Map<string, number[]>()
-  for (const needle of OFFICE_DASHBOARD_DISPLAY_ORDER) {
-    const ids = ((allOfficeRows ?? []) as Array<{
-      id: number
-      name: string | null
-      knesset_category_name: string | null
-    }>)
-      .filter((row) => officeMatchesNeedle(row, needle))
-      .map((row) => row.id)
-    portfolioOfficeIds.set(needle, ids)
+  const shownOffices = dropDuplicatePortfolios(
+    offices,
+    (id) => indexesByOffice.get(id)?.length ?? 0,
+  )
+  const timelineOfficeIds = new Map<number, Set<number>>()
+  for (const row of shownOffices) {
+    const needle = portfolioNeedle(officeDisplayName(row))
+    const ids = new Set(ministerTimelineOfficeIds(allOfficeRows, row.id, officeDisplayName(row)))
+    // The four curated portfolios also take every older name that contains them
+    // (משרד התחבורה, משרד החינוך והתרבות, משרד המשטרה...).
+    if (needle) {
+      for (const office of allOfficeRows) {
+        if (officeMatchesNeedle(office, needle)) ids.add(office.id)
+      }
+    }
+    timelineOfficeIds.set(row.id, ids)
   }
 
   // Prime Minister office rows (PMO duplicates across Knesset history).
-  const pmOfficeIds = (
-    (allOfficeRows ?? []) as Array<{
-      id: number
-      name: string | null
-      knesset_category_name: string | null
-    }>
+  const pmOfficeIds = new Set(
+    allOfficeRows
+      .filter((row) => {
+        const name = row.name?.trim() || ''
+        const category = row.knesset_category_name?.trim() || ''
+        return name.includes('ראש הממשלה') || category.includes('ראש הממשלה')
+      })
+      .map((row) => row.id),
   )
-    .filter((row) => {
-      const name = row.name?.trim() || ''
-      const category = row.knesset_category_name?.trim() || ''
-      return name.includes('ראש הממשלה') || category.includes('ראש הממשלה')
-    })
-    .map((row) => row.id)
 
   const historyOfficeIds = [
-    ...new Set([...portfolioOfficeIds.values()].flat().concat(pmOfficeIds)),
+    ...new Set([...timelineOfficeIds.values()].flatMap((ids) => [...ids]).concat([...pmOfficeIds])),
   ]
-
-  let historyAppts: GovernmentAppointmentRow[] = []
-  if (historyOfficeIds.length > 0) {
-    const { data: historyData } = await supabase
-      .from('minister_appointments')
-      .select(
-        'id, person_id, government_id, office_id, start_date, end_date, duty_desc, is_acting, person:people(full_name, image_url), office:offices(name, knesset_category_name)',
-      )
-      .in('office_id', historyOfficeIds)
-      .order('start_date', { ascending: true })
-
-    historyAppts = (historyData ?? []) as unknown as GovernmentAppointmentRow[]
+  const historyAppts: GovernmentAppointmentRow[] = []
+  for (let i = 0; i < historyOfficeIds.length; i += ID_CHUNK) {
+    const chunk = historyOfficeIds.slice(i, i + ID_CHUNK)
+    const { rows, error } = await fetchAllPages<GovernmentAppointmentRow>((from, to) =>
+      supabase!
+        .from('minister_appointments')
+        // `*` so this still loads where position_type_id has not been added yet.
+        .select('*, person:people(full_name, image_url), office:offices(name, knesset_category_name)')
+        .in('office_id', chunk)
+        .order('id')
+        .range(from, to),
+    )
+    if (error) return emptyOfficeDashboardResult(error)
+    historyAppts.push(...rows)
   }
 
-  const pmOfficeIdSet = new Set(pmOfficeIds)
   const pmAppts = historyAppts.filter(
     (row) =>
       row.office_id !== null &&
-      pmOfficeIdSet.has(row.office_id) &&
+      pmOfficeIds.has(row.office_id) &&
       isPrimeMinisterAppointment(row),
   )
 
@@ -835,57 +875,51 @@ export async function fetchOfficeDashboard(): Promise<OfficeDashboardResult> {
       [
         ...historyAppts.map((row) => row.person_id),
         ...appointmentRows.map((row) => row.person_id),
-        ...pmAppts.map((row) => row.person_id),
       ].filter(Boolean),
     ),
   ]
 
-  let memberships: MembershipForEra[] = []
-  if (historyPersonIds.length > 0) {
-    const { data: factionData } = await supabase
-      .from('knesset_memberships')
-      .select(
-        'person_id, faction_id, start_date, end_date, faction:knesset_factions(name, short_name, color)',
-      )
-      .in('person_id', historyPersonIds)
-      .order('start_date', { ascending: false })
-
-    memberships = (
-      (factionData ?? []) as unknown as GovernmentMembershipFactionRow[]
-    ).map((row) => {
-      const faction = unwrapRelation<KnessetFaction>(row.faction)
-      const factionName = shortFactionLabel(faction?.short_name, faction?.name)
-      return {
-        personId: row.person_id,
-        startDate: normalizeDate(row.start_date),
-        endDate: normalizeDate(row.end_date),
-        factionName,
-        factionColor: resolveFactionColor(
-          row.faction_id,
-          faction?.color,
-          factionName,
-        ),
-      }
-    })
-  }
-
-  const today = toDateString(new Date())
-  const erasByNeedle = new Map<string, OfficeDashboardMinisterEra[]>()
-  for (const needle of OFFICE_DASHBOARD_DISPLAY_ORDER) {
-    const ids = new Set(portfolioOfficeIds.get(needle) ?? [])
-    const rows = historyAppts.filter(
-      (row) => row.office_id !== null && ids.has(row.office_id),
+  const membershipRows: GovernmentMembershipFactionRow[] = []
+  for (let i = 0; i < historyPersonIds.length; i += ID_CHUNK) {
+    const chunk = historyPersonIds.slice(i, i + ID_CHUNK)
+    const { rows, error } = await fetchAllPages<GovernmentMembershipFactionRow>((from, to) =>
+      supabase!
+        .from('knesset_memberships')
+        .select(
+          'person_id, faction_id, start_date, end_date, faction:knesset_factions(name, short_name, color)',
+        )
+        .in('person_id', chunk)
+        .order('start_date', { ascending: false })
+        .order('id')
+        .range(from, to),
     )
-    erasByNeedle.set(needle, buildMinisterEras(rows, memberships, today))
+    if (error) return emptyOfficeDashboardResult(error)
+    membershipRows.push(...rows)
   }
 
-  const primeMinisterHistory = buildMinisterEras(pmAppts, memberships, today)
+  const memberships: MembershipForEra[] = membershipRows.map((row) => {
+    const faction = unwrapRelation<KnessetFaction>(row.faction)
+    const factionName = shortFactionLabel(faction?.short_name, faction?.name)
+    return {
+      personId: row.person_id,
+      startDate: normalizeDate(row.start_date),
+      endDate: normalizeDate(row.end_date),
+      factionName,
+      factionColor: resolveFactionColor(row.faction_id, faction?.color, factionName),
+    }
+  })
 
-  const result: OfficeDashboardOffice[] = offices
+  const primeMinisterHistory = buildMinisterTimelineSpans(
+    pmAppts,
+    membershipRows,
+    PRIME_MINISTER_OFFICE,
+  )
+
+  const result: OfficeDashboardOffice[] = shownOffices
     .map((row) => {
       const name = officeDisplayName(row)
       const officeIndexes = indexesByOffice.get(row.id) ?? []
-      const needle = portfolioNeedle(name)
+      const ids = timelineOfficeIds.get(row.id) ?? new Set<number>()
       return {
         id: row.id,
         name,
@@ -898,7 +932,10 @@ export async function fetchOfficeDashboard(): Promise<OfficeDashboardResult> {
           refDate,
           memberships,
         ),
-        ministerHistory: needle ? (erasByNeedle.get(needle) ?? []) : [],
+        ministerHistory: buildMinisterTimelineSpans(
+          historyAppts.filter((appt) => appt.office_id !== null && ids.has(appt.office_id)),
+          membershipRows,
+        ),
         indexes: officeIndexes,
         kpis: officeIndexes.filter((i) => i.isKpi),
         policies: officeIndexes.filter((i) => !i.isKpi),
@@ -909,29 +946,4 @@ export async function fetchOfficeDashboard(): Promise<OfficeDashboardResult> {
     )
 
   return { offices: result, primeMinisterHistory, error: null }
-}
-
-export function formatIndexValue(value: number | null | undefined): string {
-  if (value === null || value === undefined || !Number.isFinite(value)) {
-    return '—'
-  }
-  const abs = Math.abs(value)
-  if (abs >= 1_000_000_000) {
-    return `${(value / 1_000_000_000).toFixed(1)}B`
-  }
-  if (abs >= 1_000_000) {
-    return `${(value / 1_000_000).toFixed(1)}M`
-  }
-  if (abs >= 1_000) {
-    return value.toLocaleString('he-IL', { maximumFractionDigits: 1 })
-  }
-  return Number.isInteger(value) ? String(value) : value.toFixed(1)
-}
-
-export function formatPercentChange(value: number | null | undefined): string {
-  if (value === null || value === undefined || !Number.isFinite(value)) {
-    return ''
-  }
-  const arrow = value > 0 ? '▲' : value < 0 ? '▼' : ''
-  return `${arrow}${Math.abs(value).toFixed(1)}%`
 }

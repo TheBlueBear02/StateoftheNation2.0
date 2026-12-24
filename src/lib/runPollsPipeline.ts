@@ -97,18 +97,6 @@ export type PollsStageResult =
     }
   | PipelineError
 
-export type PollsFullSyncResult =
-  | {
-      ok: true
-      elapsedSeconds: number
-      message: string
-      lastPipelineRunAt: string
-      summary: PipelineRunSummary
-      diagnostics?: PollsDiagnostics
-      siteUpdate?: PollsSiteUpdate | null
-    }
-  | PipelineError
-
 export type PollsSaveSiteUpdateResult =
   | {
       ok: true
@@ -180,25 +168,6 @@ export async function runPollsStage(
       backfill: Boolean(options.backfill),
       force: Boolean(options.force),
       ...(options.since ? { since: options.since } : {}),
-    }),
-  })
-
-  return parseResponse(response)
-}
-
-export async function runPollsFullSync(
-  options: PollsRunOptions = {},
-): Promise<PollsFullSyncResult> {
-  if (!isDev) {
-    return devOnlyError()
-  }
-
-  const response = await fetch('/api/polls/pipeline/sync-full', {
-    method: 'POST',
-    headers: getEditHeaders(),
-    body: JSON.stringify({
-      backfill: Boolean(options.backfill),
-      force: Boolean(options.force),
     }),
   })
 

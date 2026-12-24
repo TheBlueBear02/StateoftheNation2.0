@@ -3,7 +3,7 @@
 > See [ProjectOverview.md](./ProjectOverview.md) for stack and shared conventions.
 > SEO checklist: [SeoAndWebStandards.md](./SeoAndWebStandards.md).
 
-Public static Hebrew content pages linked **only from the site footer** (not header or homepage CTAs).
+Public static Hebrew content pages linked from the site footer. `/about` is also in the redesigned navbar (`HomeHeader`) and the homepage Q&A.
 
 ## Routes
 
@@ -12,7 +12,7 @@ Public static Hebrew content pages linked **only from the site footer** (not hea
 | `/about` | אודות | `src/app/about/page.tsx` | `src/views/AboutPage.tsx` |
 | `/terms` | תנאי שימוש | `src/app/terms/page.tsx` | `src/views/TermsPage.tsx` |
 
-Shared styles: `src/views/StaticInfoPage.css` (`.static-info-page*`, `.about-author*`).
+Styles: both pages use the redesigned look (`HomeHeader`, `SiteFooter`, `src/components/home/home.css` tokens). `/about` adds `src/views/AboutPage.css` (`.hm-ab-*`); `/terms` adds `src/views/TermsPage.css` (`.hm-terms*`).
 
 ## Footer links
 
@@ -39,15 +39,19 @@ SiteLayout
 ### אודות (`/about`)
 
 ```
-SiteLayout.about-page
-└─ main
-   └─ section (container, max width ~860px)
-      ├─ PageBreadcrumb (`אודות`)
-      ├─ h1
-      ├─ intro paragraphs (why the site exists)
-      └─ aside.about-author — founder card
-         ├─ circular photo (`/images/my_image.png`) + social icons
-         └─ bio paragraph
+div.hm.hm-about
+├─ .hm-topbar + HomeHeader (new navbar, date + term stamp)
+├─ main
+│  ├─ section.hm-ab-hero
+│  │  ├─ h1 (no breadcrumb: it only repeated the title)
+│  │  ├─ lead paragraph, second paragraph (why the site exists)
+│  │  ├─ .hm-points (ללא פוזיציות / ללא פרשנויות / 100% נתונים, as on the homepage)
+│  │  └─ podium bear (`/home/podium-bear.webp`), beside the text on desktop, under it up to 1020px
+│  └─ section.hm-ab-author
+│     └─ .hm-ab-card: grey 16px-radius founder card
+│        ├─ portrait (`/images/my_image.png`), full width on phones
+│        └─ name (h2), bio, social buttons
+└─ SiteFooter
 ```
 
 Author card socials (open in new tab):
@@ -57,7 +61,7 @@ Author card socials (open in new tab):
 | X | https://x.com/GabbaiAmir |
 | LinkedIn | https://www.linkedin.com/in/amir-gabbai-2ab485219 |
 
-Icons: `x-icon` and `linkedin-icon` in `public/icons.svg`. Card uses rounded corners + soft shadow to match the designed author block (exception to the usual square-card rule for this one-off).
+Icons: `x-icon` and `linkedin-icon` in `public/icons.svg`. The card matches the office cards on `/government`.
 
 ## SEO
 

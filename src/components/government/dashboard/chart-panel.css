@@ -1,0 +1,178 @@
+/* Government dashboard: main chart panel (DashboardChartPanel).
+   Built on the mechanic-C pieces (charts.css). Classes are gd-chart-*.
+   Some pieces (era band, toast) also render inside the popup, which is portaled
+   outside .hm, so those rules are not nested under .gd-chart and carry token fallbacks. */
+
+.gd-chart {
+  container: gdchart / inline-size;
+  min-width: 0;
+}
+
+/* ---------- header ---------- */
+.gd-chart .chf-head { position: relative; gap: 12px 20px; }
+.gd-chart-head { min-width: 0; }
+.gd-chart-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0 0 6px;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--blue-ink, #2f6fd6);
+}
+.gd-chart-alert {
+  display: inline-block;
+  padding: 1px 7px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--bad, #d63a2f);
+}
+.hm .gd-chart-title {
+  margin: 0;
+  font-size: clamp(21px, 2.1vw, 27px);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+}
+.gd-chart-unit {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ink2, #4a4f58);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Share status: a small ink pill under the action buttons. */
+.gd-chart-status {
+  position: absolute;
+  top: calc(100% + 8px);
+  inset-inline-end: 0;
+  z-index: 3;
+  margin: 0;
+  padding: 7px 12px;
+  border-radius: 6px;
+  background: var(--ink, #14171c);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 0.18s, transform 0.18s;
+}
+.gd-chart-status:empty { padding: 0; }
+.gd-chart-status.is-on { opacity: 1; transform: none; }
+
+/* ---------- controls bar above the chart: era switch + range chips ---------- */
+.gd-chart-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin: 20px 0 18px;
+}
+.gd-chart-bar .gd-chart-range { flex: none; min-width: 0; }
+/* Year range as one joined toggle, same look as the era switch. */
+.gd-chart-bar .chf-chips {
+  display: inline-flex;
+  gap: 0;
+  width: auto;
+  margin: 0;
+  border: 1.5px solid #14171c;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.gd-chart-bar .chf-chips button {
+  flex: none;
+  min-height: 30px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 0;
+  font: 600 13px/1 var(--font-heebo), Heebo, system-ui, sans-serif;
+  transition: background 0.15s, color 0.15s;
+}
+.gd-chart-bar .chf-chips button + button { border-inline-start: 1.5px solid #14171c; }
+.gd-chart-bar .chf-chips button:hover { background: #f1f3f6; }
+.gd-chart-bar .chf-chips button[aria-pressed='true'] { background: #14171c; color: #fff; }
+.gd-chart-bar .chf-chips button:focus-visible { outline: 3px solid #4890fd; outline-offset: -3px; }
+@media (pointer: coarse) { .gd-chart-bar .chf-chips button { min-height: 38px; } }
+/* In the popup the bar sits under the chart. */
+.chp-ctl .gd-chart-bar { margin: 14px 0 0; }
+
+/* ---------- chart ---------- */
+.gd-chart .gd-chart-plot.tsc { height: 340px; }
+
+/* ---------- ministers / prime ministers band (inline and popup) ---------- */
+.gd-chart-eras {
+  --rule: #e2e4e8;
+  --ink: #14171c;
+  --ink2: #4a4f58;
+  --blue: #4890fd;
+  margin-top: 18px;
+  font-family: var(--font-heebo), Heebo, system-ui, sans-serif;
+}
+.gd-chart-eras .hm-band { margin-top: 6px; }
+
+.gd-chart-seg {
+  flex: none;
+  display: inline-flex;
+  border: 1.5px solid #14171c;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.gd-chart-seg button {
+  min-height: 30px;
+  padding: 0 11px;
+  border: 0;
+  background: none;
+  color: #14171c;
+  font: 600 13px/1 var(--font-heebo), Heebo, system-ui, sans-serif;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.gd-chart-seg button + button { border-inline-start: 1.5px solid #14171c; }
+.gd-chart-seg button:hover { background: #f1f3f6; }
+.gd-chart-seg button[aria-pressed='true'] { background: #14171c; color: #fff; }
+.gd-chart-seg button:focus-visible { outline: 3px solid #4890fd; outline-offset: -3px; }
+@media (pointer: coarse) { .gd-chart-seg button { min-height: 38px; } }
+
+/* Share status inside the popup: fixed toast above the dialog's bottom edge. */
+.gd-chart-toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  z-index: 1001;
+  margin: 0;
+  padding: 9px 16px;
+  border-radius: 6px;
+  background: #14171c;
+  color: #fff;
+  font: 600 14px/1.2 var(--font-heebo), Heebo, system-ui, sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 6px);
+  transition: opacity 0.18s, transform 0.18s;
+}
+.gd-chart-toast:empty { padding: 0; }
+.gd-chart-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 640px) {
+  .gd-chart .gd-chart-plot.tsc { height: 260px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gd-chart-status,
+  .gd-chart-toast,
+  .gd-chart-seg button,
+  .gd-chart-bar .chf-chips button { transition: none; }
+}

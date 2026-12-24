@@ -36,6 +36,19 @@ police_yearbook:
     - "מתנדבי"
     - "תאונות דרכים"
     - "תאונות"
+    - "קורבנות רצח נשים"
+    - "רצח נשים"
+    - "שיעור תיקים"
+    - "לאלף תושבים"
+    - "התפרצות לבית"
+    - "התפרצויות"
+    - "עזיבות"
+    - "עזבו"
+    - "סחיטה"
+    - "דמי חסות"
+    - "דוחות תנועה"
+    - "תאונות קטלניות וקשות"
+    - "תאונות קשות"
     # Reversed-Hebrew forms (pdfplumber often emits RTL tables backwards)
     - "בכר שומש הבינג"
     - "בכר ךותמ הבינג"
@@ -43,26 +56,48 @@ police_yearbook:
     - "םדא חוכ"
     - "םירצעמ"
     - "םיבדנתמ"
+    - "םישנ חצר"
   prompt: prompts/police_yearbook.md
   indexes:
+    18:
+      label: "רצח נשים"
+      definition: "סה״כ נשים שנרצחו בשנה, מכל מניע (לוח קורבנות רצח נשים - כללי). לא רק רצח בידי בן זוג. אופייני ~17–46 (2025≈46)."
     19:
       label: "תיקים במשטרה"
       definition: "סה״כ תיקי חקירה שנפתחו במשטרה בשנה (ארצי). לא קבוצת עבירה בודדת. אופייני ~280k–310k (2023≈302946)."
     20:
       label: "גניבות רכב"
-      definition: "גניבה/שימוש ברכב ללא רשות — סה״כ ארצי שנתי. לא סך עבירות רכוש, לא גניבה מתוך רכב. ערכים אופייניים ~9k–25k (2023≈22165)."
+      definition: "גניבה/שימוש ברכב ללא רשות — סה״כ תיקי חקירה ארצי שנתי. לא סך עבירות רכוש, לא גניבה מתוך רכב, ולא מספר כלי הרכב שנגנבו בפועל (2025≈15199). ערכים אופייניים ~9k–25k (2025≈17735)."
     21:
       label: "כוח אדם במשטרה"
       definition: "מצבת כוח אדם / מספר שוטרים (לא מתנדבים, לא תקציב). אופייני ~30k–35k (2023≈34529)."
     39:
       label: "מעצרים פליליים"
-      definition: "מספר מעצרים פליליים בשנה (סה״כ ארצי). אופייני ~45k–55k (2023≈52256)."
+      definition: "מספר מעצרים פליליים בשנה (סה״כ ארצי). אופייני ~45k–70k (2025≈64605)."
     40:
       label: "מתנדבי המשטרה"
-      definition: "מספר מתנדבי המשטרה (לא שוטרים). אופייני ~24k–36k (2023≈35053)."
+      definition: "מצבת המתנדבים — מספר האנשים (לא שוטרים). לא מספר תפקידי ההתנדבות, שגבוה יותר כי חלקם מוצבים ביותר ממשרה אחת (2025: 36412 אנשים, לא 40632 תפקידים). אופייני ~24k–37k."
     26:
       label: "תאונות דרכים"
       definition: "מספר תאונות דרכים לפי הגדרת השנתון (לא פיצולי למ״ס). אופייני ~8k–13k (2023≈8092)."
+    90:
+      label: "שיעור הפשיעה"
+      definition: "תיקי חקירה שנפתחו לכל אלף תושבים, ארצי (לוח 1.2). זה שיעור, לא מספר תיקים. אופייני ~28–38 (2025≈28.3)."
+    91:
+      label: "פריצות לבתים"
+      definition: "תיקי חקירה שנפתחו על התפרצות לבית דירה, ארצי שנתי (לוח 1.7). לא כלל עבירות הרכוש ולא התפרצות לעסק. אופייני ~5k–19k (2025≈6333)."
+    92:
+      label: "שוטרים שעזבו את המשטרה"
+      definition: "סה״כ שוטרי קבע שעזבו בשנה מכל הסיבות: התפטרות, פרישה, פיטורים, פטירה (לוח 6.11). לא סיבה בודדת. אופייני ~900–2300 (2025≈2282)."
+    93:
+      label: "סחיטה ודמי חסות"
+      definition: "תיקי חקירה שנפתחו על סחיטה, כולל דמי חסות, ארצי שנתי (לוח 1.55). אופייני ~1.3k–2.2k (2025≈2178)."
+    94:
+      label: "דוחות תנועה"
+      definition: "סה״כ דוחות תנועה שנתנה המשטרה בשנה, כולל אזהרות והזמנות לדין (לוח 4.30). אופייני ~0.8M–1.5M (2025≈1459604)."
+    95:
+      label: "תאונות דרכים חמורות"
+      definition: "תאונות דרכים קטלניות וקשות יחד, ארצי שנתי (לוח 4.4). לא כלל התאונות (אינדקס 26) ולא מספר הנפגעים. אופייני ~1.7k–2.3k (2025≈1854)."
 
 shabak_monthly:
   title: "דוח שב״כ חודשי"
@@ -127,36 +162,70 @@ shabak_monthly:
       quote_must_not_include: ["מעצר", "םירצעמ", "פצוע", "םיעוצפ"]
 
 iaa_monthly_stats:
-  title: "סטטיסטיקה חודשית רשות שדות התעופה"
-  extractor: xlsx_table
+  title: "דוחות פעילות חודשיים – נתב״ג (רשות שדות התעופה)"
+  # One PDF per month; the summary page is read by arithmetic, without an LLM.
+  extractor: pdf_table
   frequency: monthly
   discover:
     page: "https://www.iaa.gov.il/about/aeronautical-information/annualreport/"
-    link_regex: '(?i)(passenger|נוסעים|statistics|סטטיסטי).*\.(xlsx|xls|csv)$|\.(xlsx|xls)$'
-    edition_from: link_text
-  # Layout confirmed after first successful parse + review approval.
+    link_regex: '/media/.+\.pdf$'
+    edition_from: hebrew_month_year
+    # Some file names leave the year out; it is in the section heading above the link.
+    year_heading_regex: 'לשנת\s*(20\d{2})'
+  # No LLM cost, so a long gap closes in one night.
+  max_docs_per_run: 24
   table:
-    sheet: 0
-    # Placeholder — fill once a real IAA workbook is captured.
-    header_row: 0
-    date_column: null
-    value_columns: {}
+    max_pages: 8
   indexes:
-    30: {label: "נוסעים בנתב\"ג", definition: "סה״כ נוסעים בנתב״ג לחודש", field: total_passengers}
+    30: {label: "נוסעים בנתב\"ג", definition: "סה״כ נוסעים בטיסות בינלאומיות בנתב״ג לחודש (נכנסים + יוצאים, ללא מעבר וללא טיסות פנים)", field: international_passengers}
+
+cbs_public_transport_validations:
+  title: "תיקופי נסיעות בתחבורה ציבורית – שנתון סטטיסטי לישראל (הלמ״ס)"
+  # Excel table, read without an LLM. The data comes from the Ministry of Transport.
+  extractor: xlsx_sections
+  frequency: yearly
+  discover:
+    years_back: 2
+    sharepoint:
+      site: "https://www.cbs.gov.il/he/publications"
+      root: "DocLib/{year}"
+      folder_regex: 'shnaton.*transport'
+      # By title: the table number moves between editions.
+      title_regex: 'תיקופי נסיעות בשירותי תחבורה ציבורית'
+      page_template: "https://www.cbs.gov.il/he/publications/Pages/{year}/תחבורה-ובטיחות-בדרכים-שנתון-סטטיסטי-לישראל-{year}-מספר-{number}.aspx"
+  table:
+    title_regex: 'תיקופי נסיעות בשירותי תחבורה ציבורית'
+    total_header: "סך הכל"
+    # The site keeps whole thousands, cut and not rounded (681,710,587 → 681,710,000).
+    floor_to: 1000
+    # CBS has no bus trip counts before 2019 (first published in July 2025).
+    first_year: 2019
+  indexes:
+    31: {label: "נסיעות באוטובסים", definition: "סה״כ תיקופי נסיעות באוטובוסים בקווים קבועים בשנה (ללא רכבת, רכבת קלה, כרמלית ורכבלית)", section: "BUS SERVICES ON SCHEDULED LINES"}
 
 btl_poverty_report:
   title: "דוח העוני של הביטוח הלאומי"
   extractor: pdf_llm
   frequency: yearly
   discover:
-    page: "https://www.btl.gov.il/"
-    link_regex: '(?i)(עוני|poverty|gini).*\.pdf'
-    edition_from: link_text
+    # The listing (Publications/oni_report/Pages/default.aspx) links one page per edition,
+    # and those pages load the PDF from script, so scraping finds nothing. Probe the
+    # file names directly: BTL spelled the 2024 report dohahoni, earlier ones dohaoni.
+    blob_templates:
+      - "https://www.btl.gov.il/Publications/oni_report/Documents/dohahoni{year}.pdf"
+      - "https://www.btl.gov.il/Publications/oni_report/Documents/dohaoni{year}.pdf"
+    edition_from: url_year
     years_back: 3
+    seed_urls:
+      - "https://www.btl.gov.il/Publications/oni_report/Documents/dohahoni2024.pdf"
   anchors:
     - "מקדם ג׳יני"
     - "Gini"
     - "אי-שוויון"
   prompt: prompts/btl_poverty_report.md
   indexes:
-    57: {label: "שוויון", definition: "מקדם ג׳יני להכנסה פנויה (לאחר העברות ומסים)"}
+    57:
+      label: "שוויון"
+      definition: "מקדם ג׳יני להכנסה פנויה (לאחר העברות ומסים), כפי שמודפס בדוח (למשל 0.3692)."
+      # The report prints 0.3692; the site stores 36.92.
+      scale: 100
