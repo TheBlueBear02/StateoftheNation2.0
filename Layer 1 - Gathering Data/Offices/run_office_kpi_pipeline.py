@@ -48,6 +48,7 @@ sys.path.insert(0, str(LAYER1))
 from adapters import ADAPTERS, FAMILY_ORDER, with_documents  # noqa: E402
 from adapters.base import FetchTask  # noqa: E402
 from adapters.document import enabled_doc_keys  # noqa: E402
+from documents_registry import load_documents  # noqa: E402
 from extractors.pdf_llm import reset_llm_budget  # noqa: E402
 from models import Candidate, Observation  # noqa: E402
 from periods import next_period, period_of, to_site  # noqa: E402
@@ -196,9 +197,12 @@ def run(
 
     implemented = set(adapters)
     doc_keys = None if enable_documents else enabled_doc_keys()
-    if doc_keys is not None and "document" in implemented:
+    if "document" in implemented:
+        # A document source runs only when documents.yaml describes it; the rest stay
+        # "no_adapter" (listed in the report) instead of failing the night.
+        described = set(load_documents())
         implemented.remove("document")
-        implemented |= {f"document:{k}" for k in doc_keys}
+        implemented |= {f"document:{k}" for k in (described if doc_keys is None else doc_keys & described)}
 
     items = plan(
         entries,

@@ -266,6 +266,16 @@ def test_failing_adapter_is_isolated():
     assert {r["status"] for r in result.state_rows if r["index_id"] == 56} <= {"checking", "overdue"}
 
 
+def test_documents_on_skips_doc_keys_without_a_spec():
+    # cbs_education_yearbook is in kpi_sources.yaml but not documents.yaml: it must be
+    # listed as no_adapter, not sent to the document adapter (which raises unknown doc_key).
+    result = run(OfflineStore(), list(ENTRIES.values()), date(2026, 12, 25), plan_only=True,
+                 enable_documents=True)
+    by_key = {it.entry.key: it for it in result.items}
+    assert by_key[35].reason == "no_adapter"
+    assert by_key[57].reason != "no_adapter"
+
+
 def test_plan_only_offline_covers_all_entries():
     result = run(OfflineStore(), list(ENTRIES.values()), date(2026, 9, 29), plan_only=True)
     assert len(result.items) == len(ENTRIES) and not result.unresolved

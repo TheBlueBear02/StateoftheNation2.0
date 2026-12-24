@@ -38,6 +38,17 @@ police_yearbook:
     - "תאונות"
     - "קורבנות רצח נשים"
     - "רצח נשים"
+    - "שיעור תיקים"
+    - "לאלף תושבים"
+    - "התפרצות לבית"
+    - "התפרצויות"
+    - "עזיבות"
+    - "עזבו"
+    - "סחיטה"
+    - "דמי חסות"
+    - "דוחות תנועה"
+    - "תאונות קטלניות וקשות"
+    - "תאונות קשות"
     # Reversed-Hebrew forms (pdfplumber often emits RTL tables backwards)
     - "בכר שומש הבינג"
     - "בכר ךותמ הבינג"
@@ -69,6 +80,24 @@ police_yearbook:
     26:
       label: "תאונות דרכים"
       definition: "מספר תאונות דרכים לפי הגדרת השנתון (לא פיצולי למ״ס). אופייני ~8k–13k (2023≈8092)."
+    90:
+      label: "שיעור הפשיעה"
+      definition: "תיקי חקירה שנפתחו לכל אלף תושבים, ארצי (לוח 1.2). זה שיעור, לא מספר תיקים. אופייני ~28–38 (2025≈28.3)."
+    91:
+      label: "פריצות לבתים"
+      definition: "תיקי חקירה שנפתחו על התפרצות לבית דירה, ארצי שנתי (לוח 1.7). לא כלל עבירות הרכוש ולא התפרצות לעסק. אופייני ~5k–19k (2025≈6333)."
+    92:
+      label: "שוטרים שעזבו את המשטרה"
+      definition: "סה״כ שוטרי קבע שעזבו בשנה מכל הסיבות: התפטרות, פרישה, פיטורים, פטירה (לוח 6.11). לא סיבה בודדת. אופייני ~900–2300 (2025≈2282)."
+    93:
+      label: "סחיטה ודמי חסות"
+      definition: "תיקי חקירה שנפתחו על סחיטה, כולל דמי חסות, ארצי שנתי (לוח 1.55). אופייני ~1.3k–2.2k (2025≈2178)."
+    94:
+      label: "דוחות תנועה"
+      definition: "סה״כ דוחות תנועה שנתנה המשטרה בשנה, כולל אזהרות והזמנות לדין (לוח 4.30). אופייני ~0.8M–1.5M (2025≈1459604)."
+    95:
+      label: "תאונות דרכים חמורות"
+      definition: "תאונות דרכים קטלניות וקשות יחד, ארצי שנתי (לוח 4.4). לא כלל התאונות (אינדקס 26) ולא מספר הנפגעים. אופייני ~1.7k–2.3k (2025≈1854)."
 
 shabak_monthly:
   title: "דוח שב״כ חודשי"
@@ -179,14 +208,24 @@ btl_poverty_report:
   extractor: pdf_llm
   frequency: yearly
   discover:
-    page: "https://www.btl.gov.il/"
-    link_regex: '(?i)(עוני|poverty|gini).*\.pdf'
-    edition_from: link_text
+    # The listing (Publications/oni_report/Pages/default.aspx) links one page per edition,
+    # and those pages load the PDF from script, so scraping finds nothing. Probe the
+    # file names directly: BTL spelled the 2024 report dohahoni, earlier ones dohaoni.
+    blob_templates:
+      - "https://www.btl.gov.il/Publications/oni_report/Documents/dohahoni{year}.pdf"
+      - "https://www.btl.gov.il/Publications/oni_report/Documents/dohaoni{year}.pdf"
+    edition_from: url_year
     years_back: 3
+    seed_urls:
+      - "https://www.btl.gov.il/Publications/oni_report/Documents/dohahoni2024.pdf"
   anchors:
     - "מקדם ג׳יני"
     - "Gini"
     - "אי-שוויון"
   prompt: prompts/btl_poverty_report.md
   indexes:
-    57: {label: "שוויון", definition: "מקדם ג׳יני להכנסה פנויה (לאחר העברות ומסים)"}
+    57:
+      label: "שוויון"
+      definition: "מקדם ג׳יני להכנסה פנויה (לאחר העברות ומסים), כפי שמודפס בדוח (למשל 0.3692)."
+      # The report prints 0.3692; the site stores 36.92.
+      scale: 100

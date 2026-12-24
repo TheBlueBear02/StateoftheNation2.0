@@ -55,8 +55,8 @@ def test_release_windows():
 
 def test_registry_loads_all_entries():
     entries = load_registry()
-    assert len(entries) == 69
-    assert len({e.key for e in entries}) == 69
+    assert len(entries) == 75
+    assert len({e.key for e in entries}) == 75
     assert {e.office for e in entries} >= {"משרד החינוך", "משרד האוצר"}
 
 

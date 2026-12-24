@@ -434,3 +434,28 @@ def test_plan_with_documents_marks_police_due():
     )
     assert result.items[0].due
     assert result.items[0].entry.adapter_family == "document"
+
+
+def test_llm_scale_converts_gini_to_site_units():
+    # BTL prints the Gini as 0.3692; the site stores 36.92 (documents.yaml scale: 100).
+    class Doc:
+        sha256 = "abc"
+        url = "https://www.btl.gov.il/Publications/oni_report/Documents/dohahoni2024.pdf"
+        edition = "2024"
+        db_id = None
+
+    items = [{
+        "index_key": 57, "period": "2024", "value": 0.3692, "raw_value": "0.3692",
+        "page": 12, "quote": "מקדם ג׳יני להכנסה פנויה 0.3692", "unit": "ratio", "confidence": 0.9,
+    }]
+    obs = items_to_observations(
+        items,
+        spec=DOCS["btl_poverty_report"],
+        entries_by_key={57: ENTRIES[57]},
+        doc=Doc(),
+        since=date(2024, 1, 1),
+        today=date(2026, 12, 25),
+        history_by_key={57: [(date(2022, 1, 1), 37.49), (date(2023, 1, 1), 37.13)]},
+    )
+    assert [o.value for o in obs] == [36.92]
+    assert obs[0].raw_value == "0.3692"

@@ -2,6 +2,7 @@
 # Generated 2026-09-28 from office_dashboard_source.db (48 shown indexes).
 # Updated 2026-09-30: added נרצחים (key 63) — now 49 shown indexes.
 # Updated 2026-12-19: transport תקציב is 0040+0079; keys 23 and 70–89 add 2025 executed budgets for the other ministries.
+# Updated 2026-12-25: keys 90–95 register the six police-yearbook indexes from add_police_indexes.sql.
 # tier: A=official API · A'=unofficial JSON · B=structured file · C=PDF+LLM · D=assisted manual
 # label_rule: yearly_jan1 (YYYY → YYYY-01-01) · month_start (01.MM.YYYY) · month_end (last day)
 # key: stable id from office_dashboard_source.db. The live Supabase index is resolved at runtime by office + name.
@@ -192,6 +193,77 @@
   release: {window: "05-01..10-31", check_every_days: 7}
   current_source: "https://www.gov.il/BlobFolder/reports/police_statistical_2023/he/%D7%A9%D7%A0%D7%AA%D7%95%D7%9F%20%D7%A0%D7%92%D7%99%D7%A9%D7%95%D7%AA%20-%20%D7%9E%D7%95%D7%A0%D7%92%D7%A9%20(1).pdf"
 
+- key: 90
+  name: "שיעור הפשיעה"
+  office: "המשרד לביטחון לאומי"
+  kind: kpi
+  frequency: yearly
+  coverage: "2016 → 2025 (10 pts)"
+  tier: "C"
+  adapter: document:police_yearbook
+  params: {"anchor": "שיעור"}
+  label_rule: yearly_jan1
+  release: {window: "05-01..10-31", check_every_days: 7}
+  bounds: [10, 80]
+  current_source: "https://www.gov.il/he/departments/publications/reports/police_statistical_2025"
+  notes: "Investigation files opened per 1,000 residents (yearbook 2025, table 1.2). Added by add_police_indexes.sql."
+
+- key: 91
+  name: "פריצות לבתים"
+  office: "המשרד לביטחון לאומי"
+  kind: kpi
+  frequency: yearly
+  coverage: "2016 → 2025 (10 pts)"
+  tier: "C"
+  adapter: document:police_yearbook
+  params: {"anchor": "התפרצות לבית"}
+  label_rule: yearly_jan1
+  release: {window: "05-01..10-31", check_every_days: 7}
+  current_source: "https://www.gov.il/he/departments/publications/reports/police_statistical_2025"
+  notes: "Files opened for home burglary (התפרצות לבית דירה; yearbook 2025, table 1.7). Index 51, renamed from התפרצויות לבתי דירה."
+
+- key: 92
+  name: "שוטרים שעזבו את המשטרה"
+  office: "המשרד לביטחון לאומי"
+  kind: kpi
+  frequency: yearly
+  coverage: "2016 → 2025 (10 pts)"
+  tier: "C"
+  adapter: document:police_yearbook
+  params: {"anchor": "עזיבות"}
+  label_rule: yearly_jan1
+  release: {window: "05-01..10-31", check_every_days: 7}
+  current_source: "https://www.gov.il/he/departments/publications/reports/police_statistical_2025"
+  notes: "Regular officers who left in the year, all reasons (yearbook 2025, table 6.11). Added by add_police_indexes.sql."
+
+- key: 93
+  name: "סחיטה ודמי חסות"
+  office: "המשרד לביטחון לאומי"
+  kind: kpi
+  frequency: yearly
+  coverage: "2018 → 2025 (8 pts)"
+  tier: "C"
+  adapter: document:police_yearbook
+  params: {"anchor": "סחיטה"}
+  label_rule: yearly_jan1
+  release: {window: "05-01..10-31", check_every_days: 7}
+  current_source: "https://www.gov.il/he/departments/publications/reports/police_statistical_2025"
+  notes: "Files opened for extortion incl. protection money (yearbook 2025, table 1.55; older editions table 1.51א). Added by add_police_indexes.sql."
+
+- key: 94
+  name: "דוחות תנועה"
+  office: "המשרד לביטחון לאומי"
+  kind: policy
+  frequency: yearly
+  coverage: "2016 → 2025 (10 pts)"
+  tier: "C"
+  adapter: document:police_yearbook
+  params: {"anchor": "דוחות תנועה"}
+  label_rule: yearly_jan1
+  release: {window: "05-01..10-31", check_every_days: 7}
+  current_source: "https://www.gov.il/he/departments/publications/reports/police_statistical_2025"
+  notes: "Traffic tickets incl. warnings and court summons (yearbook 2025, table 4.30). Added by add_police_indexes.sql."
+
 # ── משרד התחבורה והבטיחות בדרכים ──
 - key: 26
   name: "תאונות דרכים"
@@ -206,6 +278,20 @@
   release: {window: "05-01..10-31", check_every_days: 7}
   current_source: "https://www.gov.il/BlobFolder/reports/police_statistical_2023/he/%D7%A9%D7%A0%D7%AA%D7%95%D7%9F%20%D7%A0%D7%92%D7%99%D7%A9%D7%95%D7%AA%20-%20%D7%9E%D7%95%D7%A0%D7%92%D7%A9%20(1).pdf"
   notes: "Police yearbook definition. CBS accident series (path 20) do not match site history (e.g. 2023 site 8092 vs CBS urban+non-urban splits). Stays document until PUF aggregate or RSA table is wired."
+
+- key: 95
+  name: "תאונות דרכים חמורות"
+  office: "משרד התחבורה והבטיחות בדרכים"
+  kind: kpi
+  frequency: yearly
+  coverage: "2016 → 2025 (10 pts)"
+  tier: "C"
+  adapter: document:police_yearbook
+  params: {"anchor": "תאונות קטלניות וקשות"}
+  label_rule: yearly_jan1
+  release: {window: "05-01..10-31", check_every_days: 7}
+  current_source: "https://www.gov.il/he/departments/publications/reports/police_statistical_2025"
+  notes: "Fatal plus serious accidents (yearbook 2025, table 4.4). A subset of key 26 תאונות דרכים. Added by add_police_indexes.sql."
 
 - key: 28
   name: "מספר כלי רכב"

@@ -222,8 +222,98 @@ export const OFFICE_KPI_REGISTRY: OfficeKpiRegistryEntry[] = [
     "tier": "C"
   },
   {
+    "key": 90,
+    "name": "שיעור הפשיעה",
+    "office": "המשרד לביטחון לאומי",
+    "kind": "kpi",
+    "frequency": "yearly",
+    "adapterFamily": "document",
+    "automated": true,
+    "release": {
+      "window": "05-01..10-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "C"
+  },
+  {
+    "key": 91,
+    "name": "פריצות לבתים",
+    "office": "המשרד לביטחון לאומי",
+    "kind": "kpi",
+    "frequency": "yearly",
+    "adapterFamily": "document",
+    "automated": true,
+    "release": {
+      "window": "05-01..10-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "C"
+  },
+  {
+    "key": 92,
+    "name": "שוטרים שעזבו את המשטרה",
+    "office": "המשרד לביטחון לאומי",
+    "kind": "kpi",
+    "frequency": "yearly",
+    "adapterFamily": "document",
+    "automated": true,
+    "release": {
+      "window": "05-01..10-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "C"
+  },
+  {
+    "key": 93,
+    "name": "סחיטה ודמי חסות",
+    "office": "המשרד לביטחון לאומי",
+    "kind": "kpi",
+    "frequency": "yearly",
+    "adapterFamily": "document",
+    "automated": true,
+    "release": {
+      "window": "05-01..10-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "C"
+  },
+  {
+    "key": 94,
+    "name": "דוחות תנועה",
+    "office": "המשרד לביטחון לאומי",
+    "kind": "policy",
+    "frequency": "yearly",
+    "adapterFamily": "document",
+    "automated": true,
+    "release": {
+      "window": "05-01..10-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "C"
+  },
+  {
     "key": 26,
     "name": "תאונות דרכים",
+    "office": "משרד התחבורה והבטיחות בדרכים",
+    "kind": "kpi",
+    "frequency": "yearly",
+    "adapterFamily": "document",
+    "automated": true,
+    "release": {
+      "window": "05-01..10-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "C"
+  },
+  {
+    "key": 95,
+    "name": "תאונות דרכים חמורות",
     "office": "משרד התחבורה והבטיחות בדרכים",
     "kind": "kpi",
     "frequency": "yearly",

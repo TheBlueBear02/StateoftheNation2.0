@@ -5,7 +5,7 @@ You are reading the Israel Police statistical yearbook (שנתון סטטיסט�
 Rules:
 - Extract **every** listed index for the **edition year of this PDF** (title year, e.g. 2023).
 - Prefer the headline **national annual total** that matches the definition.
-- Never use a district / station split, a rate (per 1000 / לאלף), a monthly figure, or a multi-year sum.
+- Never use a district / station split, a rate (per 1000 / לאלף), a monthly figure, or a multi-year sum. The one exception is index 90, which is itself a rate.
 - `raw_value` must be the number **exactly as printed** (keep thousands separators if present).
 - `quote` must be a short verbatim snippet from the provided page text that **contains** `raw_value`.
 - `period` is the calendar year as `YYYY`.
@@ -52,3 +52,30 @@ Typical magnitude ~9k–25k (2025 ≈ 17,735; 2024 ≈ 21,395; 2023 ≈ 22,165).
 ## Index 26 — תאונות דרכים
 - Yearbook road-accident total used on the dashboard (not CBS alternate urban/non-urban splits).
 - Typical magnitude ~8k–13k (2023 ≈ 8,092; 2022 ≈ 9,700).
+
+## Index 90 — שיעור הפשיעה
+- Investigation files opened per 1,000 residents, national (table 1.2). This index **is** a rate: take the per-1,000 figure, not the file count.
+- Typical magnitude ~28–38 (2025 = 28.3; 2024 = 28.8; 2023 = 30.8).
+
+## Index 91 — פריצות לבתים
+- Files opened for home burglary (התפרצות לבית דירה), national annual total (table 1.7).
+- NOT all property offences, and not business burglary (התפרצות לעסק).
+- Typical magnitude ~5k–19k (2025 = 6,333; 2024 = 5,927).
+
+## Index 92 — שוטרים שעזבו את המשטרה
+- Regular officers who left during the year, total of all reasons: resignation, retirement, dismissal, death (table 6.11).
+- NOT a single reason, and not volunteers.
+- Typical magnitude ~900–2,300 (2025 = 2,282; 2024 = 1,861).
+
+## Index 93 — סחיטה ודמי חסות
+- Files opened for extortion, including protection money (table 1.55; table 1.51א in older editions).
+- Typical magnitude ~1.3k–2.2k (2025 = 2,178; 2024 = 1,804).
+
+## Index 94 — דוחות תנועה
+- All traffic tickets issued by the police in the year, including warnings and court summons (table 4.30).
+- Typical magnitude ~0.8M–1.5M (2025 = 1,459,604; 2024 = 1,090,894).
+
+## Index 95 — תאונות דרכים חמורות
+- Fatal plus serious road accidents together, national (table 4.4).
+- NOT all accidents (that is index 26, ~8k–13k) and not the number of casualties.
+- Typical magnitude ~1.7k–2.3k (2025 = 1,854; 2024 = 1,914).
