@@ -19,6 +19,15 @@ WORKING_DOC_KEYS = frozenset(
         "police_yearbook",
         "iaa_monthly_stats",
         "cbs_public_transport_validations",
+        # Added 2026-12-23, each with a test on the real file (tests/test_new_sources.py).
+        "cbs_bagrut",
+        "cbs_degrees",
+        "cbs_dropouts",
+        "cbs_university_staff",
+        "cbs_road_accidents",
+        "boi_public_debt",
+        "btl_poverty_tables",
+        "fuel_price_notice",
     }
 )
 

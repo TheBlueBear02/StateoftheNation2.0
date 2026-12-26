@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       full:
-        description: 'Full OData refresh (ignore LastUpdatedDate watermarks)'
+        description: 'Full OData refresh (ignore LastUpdatedDate watermarks, including current-Knesset committee agenda items)'
         type: boolean
         default: false
       committees_backfill:
@@ -69,11 +69,17 @@ jobs:
       # Committees for the current Knesset only (OData IsCurrent, else knessets.is_active).
       # Sessions use the LastUpdatedDate checkpoint. Protocols, transcripts, and
       # attendance already stored are not downloaded again, so a cancelled run resumes.
-      # committees_backfill ignores the checkpoint. knesset is used only then.
+      # Agenda items (KNS_CmtSessionItem) are current-Knesset only. They follow their
+      # own watermark, and re-read every item on Fridays or when full=true.
+      # committees_backfill ignores the session checkpoint and also re-reads agenda items.
+      # knesset is used only with committees_backfill.
       - name: Run knesset committees pipeline
         if: ${{ !cancelled() }}
         run: |
           args=(--transcripts-mode missing --transcripts-limit 50)
+          if [ "${{ inputs.full }}" = "true" ]; then
+            args+=(--full)
+          fi
           if [ "$COMMITTEES_BACKFILL" = "true" ]; then
             args+=(--backfill)
             if [[ "$KNESSET_NUM" =~ ^[0-9]+$ ]]; then

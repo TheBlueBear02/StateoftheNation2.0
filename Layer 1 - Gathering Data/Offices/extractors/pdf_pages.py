@@ -74,6 +74,121 @@ def maybe_fix_hebrew_rtl(text: str) -> str:
     return "".join(out)
 
 
+CHART_HEADER = "[Chart values by year column, read from positions on the page]"
+_YEAR_RE = re.compile(r"(19|20)\d{2}")
+_NUM_RE = re.compile(r"-?\d{1,3}(,\d{3})+(\.\d+)?|-?\d+(\.\d+)?%?")
+
+
+def _xc(w: dict) -> float:
+    return (float(w["x0"]) + float(w["x1"])) / 2
+
+
+def chart_year_columns(words: list[dict]) -> list[str]:
+    """Read year-axis charts by position: one line per series, `2024=286,983; ...`.
+
+    Line-by-line text loses which number sits over which year. In a line chart the
+    labels follow the line, so 2024–2025 can drop to a text line of their own and
+    the model pairs them with the wrong years. Here each number above a row of
+    years (an x axis) goes to the year whose label is straight below it, and the
+    k-th number from the top of every column belongs to series k.
+
+    Value labels sit right over their year (within a point or two in the police
+    yearbook), while percent-change labels sit between years and the table number
+    ("1.1") sits in the title. So a number must be within a fifth of the year spacing,
+    percentages count only on a chart that has no plain numbers, and each line is
+    named by the chart title (plus the text beside the chart when it has several series).
+    """
+    rows: dict[int, list[dict]] = {}
+    for w in words:
+        if _YEAR_RE.fullmatch(w["text"]):
+            rows.setdefault(round(float(w["top"]) / 3), []).append(w)
+    axes = []
+    for ws in rows.values():
+        years = {w["text"]: w for w in ws}
+        if len(years) < 3:
+            continue
+        axis = sorted(years.values(), key=_xc)
+        # A real axis: consecutive years in order (either direction), evenly spaced.
+        # Year-like numbers in a row (district counts such as 2,021 printed bare) are not.
+        steps = {int(b["text"]) - int(a["text"]) for a, b in zip(axis, axis[1:])}
+        gaps = [_xc(b) - _xc(a) for a, b in zip(axis, axis[1:])]
+        if len(steps) == 1 and steps <= {1, -1} and max(gaps) <= 1.5 * min(gaps):
+            axes.append(axis)
+    axes.sort(key=lambda a: float(a[0]["top"]))
+
+    out: list[str] = []
+    upper = 0.0
+    for axis in axes:
+        top = min(float(w["top"]) for w in axis)
+        centers = [(_xc(w), w["text"]) for w in axis]
+        gaps = [b[0] - a[0] for a, b in zip(centers, centers[1:])]
+        reach = min(gaps) * 0.2
+        lo_x, hi_x = centers[0][0] - min(gaps) / 2, centers[-1][0] + min(gaps) / 2
+
+        upper_band = upper
+        band = [w for w in words if upper <= float(w["top"]) and float(w["bottom"]) <= top]
+        upper = float(max(w["bottom"] for w in axis))
+        nums = [w for w in band if _NUM_RE.fullmatch(w["text"]) and not _YEAR_RE.fullmatch(w["text"])]
+
+        def columns(candidates: list[dict]) -> dict[str, list[dict]]:
+            cols: dict[str, list[dict]] = {y: [] for _, y in centers}
+            for w in candidates:
+                dist, year = min((abs(_xc(w) - c), y) for c, y in centers)
+                if dist <= reach:
+                    cols[year].append(w)
+            return cols
+
+        cols = columns([w for w in nums if not w["text"].endswith("%")])
+        if sum(1 for v in cols.values() if v) < 2:
+            cols = columns([w for w in nums if w["text"].endswith("%")])
+
+        # A table's year header has its numbers below it, one text line per row,
+        # which line-by-line text already keeps in order. Charts have them above.
+        below = [w for w in words if upper <= float(w["top"]) <= upper + 150
+                 and _NUM_RE.fullmatch(w["text"]) and not _YEAR_RE.fullmatch(w["text"])]
+        if sum(map(len, columns(below).values())) > sum(map(len, cols.values())):
+            continue
+
+        # Most columns carry one number per series; a stray number (a table id like
+        # "1.5" in the title) must not set the count.
+        counts = [len(v) for v in cols.values() if v]
+        if not counts:
+            continue
+        n = max(set(counts), key=lambda c: (counts.count(c), c))
+        # A column with extra numbers keeps the n nearest the axis (the extra one is
+        # usually title text above the chart).
+        full = {
+            y: sorted(v, key=lambda w: float(w["top"]))[-n:] for y, v in cols.items() if len(v) >= n
+        }
+        if len(full) < 2:
+            continue
+        # Several series are told apart only by height. Lines that cross swap ranks
+        # (ranking still leaves their bands just touching), so the chart is read only
+        # when each series stays in its own band with at least a label's height between.
+        bands = [
+            (min(float(v[k]["top"]) for v in full.values()), max(float(v[k]["bottom"]) for v in full.values()))
+            for k in range(n)
+        ]
+        label_h = max(float(w["bottom"]) - float(w["top"]) for v in full.values() for w in v)
+        if any(bands[k + 1][0] - bands[k][1] < label_h for k in range(n - 1)):
+            continue
+        def reading(ws: list[dict]) -> str:
+            # Rows top to bottom; Hebrew reads right to left, so higher x first.
+            return " ".join(w["text"] for w in sorted(ws, key=lambda w: (round(float(w["top"]) / 3), -_xc(w))))
+
+        first = min(float(v[0]["top"]) for v in full.values())
+        title = reading([w for w in band if first - 60 <= float(w["top"]) < first - 4])
+        side = [w for w in band if re.search(r"[^\W\d_]", w["text"]) and not lo_x <= _xc(w) <= hi_x]
+        for k in range(n):
+            ys = [float(v[k]["top"]) for v in full.values()]
+            near = [w for w in side if min(ys) - 14 <= float(w["top"]) <= max(ys) + 14]
+            name = reading(near) or (f"series {k + 1}" if n > 1 else "")
+            label = " — ".join(p for p in (title, name) if p) or f"series {k + 1}"
+            pairs = "; ".join(f"{y}={full[y][k]['text']}" for _, y in centers if y in full)
+            out.append(f"{label}: {pairs}")
+    return out
+
+
 def extract_pages(path) -> list[PdfPage]:
     try:
         import pdfplumber
@@ -99,6 +214,12 @@ def extract_pages(path) -> list[PdfPage]:
             text = raw
             if table_bits:
                 text = (raw + "\n" + "\n".join(table_bits)).strip()
+            try:
+                chart = chart_year_columns(page.extract_words() or [])
+            except Exception:  # noqa: BLE001 — positions are a bonus, never block the page
+                chart = []
+            if chart:
+                text = (text + "\n" + CHART_HEADER + "\n" + "\n".join(chart)).strip()
             text = maybe_fix_hebrew_rtl(text)
             pages.append(PdfPage(number=i, text=text))
     if not any(p.text.strip() for p in pages):
@@ -217,6 +338,44 @@ def select_pages(
             sorted(avoided),
         )
     return selected
+
+
+def pages_for_indexes(
+    pages: list[PdfPage],
+    anchors_by_key: dict[int, list[str]],
+    *,
+    per_index: int = 3,
+) -> list[PdfPage]:
+    """Each index's best pages, taken in turns (1st page of every index, then 2nd, ...).
+
+    Document-wide anchors are broad ("תיקים" is on most yearbook pages), so the
+    pages they select run past the prompt budget, which cuts in page order: in the
+    police yearbook it stopped at page 42 and road accidents (79), staff (111) and
+    volunteers (120) never reached the model. Specific per-index anchors find a
+    handful of pages each; these go first so every index fits. A hit inside a chart
+    block counts triple, since there the values are already paired with years.
+    """
+    ranked: dict[int, list[PdfPage]] = {}
+    for key, anchors in anchors_by_key.items():
+        variants = [v for a in anchors for v in _anchor_variants(a)]
+        scored = []
+        for p in pages:
+            score = sum(p.text.count(v) for v in variants)
+            if not score:
+                continue
+            _, _, chart = p.text.partition(CHART_HEADER)
+            score += 2 * sum(chart.count(v) for v in variants)
+            scored.append((-score, p.number, p))
+        ranked[key] = [p for *_, p in sorted(scored, key=lambda t: (t[0], t[1]))][:per_index]
+
+    out: list[PdfPage] = []
+    seen: set[int] = set()
+    for i in range(per_index):
+        for key in anchors_by_key:
+            if i < len(ranked[key]) and ranked[key][i].number not in seen:
+                seen.add(ranked[key][i].number)
+                out.append(ranked[key][i])
+    return out
 
 
 def pages_as_prompt_blocks(pages: list[PdfPage], *, max_chars: int = 60_000) -> str:

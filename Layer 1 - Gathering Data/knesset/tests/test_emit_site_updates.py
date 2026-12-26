@@ -18,6 +18,7 @@ if "supabase" not in sys.modules:
 
 from emit_site_updates import (  # noqa: E402
     _fetch_all_rows,
+    committee_change_facts,
     snapshot_knesset_positions,
 )
 
@@ -109,6 +110,31 @@ class SnapshotPaginationTests(unittest.TestCase):
 
         snap = snapshot_knesset_positions(Boom())  # type: ignore[arg-type]
         self.assertEqual(snap, {"memberships": {}, "appointments": {}})
+
+
+class CommitteeChangeFactTests(unittest.TestCase):
+    def test_agenda_inserts_are_a_change_and_updates_alone_are_not(self) -> None:
+        quiet = committee_change_facts(
+            {"steps": {"session_items": {"inserted": 0, "updated": 4}}},
+            knesset_num=26,
+        )
+        self.assertIsNone(quiet)
+        facts = committee_change_facts(
+            {
+                "steps": {
+                    "session_items": {
+                        "inserted": 2,
+                        "sample_names": ["חוק א", "", "חוק ב"],
+                    }
+                }
+            },
+            knesset_num=26,
+        )
+        assert facts is not None
+        self.assertEqual(facts["knesset_num"], 26)
+        self.assertEqual(facts["new_agenda_item_count"], 2)
+        self.assertEqual(facts["new_session_count"], 0)
+        self.assertEqual(facts["new_agenda_items"], ["חוק א", "חוק ב"])
 
 
 if __name__ == "__main__":

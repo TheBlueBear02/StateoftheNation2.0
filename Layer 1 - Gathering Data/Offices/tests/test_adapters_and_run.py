@@ -203,12 +203,18 @@ def test_boi_sdmx_rolling_deficit_gdp():
 
 
 def test_curated_debt_series():
+    # No index reads curated_series.yaml any more (52 and 55 come from the Bank of Israel
+    # appendix since December 2026); the adapter stays as a fallback and must still work.
+    from dataclasses import replace
+
     from adapters.base import FetchTask
 
     adapter = CuratedAdapter()
     tasks = [
-        FetchTask(entry=ENTRIES[52], since=date(2024, 1, 1)),
-        FetchTask(entry=ENTRIES[55], since=date(2024, 1, 1)),
+        FetchTask(entry=replace(ENTRIES[52], adapter="curated", params={"series": "debt_gdp"}),
+                  since=date(2024, 1, 1)),
+        FetchTask(entry=replace(ENTRIES[55], adapter="curated", params={"series": "government_debt_nis"}),
+                  since=date(2024, 1, 1)),
     ]
     obs = adapter.fetch(tasks, today=date(2026, 9, 29))
     by_key: dict[int, list[tuple[int, float]]] = {}
@@ -279,9 +285,13 @@ def test_failing_adapter_is_isolated():
 
 
 def test_documents_on_skips_doc_keys_without_a_spec():
-    # cbs_education_yearbook is in kpi_sources.yaml but not documents.yaml: it must be
-    # listed as no_adapter, not sent to the document adapter (which raises unknown doc_key).
-    result = run(OfflineStore(), list(ENTRIES.values()), date(2026, 12, 25), plan_only=True,
+    # A document source that documents.yaml does not describe must be listed as
+    # no_adapter, not sent to the document adapter (which raises unknown doc_key).
+    from dataclasses import replace
+
+    entries = dict(ENTRIES)
+    entries[35] = replace(ENTRIES[35], adapter="document:not_in_documents_yaml")
+    result = run(OfflineStore(), list(entries.values()), date(2026, 12, 25), plan_only=True,
                  enable_documents=True)
     by_key = {it.entry.key: it for it in result.items}
     assert by_key[35].reason == "no_adapter"
@@ -291,6 +301,6 @@ def test_documents_on_skips_doc_keys_without_a_spec():
 def test_plan_only_offline_covers_all_entries():
     result = run(OfflineStore(), list(ENTRIES.values()), date(2026, 9, 29), plan_only=True)
     assert len(result.items) == len(ENTRIES) and not result.unresolved
-    live = {"cbs_price", "cbs_series", "obudget", "worldbank", "boi_sdmx", "datagov", "curated"}
+    live = {"cbs_price", "cbs_series", "obudget", "worldbank", "boi_sdmx", "datagov", "curated", "shkifut"}
     assert all(it.reason == "no_adapter" for it in result.items
                if it.entry.adapter_family not in live)

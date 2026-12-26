@@ -729,6 +729,14 @@ class ConsistencyFacts:
     # Factions of the active Knesset with is_coalition=true. None when the
     # active Knesset row was not resolved (skip the coalition warning).
     active_knesset_coalition_factions: int | None = None
+    # Agenda items (KNS_CmtSessionItem) for sessions of the current Knesset
+    # that are already stored. None skips the check (no current term, or the
+    # caller did not load them). Extras in the DB are not a failure: the sync
+    # does not delete.
+    committee_session_items_table_ready: bool = True
+    odata_session_item_lookup_ok: bool = True
+    odata_session_item_ids: frozenset[int] | None = None
+    db_session_item_ids: frozenset[int] | None = None
 
 
 def evaluate_consistency(
@@ -907,6 +915,39 @@ def evaluate_consistency(
             }
         )
 
+    if not facts.committee_session_items_table_ready:
+        add(
+            "committee_session_items_table_missing",
+            "knesset_committee_session_items is missing — apply "
+            "schema_knesset_committee_session_items.sql",
+        )
+    elif not facts.odata_session_item_lookup_ok:
+        add(
+            "odata_committee_session_items_unreadable",
+            "Could not read current-Knesset committee agenda items from OData",
+        )
+    elif (
+        facts.odata_session_item_ids is not None
+        and facts.db_session_item_ids is not None
+    ):
+        missing_items = sorted(
+            facts.odata_session_item_ids - facts.db_session_item_ids
+        )
+        if missing_items:
+            preview = ", ".join(str(item) for item in missing_items[:20])
+            extra = (
+                ""
+                if len(missing_items) <= 20
+                else f" (+{len(missing_items) - 20} more)"
+            )
+            add(
+                "missing_committee_session_items",
+                (
+                    f"OData has {len(missing_items)} current-Knesset committee "
+                    f"agenda items missing from the DB: {preview}{extra}"
+                ),
+            )
+
     return {
         "ok": not issues,
         "issues": issues,
@@ -920,4 +961,14 @@ def evaluate_consistency(
         "db_active_government": facts.db_active_government,
         "active_government_open_appointments": facts.active_government_open_appointments,
         "active_knesset_coalition_factions": facts.active_knesset_coalition_factions,
+        "committee_session_items_odata": (
+            None
+            if facts.odata_session_item_ids is None
+            else len(facts.odata_session_item_ids)
+        ),
+        "committee_session_items_db": (
+            None
+            if facts.db_session_item_ids is None
+            else len(facts.db_session_item_ids)
+        ),
     }

@@ -15,6 +15,8 @@ Default sources (Knesset only — Hasadna dumps are stale for committees):
   - OData ParliamentInfo.svc
       KNS_Committee / KNS_CommitteeSession / KNS_DocumentCommitteeSession
       (documents: session-scoped queries only — never full-scan)
+      KNS_CmtSessionItem for the current Knesset only (filtered by that
+      term's CommitteeSessionIDs; K25 is not requested)
   - Protocol DOC/DOCX FilePath on fs.knesset.gov.il → local self-parse
       (requires `antiword` for .doc; WSL/Linux)
 
@@ -26,6 +28,7 @@ Tables written:
   knesset_committees
   knesset_committee_memberships  (only with --use-hasadna)
   knesset_committee_sessions
+  knesset_committee_session_items  (current Knesset only)
   knesset_committee_session_documents
   knesset_committee_session_transcripts
   knesset_committee_transcript_parts
@@ -38,6 +41,8 @@ Usage:
   python load_knesset_committees.py --use-hasadna --table memberships
   python load_knesset_committees.py --backfill
   python load_knesset_committees.py --backfill --knesset 25
+  python load_knesset_committees.py --table session-items --full
+  python load_knesset_committees.py --dry-run
   python load_knesset_committees.py --committee "ועדת הכספים" --date 2024-03-12
   python load_knesset_committees.py --table transcripts --committee 977 --date 2024-03-12 --session-oid 2156789
 
@@ -51,6 +56,7 @@ from __future__ import annotations
 import argparse
 import csv
 import io
+import json
 import logging
 import os
 import re
@@ -67,7 +73,10 @@ from supabase import Client
 
 # Reuse upsert / id-map helpers from the main knesset loader.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from current_knesset import resolve_current_knesset_number  # noqa: E402
+from current_knesset import (  # noqa: E402
+    odata_current_knesset_number,
+    resolve_current_knesset_number,
+)
 from load_all_knesset_data import (  # noqa: E402
     get_supabase,
     load_id_map,
@@ -79,14 +88,28 @@ from committee_protocol_parse import (  # noqa: E402
     parse_protocol_url,
 )
 from committee_incremental import (  # noqa: E402
+    ITEM_RESOURCE,
     advance_session_watermark,
     ids_missing,
     read_committee_session_watermark,
+    read_committee_watermark,
     session_odata_filter,
     session_query_since,
     sessions_missing_attendance,
     write_committee_session_watermark,
+    write_committee_watermark,
 )
+from committee_session_items import (  # noqa: E402
+    agenda_full_reason,
+    collect_cmt_session_items,
+    knesset_committee_session_ids,
+    lookup_item_names,
+    plan_item_fetch,
+    prepare_item_rows,
+    preview_knesset_agenda_items,
+    unmapped_type_ids,
+)
+from incremental_sync import format_watermark, watermark_after_fetch  # noqa: E402
 from odata_client import fetch_odata  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -1879,6 +1902,143 @@ def sync_transcripts(
         "from_self_parse": from_self_parse,
     }
 
+# ── Sync: agenda items (סעיפי סדר יום) ───────────────────────────────────────
+
+def sync_session_items(
+    sb: Client,
+    knesset_num: int,
+    *,
+    full_reason: str | None,
+    watermark: datetime | None,
+    on_checkpoint,
+) -> dict:
+    """Upsert KNS_CmtSessionItem rows for the current Knesset's sessions.
+
+    Sessions come from OData `KnessetNum eq <current>`. Items for any other
+    term are not requested. An item whose session is not in the database is
+    logged and skipped, and the watermark stays put so the next run retries it.
+    """
+    since = plan_item_fetch(watermark, full_reason=full_reason)
+    if since is None:
+        reason = full_reason or "no-watermark"
+        mode = "full"
+    else:
+        reason = "watermark"
+        mode = "incremental"
+    log.info(
+        "── syncing knesset_committee_session_items (Knesset %d, %s, %s) ──",
+        knesset_num,
+        mode,
+        reason,
+    )
+    session_ids, session_source = knesset_committee_session_ids(knesset_num)
+    session_by_oid: dict[int, int] = {}
+    for row in load_sessions_for_knesset(sb, knesset_num):
+        oid = row.get("knesset_session_id")
+        internal = row.get("id")
+        if oid is None or internal is None:
+            continue
+        session_by_oid[int(oid)] = int(internal)
+
+    raw, item_source = collect_cmt_session_items(session_ids, since=since)
+    type_names, status_names = lookup_item_names()
+    prepared, invalid, missing_oids, missing_items = prepare_item_rows(
+        raw, session_by_oid, type_names, status_names
+    )
+    existing_ids = set(
+        load_id_map(
+            sb,
+            "knesset_committee_session_items",
+            "knesset_cmt_session_item_id",
+        )
+    )
+    new_names = [
+        row["name"]
+        for row in prepared
+        if row.get("name") and row["knesset_cmt_session_item_id"] not in existing_ids
+    ]
+    totals = {
+        "table": "knesset_committee_session_items",
+        "upserted": 0,
+        "inserted": 0,
+        "updated": 0,
+        "skipped": 0,
+    }
+    if prepared:
+        stats = upsert(
+            sb,
+            "knesset_committee_session_items",
+            prepared,
+            "knesset_cmt_session_item_id",
+        )
+        for key in ("upserted", "inserted", "updated", "skipped"):
+            totals[key] = int(stats.get(key) or 0)
+    totals["invalid"] = invalid
+    totals["missing_sessions"] = len(missing_oids)
+    totals["missing_items"] = missing_items
+    totals["fetched"] = len(raw)
+    totals["mode"] = mode
+    totals["reason"] = reason
+    totals["source"] = item_source
+    totals["session_source"] = session_source
+    totals["sample_names"] = new_names[:8]
+    unmapped = unmapped_type_ids(prepared)
+    if unmapped:
+        totals["unmapped_item_type_ids"] = unmapped
+        log.info("  agenda item types with no KNS_ItemType name: %s", unmapped)
+    if missing_oids:
+        preview = ", ".join(str(item) for item in missing_oids[:20])
+        extra = "" if len(missing_oids) <= 20 else f" (+{len(missing_oids) - 20} more)"
+        log.warning(
+            "  %d agenda item(s) skipped across %d session(s) not in the DB "
+            "(%s%s); watermark left in place so they are retried",
+            missing_items,
+            len(missing_oids),
+            preview,
+            extra,
+        )
+
+    hold = bool(missing_oids) or session_source != "odata"
+    if not session_ids:
+        log.warning(
+            "  OData returned no committee sessions for Knesset %d; "
+            "agenda watermark left in place",
+            knesset_num,
+        )
+        hold = True
+    elif item_source != "odata":
+        log.warning(
+            "  agenda items came from %s; watermark left in place",
+            item_source,
+        )
+        hold = True
+    if session_source != "odata":
+        log.warning(
+            "  committee session ids came from %s; agenda watermark left in place",
+            session_source,
+        )
+
+    if not hold:
+        nxt = watermark_after_fetch(watermark, raw, source=item_source)
+        if nxt is not None and nxt != watermark and on_checkpoint is not None:
+            on_checkpoint(nxt)
+            totals["watermark"] = format_watermark(nxt)
+        elif watermark is not None:
+            totals["watermark"] = format_watermark(watermark)
+    elif watermark is not None:
+        totals["watermark"] = format_watermark(watermark)
+    log.info(
+        "  prepared %d agenda items (%d skipped — session not in DB; "
+        "%d invalid; %d raw, source=%s)",
+        len(prepared),
+        missing_items,
+        invalid,
+        len(raw),
+        item_source,
+    )
+    return totals
+
+
 # ── Orchestration ─────────────────────────────────────────────────────────────
 
 TABLE_CHOICES = (
@@ -1888,6 +2048,7 @@ TABLE_CHOICES = (
     "documents",
     "transcripts",
     "attendance",
+    "session-items",
     "all",
 )
 
@@ -1906,6 +2067,8 @@ def run(
     use_hasadna: bool = False,
     align_current_committees: bool = False,
     backfill: bool = False,
+    agenda_full: bool = False,
+    sync_agenda_items: bool = False,
 ) -> dict:
     sb = get_supabase()
     started = datetime.now(timezone.utc)
@@ -1913,6 +2076,7 @@ def run(
         "knesset_num": knesset_num,
         "use_hasadna": use_hasadna,
         "backfill": backfill,
+        "agenda_full": agenda_full,
         "steps": {},
     }
     targeted = committee is not None and session_date is not None
@@ -2027,13 +2191,59 @@ def run(
                 only_session_ids=current_session_ids,
                 skip_existing=True,
             )
+        if "session-items" in want:
+            if not sync_agenda_items:
+                if table == "session-items":
+                    raise RuntimeError(
+                        "Committee agenda items are synced for the current "
+                        "Knesset only."
+                    )
+                log.info(
+                    "── skipping committee agenda items (not the current Knesset) ──"
+                )
+                summary["steps"]["session_items"] = {
+                    "table": "knesset_committee_session_items",
+                    "skipped": True,
+                    "reason": "not_current_knesset",
+                }
+            else:
+                item_full_reason = agenda_full_reason(
+                    force_full=agenda_full,
+                    backfill=backfill,
+                )
+                item_watermark = read_committee_watermark(sb, ITEM_RESOURCE)
+                if item_watermark is not None and item_full_reason is None:
+                    log.info(
+                        "  committee agenda watermark %s",
+                        format_watermark(item_watermark),
+                    )
+
+                def checkpoint_items(stamp: datetime) -> None:
+                    write_committee_watermark(
+                        sb,
+                        ITEM_RESOURCE,
+                        stamp,
+                        message="committee agenda item LastUpdatedDate checkpoint",
+                    )
+
+                summary["steps"]["session_items"] = sync_session_items(
+                    sb,
+                    knesset_num,
+                    full_reason=item_full_reason,
+                    watermark=item_watermark,
+                    on_checkpoint=checkpoint_items,
+                )
 
         finished = datetime.now(timezone.utc)
         session_step = (summary.get("steps") or {}).get("sessions") or {}
+        item_step = (summary.get("steps") or {}).get("session_items") or {}
+        marks: dict[str, str] = {}
         if session_step.get("watermark"):
-            summary["odata_watermarks"] = {
-                "committee_session": session_step["watermark"],
-            }
+            marks["committee_session"] = session_step["watermark"]
+        if item_step.get("watermark"):
+            marks[ITEM_RESOURCE] = item_step["watermark"]
+        if marks:
+            summary["odata_watermarks"] = marks
         run_id = record_pipeline_run(
             sb,
             pipeline="knesset-committees",
@@ -2068,8 +2278,8 @@ def run(
             }
         else:
             log.info(
-                "site_updates: skipped — no new committees/sessions/transcripts "
-                "(or OPENAI_API_KEY missing)"
+                "site_updates: skipped — no new committees/sessions/transcripts/"
+                "agenda items (or OPENAI_API_KEY missing)"
             )
         log.info("── done ──")
         return summary
@@ -2100,7 +2310,26 @@ def main() -> None:
         help=(
             "Ignore the session LastUpdatedDate checkpoint and read every "
             "session for the selected Knesset. Protocols already stored are "
-            "still not downloaded again. Required to pass a non-current --knesset."
+            "still not downloaded again. Required to pass a non-current --knesset. "
+            "Also re-reads every current-Knesset agenda item."
+        ),
+    )
+    parser.add_argument(
+        "--full",
+        action="store_true",
+        help=(
+            "Re-read every current-Knesset committee agenda item, ignoring its "
+            "LastUpdatedDate watermark. Fridays in Asia/Jerusalem do this too. "
+            "Does not change the committee-session checkpoint; use --backfill "
+            "for that."
+        ),
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help=(
+            "Read current-Knesset committee agenda items from OData and print "
+            "counts. Does not connect to the database or write anything."
         ),
     )
     parser.add_argument(
@@ -2198,6 +2427,33 @@ def main() -> None:
     if limit == 0:
         limit = None
 
+    if args.dry_run:
+        try:
+            odata_current = odata_current_knesset_number()
+        except Exception as exc:
+            log.error("OData current-Knesset lookup failed: %s", exc)
+            sys.exit(1)
+        knesset_num = args.knesset if args.knesset is not None else odata_current
+        if knesset_num is None:
+            log.error("Could not resolve the current Knesset from OData IsCurrent")
+            sys.exit(1)
+        if odata_current is not None and knesset_num != odata_current:
+            log.error(
+                "Agenda items are read for the current Knesset only (%s).",
+                odata_current,
+            )
+            sys.exit(2)
+        preview = preview_knesset_agenda_items(knesset_num)
+        log.info(
+            "dry-run Knesset %s agenda items: %s items across %s sessions "
+            "(no database writes)",
+            knesset_num,
+            preview.get("item_count"),
+            preview.get("session_count"),
+        )
+        print(json.dumps(preview, ensure_ascii=False, indent=2))
+        return
+
     lookup = get_supabase()
     current = resolve_current_knesset_number(lookup)
     if args.knesset is None:
@@ -2240,6 +2496,8 @@ def main() -> None:
             use_hasadna=args.use_hasadna,
             align_current_committees=current is not None and knesset_num == current,
             backfill=args.backfill,
+            agenda_full=args.full,
+            sync_agenda_items=current is not None and knesset_num == current,
         )
     except RuntimeError as exc:
         log.error("%s", exc)

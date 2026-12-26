@@ -688,6 +688,52 @@ def emit_elections_run_update(
 
 # ── Committees collector ──────────────────────────────────────────────────────
 
+def committee_change_facts(
+    summary: dict[str, Any],
+    *,
+    knesset_num: int,
+) -> dict[str, Any] | None:
+    """Structured ticker facts when a committees run inserted something new.
+
+    Agenda items count only when rows were inserted. Updates of existing items
+    and an empty run return None so the ticker is not rewritten.
+    """
+    steps = summary.get("steps") or {}
+    t_stats = steps.get("transcripts") or {}
+    s_stats = steps.get("sessions") or {}
+    c_stats = steps.get("committees") or {}
+    i_stats = steps.get("session_items") or {}
+
+    # sync_transcripts sets inserted = successful parses this run.
+    new_transcripts = int(t_stats.get("inserted") or 0)
+    new_sessions = int(s_stats.get("inserted") or 0)
+    new_committees = int(c_stats.get("inserted") or 0)
+    new_items = int(i_stats.get("inserted") or 0)
+
+    if (
+        new_transcripts <= 0
+        and new_sessions <= 0
+        and new_committees <= 0
+        and new_items <= 0
+    ):
+        return None
+
+    facts: dict[str, Any] = {
+        "pipeline": "knesset-committees",
+        "knesset_num": knesset_num,
+        "new_transcript_count": new_transcripts,
+        "new_session_count": new_sessions,
+        "new_committee_count": new_committees,
+        "new_agenda_item_count": new_items,
+        "from_self_parse": int(t_stats.get("from_self_parse") or 0),
+        "from_hasadna": int(t_stats.get("from_hasadna") or 0),
+    }
+    names = [name for name in (i_stats.get("sample_names") or []) if name]
+    if names:
+        facts["new_agenda_items"] = names[:8]
+    return facts
+
+
 def emit_committees_run_update(
     sb: Client,
     *,
@@ -697,44 +743,28 @@ def emit_committees_run_update(
     started_at: datetime | None = None,
     headline_override: str | None = None,
 ) -> dict[str, Any] | None:
-    """Emit one ticker row when a committees sync added transcripts/sessions/committees.
+    """Emit one ticker row when a committees sync added transcripts, sessions, committees, or agenda items.
 
-    Uses the orchestrator summary counters (inserted/ok). Never raises.
+    Uses the orchestrator summary counters (inserted). Never raises.
     """
     try:
-        steps = summary.get("steps") or {}
-        t_stats = steps.get("transcripts") or {}
-        s_stats = steps.get("sessions") or {}
-        c_stats = steps.get("committees") or {}
-
-        # sync_transcripts sets inserted = successful parses this run.
-        new_transcripts = int(t_stats.get("inserted") or 0)
-        new_sessions = int(s_stats.get("inserted") or 0)
-        new_committees = int(c_stats.get("inserted") or 0)
-
-        if new_transcripts <= 0 and new_sessions <= 0 and new_committees <= 0:
+        facts = committee_change_facts(summary, knesset_num=knesset_num)
+        if facts is None:
             return None
 
         started = started_at or datetime.now(timezone.utc)
         started_iso = started.astimezone(timezone.utc).isoformat()
         dedupe = (
             f"knesset-committees:{knesset_num}:{started_iso}"
-            f":t{new_transcripts}:s{new_sessions}:c{new_committees}"
+            f":t{facts['new_transcript_count']}:s{facts['new_session_count']}"
+            f":c{facts['new_committee_count']}:i{facts['new_agenda_item_count']}"
         )
         return emit_pipeline_site_update(
             sb,
             event_type="knesset_committees_run",
             href="/knesset/committees",
             page_label_he="עמוד ועדות הכנסת",
-            facts={
-                "pipeline": "knesset-committees",
-                "knesset_num": knesset_num,
-                "new_transcript_count": new_transcripts,
-                "new_session_count": new_sessions,
-                "new_committee_count": new_committees,
-                "from_self_parse": int(t_stats.get("from_self_parse") or 0),
-                "from_hasadna": int(t_stats.get("from_hasadna") or 0),
-            },
+            facts=facts,
             dedupe_key=dedupe[:500],
             pipeline_run_id=pipeline_run_id,
             headline_override=headline_override,

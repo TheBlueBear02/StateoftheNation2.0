@@ -18,9 +18,11 @@ from adapters.base import AdapterError
 from doc_cache import CachedDocument, load_extraction, save_extraction
 from documents_registry import DocSpec
 from extractors.pdf_pages import (
+    CHART_HEADER,
     _history_number_anchors,
     extract_pages,
     pages_as_prompt_blocks,
+    pages_for_indexes,
     select_pages,
 )
 from models import Observation
@@ -126,17 +128,61 @@ def _history_hints(entries: list[Entry], history_by_key: dict[int, list[tuple[da
     return "\n".join(lines)
 
 
-def _index_instructions(spec: DocSpec, entries: list[Entry]) -> str:
+def _edition_year(edition: str | None) -> int | None:
+    m = re.match(r"\s*(20\d{2})", edition or "")
+    return int(m.group(1)) if m else None
+
+
+def wanted_years(
+    entries: list[Entry],
+    history_by_key: dict[int, list[tuple[date, float]]],
+    *,
+    since: date,
+    today: date,
+    edition: str | None,
+) -> dict[int, list[str]]:
+    """Yearly indexes → the years to ask for: every year from `since` to the edition
+    year that has no published value. A yearbook also prints the previous years, so
+    one PDF can fill a gap (2024) as well as its own year (2025)."""
+    last = min(_edition_year(edition) or today.year, today.year)
+    out: dict[int, list[str]] = {}
+    for e in entries:
+        if e.frequency != "yearly":
+            continue
+        have = {d.year for d, _ in history_by_key.get(e.key) or []}
+        out[e.key] = [str(y) for y in range(since.year, last + 1) if y not in have]
+    return out
+
+
+def _index_instructions(
+    spec: DocSpec,
+    entries: list[Entry],
+    periods_by_key: dict[int, list[str]] | None = None,
+) -> str:
+    periods_by_key = periods_by_key or {}
     lines = []
     for e in entries:
         meta = spec.indexes.get(e.key) or {}
         definition = meta.get("definition") or e.notes or e.name
         field = meta.get("field") or e.params.get("field") or e.params.get("anchor") or ""
-        lines.append(
+        line = (
             f"- index_key={e.key} name={e.name!r} field={field!r} "
             f"frequency={e.frequency} definition={definition!r}"
         )
+        if periods_by_key.get(e.key):
+            line += f" periods={','.join(periods_by_key[e.key])}"
+        lines.append(line)
     return "\n".join(lines)
+
+
+PERIODS_NOTE = (
+    "Periods: when an index lists periods=…, return one item for EACH listed period the "
+    "document prints a value for (tables often show earlier years in comparison columns: "
+    "read each year from its own column). Skip a period the document does not print. "
+    "Charts lose their layout in the page text: when a page has a "
+    f"{CHART_HEADER!r} block, pair values with years from that block only, and quote "
+    "the `YEAR=value` part of its line."
+)
 
 
 def build_user_message(
@@ -145,14 +191,16 @@ def build_user_message(
     page_text: str,
     history_by_key: dict[int, list[tuple[date, float]]],
     edition: str | None,
+    periods_by_key: dict[int, list[str]] | None = None,
 ) -> str:
     return "\n\n".join(
         [
             _load_prompt(spec),
             f"Document key: {spec.key}",
             f"Edition hint: {edition or 'unknown'}",
+            *([PERIODS_NOTE] if any((periods_by_key or {}).values()) else []),
             "Indexes to extract:",
-            _index_instructions(spec, entries),
+            _index_instructions(spec, entries, periods_by_key),
             "Recent known values (for series disambiguation only — do not copy blindly):",
             _history_hints(entries, history_by_key),
             "Document text (selected pages):",
@@ -251,6 +299,8 @@ def _quote_allowed(quote: str, meta: dict[str, Any]) -> tuple[str | None, list[s
         return f"quote contains forbidden token {hit!r}", flags
     must = meta.get("quote_must_include") or []
     if must and not any(tok in q for tok in must):
+        if meta.get("quote_label_required"):
+            return "quote lacks a series label", flags
         flags.append("weak_quote_label")
     return None, flags
 
@@ -355,6 +405,16 @@ def items_to_observations(
     return out
 
 
+def _covers(cached_periods: Any, wanted: dict[int, list[str]]) -> bool:
+    """A cached extraction is reused only if it asked for every period wanted now.
+    Older cache files (no "periods") asked for the edition year alone."""
+    if not any(wanted.values()):
+        return True
+    if not isinstance(cached_periods, dict):
+        return False
+    return all(set(ps) <= set(cached_periods.get(str(k)) or []) for k, ps in wanted.items())
+
+
 def extract_pdf_llm(
     spec: DocSpec,
     doc: CachedDocument,
@@ -368,9 +428,10 @@ def extract_pdf_llm(
     """Extract observations from a cached PDF, reusing prior LLM output when possible."""
     history_by_key = history_by_key or {}
     entries_by_key = {e.key: e for e in entries}
+    periods_by_key = wanted_years(entries, history_by_key, since=since, today=today, edition=doc.edition)
 
     cached = None if force_refresh else load_extraction(doc.sha256)
-    if cached and cached.get("extractor") == "pdf_llm":
+    if cached and cached.get("extractor") == "pdf_llm" and _covers(cached.get("periods"), periods_by_key):
         log.info("reusing cached extraction for %s", doc.sha256[:12])
         items = cached.get("items") or []
         return items_to_observations(
@@ -389,18 +450,27 @@ def extract_pdf_llm(
         pts = history_by_key.get(e.key) or []
         prefer_nums.extend(_history_number_anchors([v for _, v in pts[-3:]]))
 
-    selected = select_pages(
+    broad = select_pages(
         pages,
         spec.anchors,
         neighbors=1,
         prefer_numbers=prefer_nums,
         avoid_anchors=spec.avoid_anchors,
     )
+    # Per-index pages first so every index fits the budget; broad matches fill the rest.
+    anchors_by_key = {
+        e.key: [str(a) for a in (spec.indexes.get(e.key) or {}).get("anchors") or []] for e in entries
+    }
+    first = pages_for_indexes(pages, {k: v for k, v in anchors_by_key.items() if v})
+    picked = {p.number for p in first}
+    selected = first + [p for p in broad if p.number not in picked]
+    if first:
+        log.info("pdf_llm[%s]: per-index pages first: %s", spec.key, [p.number for p in first])
     page_text = pages_as_prompt_blocks(selected)
     if not page_text.strip():
         raise AdapterError(f"pdf_llm[{spec.key}]: no text extracted from {doc.path.name}")
 
-    user_msg = build_user_message(spec, entries, page_text, history_by_key, doc.edition)
+    user_msg = build_user_message(spec, entries, page_text, history_by_key, doc.edition, periods_by_key)
     items = call_llm(user_msg)
     save_extraction(
         doc.sha256,
@@ -410,6 +480,7 @@ def extract_pdf_llm(
             "url": doc.url,
             "edition": doc.edition,
             "model": DEFAULT_MODEL,
+            "periods": {str(k): v for k, v in periods_by_key.items()},
             "items": items,
         },
     )

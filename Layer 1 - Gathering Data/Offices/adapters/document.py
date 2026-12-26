@@ -7,9 +7,15 @@ planner keeps document indexes as no_adapter so the nightly API run stays unchan
 params on each kpi_sources entry stay small (anchor/field); per-document discovery
 and prompts live in documents.yaml.
 
-Yearly docs (police yearbook): one PDF holds the year → download newest edition once.
+Yearly docs (police yearbook): download the newest edition once; it also prints the
+previous years, so the LLM is asked for every missing year up to the edition year.
 Monthly one-period-per-file docs (Shabak): each PDF is only that month → discover all
 month links, then download+extract each missing month separately.
+
+Uploaded files (admin dashboard → kpi_documents rows with url "upload://<name>" and a
+copy in Storage bucket kpi-sources) win over what discovery finds online: for a yearly
+doc the newest uploaded edition is read unless a newer edition was already stored from
+the web; for a monthly doc an upload replaces the online file for its month.
 """
 
 from __future__ import annotations
@@ -23,21 +29,60 @@ from pathlib import Path
 from typing import Any
 
 from adapters.base import AdapterError, FetchTask
-from doc_cache import download, download_local, persist_to_store
+from doc_cache import CACHE_ROOT, download, download_local, persist_to_store
 from discover import DiscoveredDoc, discover, discover_all
 from documents_registry import DocSpec, load_documents
+from extractors.fuel_notice import extract_fuel_notice
+from extractors.yearbook_xlsx import extract_yearbook_xlsx
 from extractors.pdf_llm import extract_pdf_llm
 from extractors.pdf_table import extract_pdf_table
+from extractors.shabak_slides import extract_shabak_slides
 from extractors.xlsx_sections import extract_xlsx_sections
 from extractors.xlsx_table import extract_xlsx_table
 from models import Observation
-from periods import next_period, period_end
+from periods import next_period, period_end, release_window
 
 log = logging.getLogger(__name__)
 
 FIXTURE_ENV = "OFFICE_KPI_DOC_FIXTURES"  # dir with {doc_key}.pdf / .xlsx overrides
 # Cap LLM cost when backfilling many Shabak months in one night.
 MAX_MONTHLY_DOCS = int(os.environ.get("MAX_MONTHLY_DOCS_PER_NIGHT", "6"))
+
+
+UPLOAD_PREFIX = "upload://"
+UPLOAD_DIR = CACHE_ROOT / "uploads"
+_MONTH_EDITION = re.compile(r"20\d{2}-(0[1-9]|1[0-2])")
+_YEAR_EDITION = re.compile(r"20\d{2}")
+
+
+def _is_upload(row: dict) -> bool:
+    return str(row.get("url") or "").startswith(UPLOAD_PREFIX) and bool(row.get("storage_path"))
+
+
+def pick_yearly_upload(rows: list[dict]) -> dict | None:
+    """Newest uploaded edition, unless a newer edition is already stored from the web.
+
+    Ties on edition go to the upload; ties between uploads go to the latest one.
+    """
+    uploads = [r for r in rows if _is_upload(r) and _YEAR_EDITION.fullmatch(str(r.get("edition") or ""))]
+    if not uploads:
+        return None
+    best = max(uploads, key=lambda r: (str(r["edition"]), str(r.get("fetched_at") or "")))
+    newer_online = any(
+        not _is_upload(r) and str(r.get("edition") or "")[:4] > str(best["edition"])
+        for r in rows
+    )
+    return None if newer_online else best
+
+
+def uploads_by_month(rows: list[dict]) -> dict[date, dict]:
+    """Latest upload for each YYYY-MM edition."""
+    out: dict[date, dict] = {}
+    for r in sorted((r for r in rows if _is_upload(r)), key=lambda r: str(r.get("fetched_at") or "")):
+        ed = str(r.get("edition") or "")
+        if _MONTH_EDITION.fullmatch(ed):
+            out[date(int(ed[:4]), int(ed[5:7]), 1)] = r
+    return out
 
 
 def documents_enabled(flag: bool | None = None) -> bool:
@@ -99,12 +144,16 @@ class DocumentAdapter:
         history_by_key: dict[int, list[tuple[date, float]]] | None = None,
         filled_months_by_key: dict[int, set[date]] | None = None,
         force_refresh: bool = False,
+        save_documents: bool = True,
     ) -> None:
         self.store = store
         self.docs = docs if docs is not None else load_documents()
         self.history_by_key = history_by_key or {}
         self.filled_months_by_key = filled_months_by_key or {}
         self.force_refresh = force_refresh
+        self.save_documents = save_documents  # False in a dry run: uploads are read, nothing is stored
+        # Registry key → months past their release window that this run could not read.
+        self.gaps: dict[int, list[date]] = {}
 
     def fetch(self, tasks: list[FetchTask], today: date) -> list[Observation]:
         by_doc: dict[str, list[FetchTask]] = defaultdict(list)
@@ -142,14 +191,48 @@ class DocumentAdapter:
         if fixture is not None:
             log.info("document[%s]: using fixture %s", doc_key, fixture)
             cached = download_local(fixture, doc_key, edition=None)
-            if self.store is not None:
+            if self.store is not None and self.save_documents:
                 cached = persist_to_store(self.store, cached)
             since = min(t.since for t in tasks)
             return self._extract(spec, cached, entries, since=since, today=today)
 
+        rows = self._stored_documents(doc_key)
         if spec.frequency == "monthly":
-            return self._fetch_monthly_editions(spec, tasks, entries, today)
+            return self._fetch_monthly_editions(spec, tasks, entries, today, uploads_by_month(rows))
+
+        upload = pick_yearly_upload(rows)
+        if upload is not None:
+            log.info("document[%s]: using uploaded file %s (edition %s)", doc_key, upload["url"], upload["edition"])
+            try:
+                cached = self._load_upload(doc_key, upload)
+            except Exception as exc:  # noqa: BLE001 — a broken upload must not block the online source
+                log.warning("document[%s]: uploaded file unavailable, searching online: %s", doc_key, exc)
+            else:
+                since = min(t.since for t in tasks)
+                return self._extract(spec, cached, entries, since=since, today=today)
         return self._fetch_single_edition(spec, tasks, entries, today)
+
+    def _stored_documents(self, doc_key: str) -> list[dict]:
+        """kpi_documents rows for this doc, when the store can list them (live Supabase only)."""
+        lister = getattr(self.store, "list_documents", None)
+        if not callable(lister):
+            return []
+        try:
+            return list(lister(doc_key) or [])
+        except Exception as exc:  # noqa: BLE001 — uploads are optional; fall back to discovery
+            log.warning("document[%s]: could not list stored documents: %s", doc_key, exc)
+            return []
+
+    def _load_upload(self, doc_key: str, row: dict):
+        """Fetch an uploaded file from Storage into the local cache."""
+        data = self.store.download_document(row["storage_path"])
+        UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+        ext = Path(row["storage_path"]).suffix.lower() or ".pdf"
+        path = UPLOAD_DIR / f"{row['sha256']}{ext}"
+        path.write_bytes(data)
+        cached = download_local(path, doc_key, url=row["url"], edition=row.get("edition"))
+        cached.db_id = row.get("id")
+        return cached
 
     def _fetch_single_edition(
         self,
@@ -158,12 +241,31 @@ class DocumentAdapter:
         entries: list,
         today: date,
     ) -> list[Observation]:
-        found = discover(spec, today)
-        cached = download(found, spec.key)
-        if self.store is not None:
-            cached = persist_to_store(self.store, cached)
         since = min(t.since for t in tasks)
-        return self._extract(spec, cached, entries, since=since, today=today)
+        editions = int(spec.raw.get("editions_per_run") or 1)
+        if editions <= 1:
+            found = discover(spec, today)
+            cached = download(found, spec.key)
+            if self.store is not None and self.save_documents:
+                cached = persist_to_store(self.store, cached)
+            return self._extract(spec, cached, entries, since=since, today=today)
+        # Tables that print one year per edition (or revise the previous year) need the
+        # newest few editions. A newer edition wins a period that two editions both print.
+        by_period: dict[tuple[int, date], Observation] = {}
+        errors: list[str] = []
+        for found in discover_all(spec, today)[:editions]:
+            try:
+                cached = download(found, spec.key)
+                if self.store is not None and self.save_documents:
+                    cached = persist_to_store(self.store, cached)
+                for obs in self._extract(spec, cached, entries, since=since, today=today):
+                    by_period.setdefault((obs.key, obs.period), obs)
+            except Exception as exc:  # noqa: BLE001 — an old edition must not hide the new one
+                log.warning("document[%s] edition %s failed: %s", spec.key, found.edition, exc)
+                errors.append(f"{found.edition}: {exc}")
+        if errors and not by_period:
+            raise AdapterError("; ".join(errors))
+        return sorted(by_period.values(), key=lambda o: (o.key, o.period))
 
     def _fetch_monthly_editions(
         self,
@@ -171,10 +273,18 @@ class DocumentAdapter:
         tasks: list[FetchTask],
         entries: list,
         today: date,
+        uploads: dict[date, dict] | None = None,
     ) -> list[Observation]:
         """One Shabak-style PDF per month — download each missing month’s file."""
+        uploads = uploads or {}
         needed = _months_needed(tasks, today)
-        catalog = discover_all(spec, today)
+        try:
+            catalog = discover_all(spec, today)
+        except Exception as exc:  # noqa: BLE001
+            if not any(m in uploads for m in needed):
+                raise
+            log.warning("document[%s]: discovery failed, using uploads only: %s", spec.key, exc)
+            catalog = []
         by_period: dict[date, DiscoveredDoc] = {}
         for doc in catalog:
             # Monthly one-PDF-per-month sources need YYYY-MM. A year-only edition
@@ -191,14 +301,9 @@ class DocumentAdapter:
             elif prev.method == doc.method:
                 by_period[p] = doc
 
-        missing_pdfs = [m for m in needed if m not in by_period]
-        if missing_pdfs:
-            log.warning(
-                "document[%s]: no PDF discovered for %d needed month(s): %s",
-                spec.key,
-                len(missing_pdfs),
-                ", ".join(m.isoformat()[:7] for m in missing_pdfs),
-            )
+        for month, row in uploads.items():
+            # An uploaded month replaces whatever was found online for it.
+            by_period[month] = DiscoveredDoc(row["url"], row.get("edition"), "upload")
 
         selected: list[tuple[date, DiscoveredDoc]] = []
         for month in needed:
@@ -207,37 +312,23 @@ class DocumentAdapter:
                 selected.append((month, doc))
 
         if not selected:
+            self._record_gaps(spec, entries, needed, set(), [], today)
             available = ", ".join(sorted({d.edition or "?" for d in catalog})) or "(none)"
             raise AdapterError(
                 f"document[{spec.key}]: no PDF matched needed months "
                 f"{needed[0]}..{needed[-1]} (found editions: {available})"
             )
 
-        # Prefer months not yet complete for every index this doc feeds.
-        # (e.g. May may be pending for פיגועים but still missing for נרצחים.)
-        entry_keys = [e.key for e in entries]
-
-        def _month_complete(month: date) -> bool:
-            for key in entry_keys:
-                hist = {
-                    date(d.year, d.month, 1)
-                    for d, _ in self.history_by_key.get(key) or []
-                }
-                filled = {
-                    date(d.year, d.month, 1)
-                    for d in self.filled_months_by_key.get(key) or ()
-                }
-                if month not in hist and month not in filled:
-                    return False
-            return True
-
-        missing = [(m, d) for m, d in selected if not _month_complete(m)]
-        if not missing and spec.extractor == "pdf_table" and not self.force_refresh:
-            # Re-reading the same files gives the same numbers; wait for the next report.
-            log.info("document[%s]: no new monthly report yet", spec.key)
-            return []
+        # Only months not yet complete for every index this doc feeds (May may be
+        # pending for פיגועים but still missing for נרצחים). A complete month is read
+        # again only for an uploaded file or --force: each deck covers a single month,
+        # so re-reading an old one can only add wrong "revisions".
+        missing = [(m, d) for m, d in selected if not self._month_complete(m, entries)]
+        uploaded = [(m, d) for m, d in selected if d.method == "upload" and (m, d) not in missing]
         cap = int(spec.raw.get("max_docs_per_run") or MAX_MONTHLY_DOCS)
-        queue = missing if missing else selected[-cap:]
+        queue = missing + uploaded
+        if self.force_refresh and not missing:
+            queue = selected[-cap:]
         queue = queue[:cap]
 
         log.info(
@@ -248,12 +339,14 @@ class DocumentAdapter:
         )
 
         out: list[Observation] = []
-        errors: list[str] = []
         for month, found in queue:
             try:
-                cached = download(found, spec.key)
-                if self.store is not None:
-                    cached = persist_to_store(self.store, cached)
+                if found.method == "upload":
+                    cached = self._load_upload(spec.key, uploads[month])
+                else:
+                    cached = download(found, spec.key)
+                    if self.store is not None and self.save_documents:
+                        cached = persist_to_store(self.store, cached)
                 month_end = period_end(month, "monthly")
                 obs = self._extract(
                     spec,
@@ -266,11 +359,45 @@ class DocumentAdapter:
                 out.extend(obs)
             except Exception as exc:  # noqa: BLE001
                 log.exception("document[%s] month %s failed: %s", spec.key, month, exc)
-                errors.append(f"{month:%Y-%m}: {exc}")
-        if errors and not out:
-            # Every file failed (e.g. a new layout): show it in the attention report.
-            raise AdapterError("; ".join(errors))
+
+        # A month that failed (e.g. a new layout) is named in the run report as a gap.
+        self._record_gaps(spec, entries, needed, {m for m, _ in missing[cap:]}, out, today)
         return out
+
+    def _has_month(self, key: int, month: date) -> bool:
+        known = [d for d, _ in self.history_by_key.get(key) or []]
+        known += list(self.filled_months_by_key.get(key) or ())
+        return any((d.year, d.month) == (month.year, month.month) for d in known)
+
+    def _month_complete(self, month: date, entries: list) -> bool:
+        return all(self._has_month(e.key, month) for e in entries)
+
+    def _record_gaps(
+        self,
+        spec: DocSpec,
+        entries: list,
+        needed: list[date],
+        postponed: set[date],
+        found: list[Observation],
+        today: date,
+    ) -> None:
+        """Remember months that should be out by now but gave no value for an index."""
+        got = {(o.key, o.period) for o in found}
+        for e in entries:
+            gaps = [
+                m
+                for m in needed
+                if m not in postponed  # over tonight's cap; read on the next run
+                and not self._has_month(e.key, m)
+                and (e.key, m) not in got
+                and today > release_window(m, "monthly", e.release)[1]
+            ]
+            if gaps:
+                self.gaps[e.key] = gaps
+                log.warning(
+                    "document[%s]: key %s has no value for %s",
+                    spec.key, e.key, ", ".join(m.isoformat()[:7] for m in gaps),
+                )
 
     def _extract(
         self,
@@ -282,14 +409,31 @@ class DocumentAdapter:
         today: date,
     ) -> list[Observation]:
         if spec.extractor == "pdf_llm":
-            return extract_pdf_llm(
-                spec,
-                cached,
-                entries,
-                since=since,
-                today=today,
-                history_by_key=self.history_by_key,
-                force_refresh=self.force_refresh,
+            read: list[Observation] = []
+            if spec.layout == "shabak_slides" and cached.edition:
+                read = extract_shabak_slides(spec, cached, entries, month=since)
+                done = {o.key for o in read}
+                entries = [e for e in entries if e.key not in done]
+                if not entries:
+                    return read
+            try:
+                return read + extract_pdf_llm(
+                    spec,
+                    cached,
+                    entries,
+                    since=since,
+                    today=today,
+                    history_by_key=self.history_by_key,
+                    force_refresh=self.force_refresh,
+                )
+            except Exception:
+                if not read:
+                    raise
+                log.exception("document[%s]: LLM failed, keeping layout values", spec.key)
+                return read
+        if spec.extractor == "pdf_table":
+            return extract_pdf_table(
+                spec, cached, entries, since=since, today=today, history_by_key=self.history_by_key
             )
         if spec.extractor == "pdf_table":
             return extract_pdf_table(
@@ -297,6 +441,10 @@ class DocumentAdapter:
             )
         if spec.extractor == "xlsx_table":
             return extract_xlsx_table(spec, cached, entries, since=since, today=today)
+        if spec.extractor == "yearbook_xlsx":
+            return extract_yearbook_xlsx(spec, cached, entries, since=since, today=today)
+        if spec.extractor == "fuel_notice":
+            return extract_fuel_notice(spec, cached, entries, since=since, today=today)
         if spec.extractor == "xlsx_sections":
             return extract_xlsx_sections(spec, cached, entries, since=since, today=today)
         raise AdapterError(f"document[{spec.key}]: unsupported extractor {spec.extractor!r}")

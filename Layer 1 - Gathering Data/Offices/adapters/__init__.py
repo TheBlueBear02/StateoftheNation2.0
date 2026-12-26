@@ -10,6 +10,7 @@ from adapters.curated import CuratedAdapter
 from adapters.datagov import DatagovAdapter
 from adapters.document import documents_enabled
 from adapters.obudget import ObudgetAdapter
+from adapters.shkifut import ShkifutAdapter
 from adapters.worldbank import WorldbankAdapter
 
 ADAPTERS: dict[str, Adapter] = {
@@ -22,6 +23,7 @@ ADAPTERS: dict[str, Adapter] = {
         BoiSdmxAdapter(),
         DatagovAdapter(),
         CuratedAdapter(),
+        ShkifutAdapter(),
     )
 }
 
@@ -56,6 +58,7 @@ IMPLEMENTED_FAMILIES = frozenset(
         "datagov",
         "boi_sdmx",
         "curated",
+        "shkifut",
         *(["document"] if documents_enabled() else []),
     }
 )

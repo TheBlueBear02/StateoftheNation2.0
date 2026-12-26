@@ -103,13 +103,24 @@ def test_no_download_when_there_is_no_new_report(monkeypatch):
     assert adapter.fetch([FetchTask(ENTRY, since=date(2026, 11, 1))], date(2027, 1, 5)) == []
 
 
-def test_unreadable_reports_surface_as_an_error(monkeypatch):
+def test_unreadable_report_is_reported_as_missing(monkeypatch):
     catalog = [discover.DiscoveredDoc("https://example.org/nov.pdf", "2026-11", "page_scrape")]
     monkeypatch.setattr(document, "discover_all", lambda *a: catalog)
     monkeypatch.setattr(document, "download", lambda *a: cached("2026-11"))
     monkeypatch.setattr("extractors.pdf_table.read_pages", lambda *a: ["new layout"])
-    with pytest.raises(AdapterError, match="2026-11"):
-        DocumentAdapter().fetch([FetchTask(ENTRY, since=date(2026, 11, 1))], date(2026, 12, 19))
+    adapter = DocumentAdapter()
+    assert adapter.fetch([FetchTask(ENTRY, since=date(2026, 11, 1))], date(2027, 1, 10)) == []
+    assert date(2026, 11, 1) in adapter.gaps[30]
+
+
+def test_dry_run_stores_no_files(monkeypatch):
+    catalog = [discover.DiscoveredDoc("https://example.org/nov.pdf", "2026-11", "page_scrape")]
+    monkeypatch.setattr(document, "discover_all", lambda *a: catalog)
+    monkeypatch.setattr(document, "download", lambda *a: cached("2026-11"))
+    monkeypatch.setattr(document, "persist_to_store", lambda *a: pytest.fail("stored a file"))
+    adapter = DocumentAdapter(store=object(), save_documents=False)
+    [obs] = adapter.fetch([FetchTask(ENTRY, since=date(2026, 11, 1))], date(2026, 12, 19))
+    assert obs.value == 1_437_329
 
 
 @pytest.mark.parametrize("approved, publishes", [(False, False), (True, True)])
