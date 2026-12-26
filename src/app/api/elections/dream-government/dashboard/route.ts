@@ -23,7 +23,7 @@ function getAdminClient() {
 }
 
 export async function GET(request: NextRequest) {
-  const auth = requirePipelineSecret(request)
+  const auth = await requirePipelineSecret(request)
   if (auth.error) return auth.error
 
   const admin = getAdminClient()

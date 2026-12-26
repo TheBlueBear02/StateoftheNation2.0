@@ -2,14 +2,8 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import {
-  getPipelineSecretConfigured,
-  isPipelineUnlockedInSession,
-  PIPELINE_SECRET_MISSING_MESSAGE,
-  setPipelineUnlockedInSession,
-  verifyPipelinePassword,
-} from '../../lib/pipelineAuth'
+import { useState, type FormEvent, type ReactNode } from 'react'
+import { usePipelineSession } from '../../lib/usePipelineSession'
 import './admin.css'
 
 const ADMIN_NAV = [
@@ -20,39 +14,26 @@ const ADMIN_NAV = [
   { label: 'לאתר', href: '/' },
 ] as const
 
-/** Password gate shared with /piplines and the /edit pages (same session key). */
+/** Password gate shared with /piplines and the /edit pages. The server checks the password and sets a cookie. */
 function AdminGate({ children }: { children: ReactNode }) {
-  const configured = getPipelineSecretConfigured()
-  const [checked, setChecked] = useState(false)
-  const [unlocked, setUnlocked] = useState(false)
+  const { phase, configError, error, setError, pending, login } = usePipelineSession()
   const [password, setPassword] = useState('')
-  const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    setUnlocked(isPipelineUnlockedInSession())
-    setChecked(true)
-  }, [])
-
-  function submit(event: FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault()
-    if (!verifyPipelinePassword(password)) {
-      setError('סיסמה שגויה')
-      return
-    }
-    setPipelineUnlockedInSession()
-    setUnlocked(true)
-    setPassword('')
+    if (pending) return
+    if (await login(password)) setPassword('')
   }
 
-  if (!configured) {
+  if (phase === 'missing') {
     return (
       <p className="ad-alert" role="alert">
-        {PIPELINE_SECRET_MISSING_MESSAGE}
+        {configError ?? 'חסר PIPELINE_EDIT_SECRET בשרת'}
       </p>
     )
   }
-  if (!checked) return <p className="ad-empty">טוען…</p>
-  if (unlocked) return <>{children}</>
+  if (phase === 'checking') return <p className="ad-empty">טוען…</p>
+  if (phase === 'unlocked') return <>{children}</>
 
   return (
     <form className="ad-gate" onSubmit={submit}>
@@ -75,8 +56,8 @@ function AdminGate({ children }: { children: ReactNode }) {
           {error}
         </p>
       ) : null}
-      <button type="submit" className="ad-btn ad-btn--blue">
-        כניסה
+      <button type="submit" className="ad-btn ad-btn--blue" disabled={pending}>
+        {pending ? 'בודק…' : 'כניסה'}
       </button>
     </form>
   )

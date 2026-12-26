@@ -1,11 +1,7 @@
 import type { SourceLinkResult } from './officeKpiSourceLink'
-import { getPipelineEditSecret } from './runtimeEnv'
 import type { ChangeReview } from './runChangeReview'
 
-const secretHeaders = (): HeadersInit => {
-  const secret = getPipelineEditSecret()
-  return secret ? { 'X-Pipeline-Edit-Secret': secret } : {}
-}
+// Admin calls authenticate with the httpOnly session cookie from /api/pipeline-session.
 
 export type OfficeKpiRunSummary = {
   date?: string
@@ -132,7 +128,6 @@ async function parseJson<T>(response: Response): Promise<T> {
 export async function fetchOfficeKpiStatus(): Promise<OfficeKpiStatusResult> {
   try {
     const response = await fetch('/api/office-kpis/status', {
-      headers: { ...secretHeaders() },
       cache: 'no-store',
     })
     const body = await parseJson<OfficeKpiStatusResult>(response)
@@ -158,7 +153,6 @@ export async function fetchOfficeKpiCandidates(
   try {
     const params = new URLSearchParams({ status, limit: '150' })
     const response = await fetch(`/api/office-kpis/candidates?${params}`, {
-      headers: { ...secretHeaders() },
       cache: 'no-store',
     })
     const body = await parseJson<
@@ -185,7 +179,6 @@ export async function fetchOfficeKpiFreshness(): Promise<
 > {
   try {
     const response = await fetch('/api/office-kpis/freshness', {
-      headers: { ...secretHeaders() },
       cache: 'no-store',
     })
     const body = await parseJson<
@@ -219,7 +212,6 @@ export async function reviewOfficeKpiCandidate(input: {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        ...secretHeaders(),
       },
       body: JSON.stringify(input),
     })
@@ -251,7 +243,6 @@ export async function saveOfficeKpiSiteUpdate(
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        ...secretHeaders(),
       },
       body: JSON.stringify({ id, headline }),
     })
@@ -307,7 +298,6 @@ export type OfficeKpiBoardResult =
 export async function fetchOfficeKpiBoard(): Promise<OfficeKpiBoardResult> {
   try {
     const response = await fetch('/api/office-kpis/board', {
-      headers: secretHeaders(),
       cache: 'no-store',
     })
     const body = await parseJson<OfficeKpiBoardResult>(response)
@@ -406,7 +396,7 @@ export async function setOfficeKpiShown(
   try {
     const response = await fetch('/api/office-kpis/visibility', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...secretHeaders() },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ indexId, shown }),
     })
     const body = (await response.json()) as { ok: true; shown: boolean } | { ok: false; error: string }
@@ -423,7 +413,6 @@ export async function fetchOfficeKpiCoverage(): Promise<
 > {
   try {
     const response = await fetch('/api/office-kpis/coverage', {
-      headers: { ...secretHeaders() },
       cache: 'no-store',
     })
     const body = (await response.json()) as
@@ -490,7 +479,6 @@ export async function fetchOfficeKpiDocuments(
 ): Promise<{ ok: true; documents: OfficeKpiDocument[] } | { ok: false; error: string }> {
   try {
     const response = await fetch(`/api/office-kpis/documents?doc=${encodeURIComponent(docKey)}`, {
-      headers: { ...secretHeaders() },
       cache: 'no-store',
     })
     const body = await parseJson<{ ok: true; documents: OfficeKpiDocument[] } | { ok: false; error: string }>(response)
@@ -530,7 +518,7 @@ export async function uploadOfficeKpiDocument(input: {
     const post = async <T,>(route: string) => {
       const response = await fetch(`/api/office-kpis/${route}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...secretHeaders() },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(meta),
       })
       return parseJson<({ ok: true } & T) | { ok: false; error: string }>(response)
@@ -569,7 +557,7 @@ export type StorageUsage = {
 
 export async function fetchStorageUsage(): Promise<StorageUsage | { ok: false; error: string }> {
   try {
-    const response = await fetch('/api/office-kpis/storage', { headers: { ...secretHeaders() }, cache: 'no-store' })
+    const response = await fetch('/api/office-kpis/storage', { cache: 'no-store' })
     const body = await parseJson<StorageUsage | { ok: false; error: string }>(response)
     if (!response.ok && body.ok !== false) return { ok: false, error: 'טעינת נתוני האחסון נכשלה' }
     return body

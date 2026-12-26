@@ -1,4 +1,4 @@
-import { isDev, getElectionsEditSecret } from './runtimeEnv'
+import { isDev } from './runtimeEnv'
 
 export type PipelineListFormat = 'txt' | 'csv'
 
@@ -21,10 +21,8 @@ export type PipelineReviewItem = {
 type PipelineError = { ok: false; error: string }
 
 function getEditHeaders(): Record<string, string> {
-  const secret = getElectionsEditSecret()
   return {
     'Content-Type': 'application/json',
-    ...(secret ? { 'X-Elections-Edit-Secret': secret } : {}),
   }
 }
 

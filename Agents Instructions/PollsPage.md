@@ -44,7 +44,7 @@ After a successful non-error CLI run that inserted new polls, the orchestrator c
 
 ## Dev Edit UI (`/elections/polls/edit`)
 
-Password-gated with the shared pipeline secret (`NEXT_PUBLIC_PIPELINE_EDIT_SECRET` / `PIPELINE_EDIT_SECRET`, with fallbacks to elections/knesset edit secrets). Unlock stored in `sessionStorage` under `pipeline-unlocked` (shared with `/piplines` and other `/edit` pages).
+Password-gated with the shared server-side pipeline login (`PIPELINE_EDIT_SECRET`, checked by `/api/pipeline-session`, which sets an httpOnly cookie shared with `/admin`, `/piplines` and the other `/edit` pages). See [PiplinesPage.md](./PiplinesPage.md).
 
 Shows:
 - Last UI pipeline run + last successful DB sync (`pipeline_sync_state`)

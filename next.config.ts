@@ -2,8 +2,9 @@ import type { NextConfig } from 'next'
 
 /**
  * Expose existing Vite-style public env names to the client bundle.
- * The Knesset edit password is not mapped here: KNESSET_EDIT_SECRET stays
- * server-only and is checked on /api/knesset/* (see knessetEditAuth.ts).
+ * No edit password is mapped here. PIPELINE_EDIT_SECRET and KNESSET_EDIT_SECRET
+ * stay server-only and are checked in API routes (pipelineSession.ts,
+ * knessetEditAuth.ts), so they never reach the client bundle.
  */
 const nextConfig: NextConfig = {
   // Allow phone / LAN access to Next.js dev HMR and assets.
@@ -18,11 +19,6 @@ const nextConfig: NextConfig = {
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
       process.env.VITE_SUPABASE_ANON_KEY ||
       process.env.SUPABASE_ANON_KEY ||
-      '',
-    NEXT_PUBLIC_ELECTIONS_EDIT_SECRET:
-      process.env.NEXT_PUBLIC_ELECTIONS_EDIT_SECRET ||
-      process.env.ELECTIONS_EDIT_SECRET ||
-      process.env.VITE_ELECTIONS_EDIT_SECRET ||
       '',
     NEXT_PUBLIC_SITE_URL:
       process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000',

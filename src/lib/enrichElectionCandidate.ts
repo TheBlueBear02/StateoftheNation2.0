@@ -1,4 +1,4 @@
-import { isDev, getElectionsEditSecret } from './runtimeEnv'
+import { isDev } from './runtimeEnv'
 
 export type CandidateEnrichmentUpdates = {
   fullName?: string
@@ -30,13 +30,10 @@ export async function enrichElectionCandidate(
     }
   }
 
-  const secret = getElectionsEditSecret()
-
   const response = await fetch('/api/elections/enrich-candidate', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      ...(secret ? { 'X-Elections-Edit-Secret': secret } : {}),
     },
     body: JSON.stringify({ candidateId }),
   })

@@ -164,15 +164,14 @@ One keyed cache serves every page, so a query runs once and is shared (the term 
 NEXT_PUBLIC_SUPABASE_URL=...          # or VITE_SUPABASE_URL / SUPABASE_URL (mapped in next.config)
 NEXT_PUBLIC_SUPABASE_ANON_KEY=...     # or VITE_SUPABASE_ANON_KEY
 NEXT_PUBLIC_SITE_URL=https://www.stateofthenation.co.il      # canonical / OG / sitemap base (use www; apex 308s)
-NEXT_PUBLIC_PIPELINE_EDIT_SECRET=...  # shared unlock for /piplines + edit pages that still compare the password in the browser
-NEXT_PUBLIC_ELECTIONS_EDIT_SECRET=... # fallback alias (or VITE_ / ELECTIONS_EDIT_SECRET)
+PIPELINE_EDIT_SECRET=...              # server-only password for /admin, /piplines and pipeline /edit pages (16+ chars outside dev). Checked by /api/pipeline-session
 KNESSET_EDIT_SECRET=...               # server-only password for /knesset/edit writes. Do not set NEXT_PUBLIC_KNESSET_EDIT_SECRET
 SUPABASE_SERVICE_KEY=...              # pipelines + edit APIs (server only)
 OPENAI_API_KEY=...                    # elections enrichment + homepage site_updates + committee session AI summary
 ENABLE_PIPELINE_API=1                 # optional: allow Python APIs outside development
 ```
 
-`next.config.ts` maps legacy `VITE_SUPABASE_*` and the elections edit secret into `NEXT_PUBLIC_*` for the client bundle. `KNESSET_EDIT_SECRET` is not mapped; `/knesset/edit` checks it only on the server.
+`next.config.ts` maps legacy `VITE_SUPABASE_*` into `NEXT_PUBLIC_*` for the client bundle. No edit password is mapped: `PIPELINE_EDIT_SECRET` and `KNESSET_EDIT_SECRET` are checked only on the server.
 
 ## Design Conventions
 

@@ -1,10 +1,7 @@
 import { spawn } from 'node:child_process'
 import { NextResponse } from 'next/server'
-import {
-  getPipelineEditSecret,
-  getSupabaseUrl,
-  pipelineApisEnabled,
-} from '@/lib/runtimeEnv'
+import { getSupabaseUrl, pipelineApisEnabled } from '@/lib/runtimeEnv'
+import { authorizePipelineRequest } from './pipelineSession'
 
 export { getSupabaseUrl }
 
@@ -30,29 +27,18 @@ export function assertPipelineEnabled() {
   return null
 }
 
-function providedPipelineSecret(request: Request): string | null {
-  return (
-    request.headers.get('x-pipeline-edit-secret') ||
-    request.headers.get('x-elections-edit-secret') ||
-    request.headers.get('x-knesset-edit-secret')
-  )
-}
-
-export function requirePipelineSecret(request: Request) {
-  const editSecret = getPipelineEditSecret()?.trim() ?? ''
-  if (!editSecret) {
-    return {
-      error: jsonError(
-        'חסר PIPELINE_EDIT_SECRET / NEXT_PUBLIC_PIPELINE_EDIT_SECRET בקובץ .env',
-        503,
-      ),
-    }
+/**
+ * Admin / pipeline API check: the httpOnly session cookie set by /api/pipeline-session
+ * after the password was checked on the server. The password never ships to the browser.
+ */
+export async function requirePipelineSecret(
+  request: Request,
+): Promise<{ error: NextResponse } | { error?: undefined }> {
+  const auth = await authorizePipelineRequest(request)
+  if (!auth.ok) {
+    return { error: jsonError(auth.error, auth.status) }
   }
-  const provided = providedPipelineSecret(request)
-  if (provided !== editSecret) {
-    return { error: jsonError('אין הרשאה לערוך', 401) }
-  }
-  return { secret: editSecret }
+  return {}
 }
 
 /** @deprecated Prefer requirePipelineSecret */

@@ -351,7 +351,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
   const gated = assertPipelineEnabled()
   if (gated) return gated
 
-  const auth = requireElectionsSecret(request)
+  const auth = await requireElectionsSecret(request)
   if (auth.error) return auth.error
 
   const { path: segments } = await context.params
@@ -402,7 +402,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     if (gated) return gated
   }
 
-  const auth = requireElectionsSecret(request)
+  const auth = await requireElectionsSecret(request)
   if (auth.error) return auth.error
 
   try {

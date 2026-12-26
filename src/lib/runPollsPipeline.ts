@@ -1,4 +1,4 @@
-import { isDev, getElectionsEditSecret } from './runtimeEnv'
+import { isDev } from './runtimeEnv'
 
 type PipelineError = { ok: false; error: string }
 
@@ -112,10 +112,8 @@ export type PollsRunOptions = {
 }
 
 function getEditHeaders(): Record<string, string> {
-  const secret = getElectionsEditSecret()
   return {
     'Content-Type': 'application/json',
-    ...(secret ? { 'X-Elections-Edit-Secret': secret } : {}),
   }
 }
 

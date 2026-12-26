@@ -1,5 +1,3 @@
-import { getElectionsEditSecret } from './runtimeEnv'
-
 export type DeleteElectionCandidateInput = {
   candidateId: number
   partyId: number
@@ -12,13 +10,10 @@ export type DeleteElectionCandidateResult =
 export async function deleteElectionCandidate(
   input: DeleteElectionCandidateInput,
 ): Promise<DeleteElectionCandidateResult> {
-  const secret = getElectionsEditSecret()
-
   const response = await fetch('/api/elections/delete-candidate', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      ...(secret ? { 'X-Elections-Edit-Secret': secret } : {}),
     },
     body: JSON.stringify(input),
   })
