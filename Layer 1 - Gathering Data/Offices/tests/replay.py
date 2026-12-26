@@ -72,11 +72,14 @@ class ReplayWorldbank:
 
     def __init__(self):
         self.rows = json.loads((FIX / "worldbank_gdp_pcap_il.json").read_text(encoding="utf-8"))[1]
+        # Other indicators, keyed by WDI id (the GDP file above predates this one).
+        self.by_indicator = json.loads((FIX / "worldbank_history.json").read_text(encoding="utf-8"))
 
     def fetch(self, tasks, today):
         out = []
         for t in tasks:
-            out += worldbank_obs(t, self.rows, source_url="fixture:worldbank")
+            rows = self.by_indicator.get(str(t.entry.params["indicator"]), self.rows)
+            out += worldbank_obs(t, rows, source_url="fixture:worldbank")
         return out
 
 

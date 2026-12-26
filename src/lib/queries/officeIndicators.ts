@@ -1,6 +1,6 @@
 import { isSubYearly, yearOf } from '../../components/charts/chartMath'
 import { buildHomeSeries, type HomeSeries, type IndexDisplay } from '../../components/home/homeIndexes'
-import type { IndexDataRow, IndexRow } from '../dbTypes'
+import { normalizeFrequency, type IndexDataRow, type IndexRow } from '../dbTypes'
 import type { OfficeDashboardIndex, OfficeDashboardOffice } from '../fetchOfficeDashboard'
 import { db, throwIfError } from './db'
 
@@ -68,7 +68,8 @@ export async function fetchOfficeIndicators(
 ): Promise<OfficeIndicator[]> {
   const { data, error } = await db()
     .from('indexes')
-    .select('id, office_id, name, info, icon, is_kpi, alert, higher_is_better, chart_type, source, is_shown')
+    // `*` so the frequency column is read once it exists, and nothing breaks before.
+    .select('*')
     .eq('office_id', kpiOfficeId)
     .eq('is_kpi', true)
     .eq('is_shown', true)
@@ -93,6 +94,7 @@ export async function fetchOfficeIndicators(
       higherIsBetter: row.higher_is_better,
       chartType: row.chart_type === 'bar' ? 'bar' : 'line',
       source: row.source,
+      frequency: normalizeFrequency(row.frequency),
       points: own.map((p) => ({ label: p.label, value: Number(p.value), recordedAt: p.recorded_at })),
       latestValue: null,
       previousValue: null,

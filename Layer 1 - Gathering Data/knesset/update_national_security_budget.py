@@ -11,7 +11,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 DB = Path(__file__).resolve().parent / "office_dashboard_source.db"
 INDEX_ID = 22
 SOURCE = "https://next.obudget.org/i/budget/0007/2026"
-INFO = "תקציב המשרד לביטחון לאומי בפועל בכל שנה"
+INFO = "תקציב המשרד לביטחון לאומי בפועל"
 
 # Rightmost column (ביצוע בפועל) from next.obudget.org/i/budget/0007/2026
 DATA = [

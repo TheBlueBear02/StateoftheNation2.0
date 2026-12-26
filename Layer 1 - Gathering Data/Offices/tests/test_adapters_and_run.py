@@ -88,6 +88,18 @@ def test_cbs_series_yearly_sum_rail():
     assert 2025 not in by_year
 
 
+def test_cbs_series_yearly_avg_skips_incomplete_years():
+    from adapters.cbs_series import yearly_periods
+
+    # Months of supply (574500): monthly only, averaged into years.
+    points = [{"time_period": f"2025-{m:02d}", "value": float(m)} for m in range(1, 13)]
+    points += [{"time_period": f"2026-{m:02d}", "value": 50.0} for m in range(1, 11)]
+    # 2024 cut short: the API sometimes returns only the newest observations.
+    points += [{"time_period": f"2024-{m:02d}", "value": 99.0} for m in range(5, 13)]
+    rows = yearly_periods(points, mode="yearly_avg", today=date(2026, 12, 25))
+    assert {p.year: v for p, v, _ in rows} == {2025: pytest.approx(6.5)}
+
+
 # ── obudget ──────────────────────────────────────────────────────────────────
 
 

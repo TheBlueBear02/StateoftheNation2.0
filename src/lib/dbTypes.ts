@@ -226,6 +226,13 @@ export type OfficeDashboardOfficeRow = {
 
 export type IndexChartType = 'line' | 'bar' | 'pie'
 
+/** How often an index gets a new value (indexes.frequency). */
+export type IndexFrequency = 'year' | 'month'
+
+export function normalizeFrequency(raw: string | null | undefined): IndexFrequency | undefined {
+  return raw === 'month' || raw === 'year' ? raw : undefined
+}
+
 export type IndexRow = {
   id: number
   office_id: number
@@ -239,6 +246,8 @@ export type IndexRow = {
   chart_type: IndexChartType | string | null
   source: string | null
   is_shown: boolean | null
+  /** Missing until add_index_frequency.sql is applied. */
+  frequency?: string | null
 }
 
 export type IndexDataRow = {

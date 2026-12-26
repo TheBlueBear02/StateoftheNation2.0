@@ -3,6 +3,8 @@
 # Updated 2026-09-30: added נרצחים (key 63) — now 49 shown indexes.
 # Updated 2026-12-19: transport תקציב is 0040+0079; keys 23 and 70–89 add 2025 executed budgets for the other ministries.
 # Updated 2026-12-25: keys 90–95 register the six police-yearbook indexes from add_police_indexes.sql.
+# Updated 2026-12-25: keys 96–100 add housing indexes from the CBS APIs (add_housing_indexes.sql).
+# Updated 2026-12-25: keys 101–119 add tourism, health, energy, environment and agriculture indexes (add_office_indexes_2.sql).
 # tier: A=official API · A'=unofficial JSON · B=structured file · C=PDF+LLM · D=assisted manual
 # label_rule: yearly_jan1 (YYYY → YYYY-01-01) · month_start (01.MM.YYYY) · month_end (last day)
 # key: stable id from office_dashboard_source.db. The live Supabase index is resolved at runtime by office + name.
@@ -1027,6 +1029,76 @@
   current_source: "https://next.obudget.org/i/budget/0029/2025"
   notes: "Ordinary housing 0029 plus development 0070 and grants 0042."
 
+- key: 96
+  name: "עליית שכר הדירה"
+  office: "משרד הבינוי והשיכון"
+  kind: kpi
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: cbs_price
+  params: {"id": 120460, "use": "december_percentYear"}
+  label_rule: yearly_jan1
+  release: {window: "01-08..01-20", check_every_days: 1}
+  current_source: "https://www.cbs.gov.il/he/subjects/Pages/%D7%9E%D7%93%D7%93-%D7%94%D7%9E%D7%97%D7%99%D7%A8%D7%99%D7%9D-%D7%9C%D7%A6%D7%A8%D7%9B%D7%9F.aspx"
+  notes: "CPI component 120460 (שכר דירה פרטי, ציבורי ושכירות ארוכת טווח בפיקוח). December YoY, like אינפלציה."
+
+- key: 97
+  name: "התחלות בנייה"
+  office: "משרד הבינוי והשיכון"
+  kind: kpi
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: cbs_series
+  params: {"id": 674272, "use": "yearly"}
+  label_rule: yearly_jan1
+  release: {window: "02-01..04-30", check_every_days: 7}
+  current_source: "https://www.cbs.gov.il/he/subjects/Pages/%D7%94%D7%AA%D7%97%D7%9C%D7%95%D7%AA-%D7%91%D7%A0%D7%99%D7%99%D7%94-%D7%95%D7%92%D7%9E%D7%A8-%D7%91%D7%A0%D7%99%D7%99%D7%94.aspx"
+  notes: "Dwellings whose construction started, all Israel, original data (catalog path 44,2,3,8,2)."
+
+- key: 98
+  name: "גמר בנייה"
+  office: "משרד הבינוי והשיכון"
+  kind: kpi
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: cbs_series
+  params: {"id": 674280, "use": "yearly"}
+  label_rule: yearly_jan1
+  release: {window: "02-01..04-30", check_every_days: 7}
+  current_source: "https://www.cbs.gov.il/he/subjects/Pages/%D7%94%D7%AA%D7%97%D7%9C%D7%95%D7%AA-%D7%91%D7%A0%D7%99%D7%99%D7%94-%D7%95%D7%92%D7%9E%D7%A8-%D7%91%D7%A0%D7%99%D7%99%D7%94.aspx"
+  notes: "Dwellings whose construction was completed, all Israel, original data (catalog path 44,3,3,8,2)."
+
+- key: 99
+  name: "חודשי היצע"
+  office: "משרד הבינוי והשיכון"
+  kind: policy
+  frequency: yearly
+  coverage: "2019 → 2025 (7 pts)"
+  tier: "A"
+  adapter: cbs_series
+  params: {"id": 574500, "use": "yearly_avg", "round": 1}
+  label_rule: yearly_jan1
+  release: {window: "02-01..04-30", check_every_days: 7}
+  current_source: "https://www.cbs.gov.il/he/subjects/Pages/%D7%9E%D7%9B%D7%99%D7%A8%D7%AA-%D7%93%D7%99%D7%A8%D7%95%D7%AA-%D7%97%D7%93%D7%A9%D7%95%D7%AA.aspx"
+  notes: "Months to sell the unsold new dwellings at the current sales pace (catalog path 44,10,5). Monthly only, from 2019; yearly value = average of the 12 months."
+
+- key: 100
+  name: "משך בניית דירה"
+  office: "משרד הבינוי והשיכון"
+  kind: kpi
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: cbs_series
+  params: {"id": 574032, "use": "yearly"}
+  label_rule: yearly_jan1
+  release: {window: "02-01..06-30", check_every_days: 7}
+  current_source: "https://www.cbs.gov.il/he/subjects/Pages/%D7%94%D7%AA%D7%97%D7%9C%D7%95%D7%AA-%D7%91%D7%A0%D7%99%D7%99%D7%94-%D7%95%D7%92%D7%9E%D7%A8-%D7%91%D7%A0%D7%99%D7%99%D7%94.aspx"
+  notes: "Average months to build a completed residential building, weighted by dwellings (catalog path 44,5,1,2)."
+
 - key: 88
   name: "תקציב"
   office: "משרד הפנים"
@@ -1054,3 +1126,277 @@
   release: {window: "03-01..07-31", check_every_days: 7}
   current_source: "https://next.obudget.org/i/budget/0022/2025"
 
+# ── משרד התיירות (CBS / World Bank APIs, add_office_indexes_2.sql) ──
+- key: 101
+  name: "כניסות תיירים"
+  office: "משרד התיירות"
+  kind: kpi
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: cbs_series
+  params: {"id": 37609, "use": "yearly_sum", "scale": 1000}
+  label_rule: yearly_jan1
+  release: {window: "01-01..02-28", check_every_days: 7}
+  current_source: "https://www.cbs.gov.il/he/subjects/Pages/%D7%AA%D7%99%D7%99%D7%A8%D7%95%D7%AA-%D7%A0%D7%9B%D7%A0%D7%A1%D7%AA-%D7%95%D7%99%D7%95%D7%A6%D7%90%D7%AA.aspx"
+  notes: "CBS series 37609: monthly tourist entries (tourists = visitors staying 1+ nights, excludes day visitors and cruise passengers), all border crossings, original data, unit thousands; yearly = sum of 12 months x1000. Series has 239 obs from 2007-01. Alternative 37608 = all visitors incl. day visitors (2019: 4.90M). PIPELINE CAVEAT: the series list API pages at 100 obs by default and fetch_series sends no PageSize, so the live adapter only gets the latest 100 months (2018-08 onward → complete years 2019+). Ongoing yearly updates are fine; history before 2019 was computed with PageSize=500 (same yearly_periods logic) and must be seeded, or fetch_series should add PageSize=500."
+
+- key: 102
+  name: "יציאות ישראלים לחו\"ל"
+  office: "משרד התיירות"
+  kind: policy
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: cbs_series
+  params: {"id": 36750, "use": "yearly_sum", "scale": 1000}
+  label_rule: yearly_jan1
+  release: {window: "01-01..02-28", check_every_days: 7}
+  current_source: "https://www.cbs.gov.il/he/subjects/Pages/%D7%AA%D7%99%D7%99%D7%A8%D7%95%D7%AA-%D7%A0%D7%9B%D7%A0%D7%A1%D7%AA-%D7%95%D7%99%D7%95%D7%A6%D7%90%D7%AA.aspx"
+  notes: "CBS series 36750: monthly departures of Israeli residents abroad, original data. API unit says 'מספר' but values are clearly thousands (e.g. 793.5 for Oct 2026) → scale 1000. Counts trips, a person travelling twice counts twice. kind=policy since more outbound travel is not a ministry-of-tourism success (it is outbound spending); higher_is_better is moot. 347 obs from 1998-01. PIPELINE CAVEAT: the series list API pages at 100 obs by default and fetch_series sends no PageSize, so the live adapter only gets the latest 100 months (2018-08 onward → complete years 2019+). Ongoing yearly updates are fine; history before 2019 was computed with PageSize=500 (same yearly_periods logic) and must be seeded, or fetch_series should add PageSize=500."
+
+- key: 103
+  name: "לינות בבתי מלון"
+  office: "משרד התיירות"
+  kind: kpi
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: cbs_series
+  params: {"id": 731869, "use": "yearly_sum", "scale": 1000}
+  label_rule: yearly_jan1
+  release: {window: "01-15..03-31", check_every_days: 7}
+  current_source: "https://www.cbs.gov.il/he/subjects/Pages/%D7%9E%D7%9C%D7%95%D7%A0%D7%95%D7%AA-%D7%95%D7%90%D7%99%D7%A8%D7%95%D7%97.aspx"
+  notes: "CBS monthly series 731869 (thousands, original data), yearly_sum x1000. Chosen over the native yearly series 733069 on purpose: for 2024 the yearly series covers only part of the hotel universe (yearly room count 2024 = 33,115 vs ~58,000 in 2023 and in the monthly data, apparently hotels hosting war evacuees were excluded), giving 13.67M vs 22.53M from the monthly sum. In every other year 2009-2025 the monthly sum equals the yearly series. Note 2023-2025 Israeli nights include state-paid evacuee stays, which inflate the total. Monthly series has 400+ obs from 1993. PIPELINE CAVEAT: the series list API pages at 100 obs by default and fetch_series sends no PageSize, so the live adapter only gets the latest 100 months (2018-08 onward → complete years 2019+). Ongoing yearly updates are fine; history before 2019 was computed with PageSize=500 (same yearly_periods logic) and must be seeded, or fetch_series should add PageSize=500."
+
+- key: 104
+  name: "תפוסת חדרים במלונות"
+  office: "משרד התיירות"
+  kind: kpi
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: cbs_series
+  params: {"id": 732200, "use": "yearly_avg", "round": 1}
+  label_rule: yearly_jan1
+  release: {window: "01-15..03-31", check_every_days: 7}
+  current_source: "https://www.cbs.gov.il/he/subjects/Pages/%D7%9E%D7%9C%D7%95%D7%A0%D7%95%D7%AA-%D7%95%D7%90%D7%99%D7%A8%D7%95%D7%97.aspx"
+  notes: "CBS monthly room-occupancy % series 732200, yearly = simple average of 12 months, rounded to 1 decimal. Differs slightly (<=0.6pp in 2011-2023) from CBS's own weighted yearly figure (series 733500). Native yearly 733500 not used: its 2024 value (63.2) uses the reduced hotel universe (see hotel-nights note), and its 2009-2010 values (51.5, 56.5) are on an older basis vs the revised monthly series (59.4, 66.3). 2023-2024 occupancy is propped up by evacuee stays. PIPELINE CAVEAT: the series list API pages at 100 obs by default and fetch_series sends no PageSize, so the live adapter only gets the latest 100 months (2018-08 onward → complete years 2019+). Ongoing yearly updates are fine; history before 2019 was computed with PageSize=500 (same yearly_periods logic) and must be seeded, or fetch_series should add PageSize=500."
+
+
+# ── משרד הבריאות (CBS / World Bank APIs, add_office_indexes_2.sql) ──
+- key: 105
+  name: "תוחלת חיים בלידה"
+  office: "משרד הבריאות"
+  kind: kpi
+  frequency: yearly
+  coverage: "2009 → 2024 (16 pts)"
+  tier: "A"
+  adapter: worldbank
+  params: {"indicator": "SP.DYN.LE00.IN", "country": "IL", "round": 1}
+  label_rule: yearly_jan1
+  release: {window: "06-15..12-31", year_offset: 2, check_every_days: 14}
+  current_source: "https://www.cbs.gov.il/he/subjects/Pages/%D7%AA%D7%9E%D7%95%D7%AA%D7%94-%D7%95%D7%AA%D7%95%D7%97%D7%9C%D7%AA-%D7%97%D7%99%D7%99%D7%9D.aspx"
+  notes: "World Bank WDI 'Life expectancy at birth, total' (UN WPP-based, derived from CBS). Chosen because the CBS API has life expectancy only by sex (70059 men, 70060 women; 'all population' node [4,3,1], data through 2024, updated 2025-05-18) and no both-sexes total. WB value runs ~0.3 below the simple men/women average (83.2 vs 83.5 for 2024). Lag ~1-2 years; WDI refresh typically mid-year (last refresh 2026-12-16 still had no 2025 value). Alternative: two CBS indexes for men/women with params {id:70059/70060,use:'yearly'}. WB page returns 403 to scripts so not fetched. World Bank adds a year about two years late (Dec 2026 refresh: 2024 is the newest)."
+
+- key: 106
+  name: "תמותת תינוקות"
+  office: "משרד הבריאות"
+  kind: kpi
+  frequency: yearly
+  coverage: "2009 → 2024 (16 pts)"
+  tier: "A"
+  adapter: cbs_series
+  params: {"id": 3821, "use": "yearly"}
+  label_rule: yearly_jan1
+  release: {window: "05-01..12-31", check_every_days: 14}
+  current_source: "https://www.cbs.gov.il/he/subjects/Pages/%D7%AA%D7%9E%D7%95%D7%AA%D7%94-%D7%95%D7%AA%D7%95%D7%97%D7%9C%D7%AA-%D7%97%D7%99%D7%99%D7%9D.aspx"
+  notes: "CBS series 3821: infant deaths rate (per 1,000 live births), all religions, native yearly, original data. Verified as rate: 2024 = 449 infant deaths (series 3733) / ~180k births = 2.5. 2020 dip to 2.4 is real (423 deaths). Last API update 2025-05-18 with 2024 value; next value (2025) expected around May-June of the following year+1 (lag ~1.5 years); note the API had not been updated for 2025 as of 2026-12. Source URL is a guess (unverified); fallback CBS page: https://www.cbs.gov.il/he/subjects/Pages/הוצאה-לאומית-לבריאות.aspx is the only one verified. World Bank SP.DYN.IMRT.IN is a smoothed UN IGME estimate (2.7 for 2024) - CBS registered data preferred. CBS added 2024 in May 2025; 2025 is late this year, so the window runs to year end."
+
+- key: 107
+  name: "הוצאה לאומית לבריאות"
+  office: "משרד הבריאות"
+  kind: policy
+  frequency: yearly
+  coverage: "2009 → 2023 (15 pts)"
+  tier: "A"
+  adapter: cbs_series
+  params: {"id": 621462, "use": "yearly"}
+  label_rule: yearly_jan1
+  release: {window: "01-01..03-31", year_offset: 2, check_every_days: 14}
+  current_source: "https://www.cbs.gov.il/he/subjects/Pages/%D7%94%D7%95%D7%A6%D7%90%D7%94-%D7%9C%D7%90%D7%95%D7%9E%D7%99%D7%AA-%D7%9C%D7%91%D7%A8%D7%99%D7%90%D7%95%D7%AA.aspx"
+  notes: "CBS series 621462: national health expenditure as % of GDP, current prices, original, native yearly (node 'אינדיקטורים > סך ההוצאה לבריאות'). Data through 2023, last API update 2025-01-16 -> lag ~13 months; the 2024 value was not in the API as of 2026-12, so updates may be irregular. 2020 spike (8.3) is COVID spending + GDP drop. higher_is_better is debatable (spending, not outcome) hence kind=policy. Subject page verified to exist (title 'הוצאה לאומית לבריאות'). CBS publishes year Y in January of Y+2 (2023 came in Jan 2025)."
+
+- key: 108
+  name: "מיטות אשפוז לאלף נפש"
+  office: "משרד הבריאות"
+  kind: kpi
+  frequency: yearly
+  coverage: "2009 → 2023 (15 pts)"
+  tier: "A"
+  adapter: worldbank
+  params: {"indicator": "SH.MED.BEDS.ZS", "country": "IL", "round": 2}
+  label_rule: yearly_jan1
+  release: {window: "06-15..12-31", year_offset: 2, check_every_days: 14}
+  current_source: "https://data.worldbank.org/indicator/SH.MED.BEDS.ZS?locations=IL"
+  notes: "World Bank WDI 'Hospital beds (per 1,000 people)' (WHO/OECD-sourced). Not available via CBS series API. Data through 2023, lag ~2-3 years. Publicly salient (Israel's bed shortage vs OECD ~4.3). Values include all hospital beds (general, psychiatric, long-term) per OECD definition. WB page 403s to scripts so not fetched. World Bank lags 2-3 years (Dec 2026: 2023 is the newest)."
+
+
+# ── משרד האנרגיה והתשתיות (CBS / World Bank APIs, add_office_indexes_2.sql) ──
+- key: 109
+  name: "שיעור אנרגיה מתחדשת בחשמל"
+  office: "משרד האנרגיה והתשתיות"
+  kind: policy
+  frequency: yearly
+  coverage: "2013 → 2025 (13 pts)"
+  tier: "A"
+  adapter: cbs_series
+  params: {"id": 650638, "use": "yearly"}
+  label_rule: yearly_jan1
+  release: {window: "10-15..12-31", check_every_days: 7}
+  current_source: "https://www.cbs.gov.il/he/subjects/Pages/%D7%97%D7%A9%D7%9E%D7%9C.aspx"
+  notes: "CBS energy indicators > energy transformation > electricity production by energy type > renewable energy (series 650638, native yearly, unit %, original data). Government target: 30% renewables in electricity by 2030 (a tracked promise). Data from 2013 only. Published ~10-11 months after year end (last update 2026-11-02 carried 2025). Internally consistent: 2023 = 8741.3/76586.5 GWh (series 650048/650000) = 11.41%."
+
+- key: 110
+  name: "שיעור הפחם בייצור החשמל"
+  office: "משרד האנרגיה והתשתיות"
+  kind: policy
+  frequency: yearly
+  coverage: "2013 → 2025 (13 pts)"
+  tier: "A"
+  adapter: cbs_series
+  params: {"id": 650634, "use": "yearly"}
+  label_rule: yearly_jan1
+  release: {window: "10-15..12-31", check_every_days: 7}
+  current_source: "https://www.cbs.gov.il/he/subjects/Pages/%D7%97%D7%A9%D7%9E%D7%9C.aspx"
+  notes: "CBS series 650634, native yearly %, same table as renewables. Tracks the government coal phase-out (end of coal for electricity, target repeatedly set for 2025/2026, Orot Rabin units). Falls from 52.3% (2013) to 9.74% (2025). Same ~11-month lag."
+
+- key: 111
+  name: "מחיר החשמל לבית"
+  office: "משרד האנרגיה והתשתיות"
+  kind: kpi
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: cbs_price
+  params: {"id": 120590, "use": "december_percentYear"}
+  label_rule: yearly_jan1
+  release: {window: "01-08..01-20", check_every_days: 7}
+  current_source: "https://www.cbs.gov.il/he/subjects/Pages/%D7%9E%D7%93%D7%93-%D7%94%D7%9E%D7%97%D7%99%D7%A8%D7%99%D7%9D-%D7%9C%D7%A6%D7%A8%D7%9B%D7%9F.aspx"
+  notes: "CPI component 120590 'חשמל לצריכה ביתית' (CPI catalog subject 38, level 6), December year-on-year %. History back to 1993 via API. Driven by Electricity Authority tariff decisions (e.g. Jan/Aug 2022 hikes). Fresh: December value appears mid-January."
+
+- key: 112
+  name: "ייצור חשמל"
+  office: "משרד האנרגיה והתשתיות"
+  kind: policy
+  frequency: yearly
+  coverage: "2013 → 2025 (13 pts)"
+  tier: "A"
+  adapter: cbs_series
+  params: {"id": 650582, "use": "yearly"}
+  label_rule: yearly_jan1
+  release: {window: "10-15..12-31", check_every_days: 7}
+  current_source: "https://www.cbs.gov.il/he/subjects/Pages/%D7%97%D7%A9%D7%9E%D7%9C.aspx"
+  notes: "CBS energy balance in physical units > electricity > electricity output (series 650582, GWh, native yearly). Chosen over the 'electricity production' table total (650000) because that table is stale (last data 2023, updated 2025-02) while the balance is updated to 2025. Values match 650000 for 2013-2022. higher_is_better is debatable (demand growth vs adequacy); could be set neutral."
+
+
+# ── המשרד להגנת הסביבה (CBS / World Bank APIs, add_office_indexes_2.sql) ──
+- key: 113
+  name: "פליטות גזי חממה"
+  office: "המשרד להגנת הסביבה"
+  kind: kpi
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: cbs_series
+  params: {"id": 39130, "use": "yearly"}
+  label_rule: yearly_jan1
+  release: {window: "10-01..10-31", check_every_days: 7}
+  current_source: "https://www.cbs.gov.il/he/subjects/Pages/%D7%96%D7%99%D7%94%D7%95%D7%9D-%D7%90%D7%95%D7%95%D7%99%D7%A8-%D7%95%D7%92%D7%96%D7%99-%D7%97%D7%9E%D7%9E%D7%94.aspx"
+  notes: "CBS series 39130 'סך הכל פליטות, במונחי פחמן דו חמצני / סך הכל', native yearly, unit אלפי טונות (kt CO2e), original data. Last update 2026-10-14 already holds 2025 (lag ~10 months). History 1996, 2000, 2003-2025 (gaps 1997-99, 2001-02; consider since=2003). CBS estimate (energy + industry + agriculture + waste); may differ from MoEP national UNFCCC inventory. Per-capita twin: 39131 (tonnes CO2e per capita, 10.4 in 2008 -> 7.18 in 2025) if a per-capita framing is preferred."
+
+- key: 114
+  name: "שיעור מחזור פסולת"
+  office: "המשרד להגנת הסביבה"
+  kind: kpi
+  frequency: yearly
+  coverage: "2012 → 2024 (13 pts)"
+  tier: "A"
+  adapter: cbs_series
+  params: {"id": 653228, "use": "yearly"}
+  label_rule: yearly_jan1
+  release: {window: "04-01..06-30", year_offset: 2, check_every_days: 14}
+  current_source: "https://www.cbs.gov.il/he/subjects/Pages/%D7%9E%D7%93%D7%93%D7%99-%D7%90%D7%99%D7%9B%D7%95%D7%AA-%D7%97%D7%99%D7%99%D7%9D.aspx"
+  notes: "CBS Quality-of-Life indicator 653228 'פסולת ממוחזרת - ביתית מסחרית וגזם / סך הכל', native yearly, percent, original data. Continuous 2012-2024; updated each April (last 2026-04-19, latest year 2024, lag ~16 months). Chosen over the environment-subject series 38042 (אחוז מחזור והשבה, 2014-2025, fresher) because 38042 has a methodology break in 2023 (24.1% -> 15.3%, recycled tonnage 1.49M -> 0.96M t, apparently pruning/other streams no longer counted), which would read as a fake collapse. 38042 is the fallback if freshness matters more than continuity. Quality-of-life recycling rate lags ~16 months (2024 came in 2026)."
+
+- key: 115
+  name: "פסולת לנפש ליום"
+  office: "המשרד להגנת הסביבה"
+  kind: kpi
+  frequency: yearly
+  coverage: "2014 → 2025 (12 pts)"
+  tier: "A"
+  adapter: cbs_series
+  params: {"id": 38361, "use": "yearly"}
+  label_rule: yearly_jan1
+  release: {window: "11-01..11-30", check_every_days: 7}
+  current_source: "https://www.cbs.gov.il/he/subjects/Pages/%D7%A4%D7%A1%D7%95%D7%9C%D7%AA-%D7%95%D7%9E%D7%97%D7%96%D7%95%D7%A8.aspx"
+  notes: "CBS series 38361 'פסולת ביתית ומסחרית שנאספה... / ק\"ג לנפש ליום / סך הכל', native yearly, original data. API unit label says 'טונות' but the path name and values (1.66-1.81) show kg per person per day. Only 2014-2025 (12 points); last update 2026-11-11 with 2025 (lag ~11 months). Total tonnage alternative: 38000 (4.96M t in 2014 -> 6.57M t in 2025)."
+
+- key: 116
+  name: "פליטות תחמוצות חנקן לנפש"
+  office: "המשרד להגנת הסביבה"
+  kind: kpi
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: cbs_series
+  params: {"id": 39192, "use": "yearly"}
+  label_rule: yearly_jan1
+  release: {window: "10-01..10-31", check_every_days: 7}
+  current_source: "https://www.cbs.gov.il/he/subjects/Pages/%D7%96%D7%99%D7%94%D7%95%D7%9D-%D7%90%D7%95%D7%95%D7%99%D7%A8-%D7%95%D7%92%D7%96%D7%99-%D7%97%D7%9E%D7%9E%D7%94.aspx"
+  notes: "CBS series 39192 'פליטות משריפת דלק, לנפש / (NOx) תחמוצות חנקן / סך הכל, לנפש', native yearly, kg per capita, original data. Last update 2026-10-22 with 2025. Series goes back to 1980 but has a method break in 2000 (51.7 kg in 1999 -> 34.1 in 2000; CBS splits the fuel-type tables at 2000) - history below starts 2000; set the registry 'since' to 2000 or the pre-2000 values will show. Fuel combustion only (power, transport, industry, households) - the main source of NOx; not ambient air quality. Steep fall reflects coal phase-down, gas switch and vehicle standards."
+
+
+# ── משרד החקלאות וביטחון המזון (CBS / World Bank APIs, add_office_indexes_2.sql) ──
+- key: 117
+  name: "שינוי במחירי המזון"
+  office: "משרד החקלאות וביטחון המזון"
+  kind: kpi
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: cbs_price
+  params: {"id": 110050, "use": "december_percentYear"}
+  label_rule: yearly_jan1
+  release: {window: "01-08..01-20", check_every_days: 7}
+  current_source: "https://www.cbs.gov.il/he/subjects/Pages/%D7%9E%D7%93%D7%93-%D7%94%D7%9E%D7%97%D7%99%D7%A8%D7%99%D7%9D-%D7%9C%D7%A6%D7%A8%D7%9B%D7%9F.aspx"
+  notes: "CPI component 110050 'מזון כולל ירקות ופירות' (catalog subject 38, level 1). December percentYear present every year 2006-2025. Base is rebased every two years (2006,2008,...,2024 avg) but percentYear is a YoY rate so base changes don't break it; code unchanged since 1983. Ex-F&V alternative: 120050."
+
+- key: 118
+  name: "שינוי במחירי ירקות ופירות"
+  office: "משרד החקלאות וביטחון המזון"
+  kind: kpi
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: cbs_price
+  params: {"id": 120040, "use": "december_percentYear"}
+  label_rule: yearly_jan1
+  release: {window: "01-08..01-20", check_every_days: 7}
+  current_source: "https://www.cbs.gov.il/he/subjects/Pages/%D7%9E%D7%93%D7%93-%D7%94%D7%9E%D7%97%D7%99%D7%A8%D7%99%D7%9D-%D7%9C%D7%A6%D7%A8%D7%9B%D7%9F.aspx"
+  notes: "CPI component 120040 'ירקות ופירות' (subject 38). Very volatile (-9.3% to +16%), driven by weather/seasonality; December-only snapshot amplifies noise. December percentYear present 2006-2025; same rebasing note as food."
+
+- key: 119
+  name: "יצוא חקלאי"
+  office: "משרד החקלאות וביטחון המזון"
+  kind: kpi
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: cbs_series
+  params: {"id": 190680, "use": "yearly"}
+  label_rule: yearly_jan1
+  release: {window: "09-15..10-31", check_every_days: 7}
+  current_source: "https://www.cbs.gov.il/he/subjects/Pages/%D7%97%D7%A7%D7%9C%D7%90%D7%95%D7%AA.aspx"
+  notes: "Native yearly series 190680, path חקלאות > יצוא חקלאי > סיכומים כלליים > סך כולל > ערך, original data, current prices. API unit label says 'אלפי דולרים' but magnitudes (715..1679) are clearly MILLIONS of USD — display as million $. Last updated 2026-10-11 (so 2025 arrived ~October; 2026 value expected ~Oct 2027). 23 obs 2003-2025, no gaps; two fetches returned identical counts. CAUTION: 2025 jumps +26% (1330 -> 1679), unusual after a decade at 1.1-1.4bn; could be a genuine rise or a revision/coverage change — worth watching. Sub-item export series under [12,3,2..5] are internally inconsistent (avocado alone > total), so only use the total."

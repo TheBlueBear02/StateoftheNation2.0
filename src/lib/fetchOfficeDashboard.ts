@@ -5,10 +5,12 @@ import {
   normalizeGovernmentDutyDesc,
 } from './governmentStructure'
 import { supabase, supabaseConfigError } from './supabase'
+import { normalizeFrequency } from './dbTypes'
 import type {
   GovernmentAppointmentRow,
   GovernmentMembershipFactionRow,
   IndexChartType,
+  IndexFrequency,
   IndexDataRow,
   IndexRow,
   KnessetFaction,
@@ -190,6 +192,8 @@ export type OfficeDashboardIndex = {
   higherIsBetter: boolean
   chartType: IndexChartType
   source: string | null
+  /** From indexes.frequency; undefined before that column exists (then the labels decide). */
+  frequency?: IndexFrequency
   points: OfficeDashboardPoint[]
   latestValue: number | null
   previousValue: number | null
@@ -325,6 +329,7 @@ function buildIndex(
         : Boolean(row.higher_is_better),
     chartType: normalizeChartType(row.chart_type),
     source: row.source,
+    frequency: normalizeFrequency(row.frequency),
     points,
     latestValue: latest?.value ?? null,
     previousValue: previous?.value ?? null,
@@ -714,17 +719,25 @@ export function buildMinisterTimelineSpans(
   })
 }
 
-export async function fetchOfficeDashboard(): Promise<OfficeDashboardResult> {
+/**
+ * @param options.officeId  load one office only (its indexes, data and ministers), e.g. for the
+ *                          social admin's index picker; every shown office when left out.
+ */
+export async function fetchOfficeDashboard(
+  options: { officeId?: number } = {},
+): Promise<OfficeDashboardResult> {
   if (supabaseConfigError || !supabase) {
     return emptyOfficeDashboardResult(
       supabaseConfigError ?? 'Supabase client is not configured',
     )
   }
 
-  const { data: officeRows, error: officeError } = await supabase
+  let officeQuery = supabase
     .from('offices')
     .select('id, name, knesset_category_name, info, logo_url, is_shown')
     .eq('is_shown', true)
+  if (options.officeId != null) officeQuery = officeQuery.eq('id', options.officeId)
+  const { data: officeRows, error: officeError } = await officeQuery
 
   if (officeError) {
     return emptyOfficeDashboardResult(officeError.message)
@@ -739,9 +752,8 @@ export async function fetchOfficeDashboard(): Promise<OfficeDashboardResult> {
 
   const { data: indexRows, error: indexError } = await supabase
     .from('indexes')
-    .select(
-      'id, office_id, name, info, icon, is_kpi, alert, higher_is_better, chart_type, source, is_shown',
-    )
+    // `*` so the frequency column is read once it exists, and nothing breaks before.
+    .select('*')
     .in('office_id', officeIds)
     .eq('is_shown', true)
     .order('is_kpi', { ascending: false })

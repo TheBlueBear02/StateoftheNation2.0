@@ -11,7 +11,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 DB = Path(__file__).resolve().parent / "office_dashboard_source.db"
 
 NAME = "נרצחים"
-INFO = "מספר קורבנות רצח פלילי בישראל בכל שנה"
+INFO = "מספר קורבנות רצח פלילי בישראל"
 ICON = r"static\images\offices\המשרד לביטחון לאומי\kpi\מקרי רצח בחברה הערבית.png"
 OFFICE_ID = 2  # המשרד לביטחון לאומי
 INDEX_ID = 63

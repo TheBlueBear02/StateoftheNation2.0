@@ -47,6 +47,22 @@ def test_housing_index_matches_history(backtest):
     assert k["same"] / (k["same"] + k["revision"]) > 0.97
 
 
+@pytest.mark.parametrize("key, points", [(96, 17), (97, 17), (98, 17), (99, 7), (100, 17)])
+def test_housing_ministry_indexes_match_history_exactly(backtest, key, points):
+    # Rent, starts, completions, months of supply, build time: history was loaded
+    # from these same CBS series (add_housing_indexes.sql), fixtures captured 2026-12-25.
+    assert backtest[key]["same"] == points
+    assert backtest[key]["revision"] == 0
+
+
+@pytest.mark.parametrize("key, points", [(101, 17), (102, 17), (103, 17), (104, 17), (105, 16), (106, 16), (107, 15), (108, 15), (109, 13), (110, 13), (111, 17), (112, 13), (113, 17), (114, 13), (115, 12), (116, 17), (117, 17), (118, 17), (119, 17)])
+def test_round2_office_indexes_match_history_exactly(backtest, key, points):
+    # Tourism, health, energy, environment, agriculture (add_office_indexes_2.sql):
+    # history was loaded from these same series, fixtures captured 2026-12-25.
+    assert backtest[key]["same"] == points
+    assert backtest[key]["revision"] == 0
+
+
 def test_inflation_mostly_matches(backtest):
     # 2017 / 2019 differ from CBS in the hand-entered data; those go to review.
     k = backtest[53]
