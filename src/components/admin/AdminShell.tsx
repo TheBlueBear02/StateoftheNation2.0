@@ -15,6 +15,7 @@ import './admin.css'
 const ADMIN_NAV = [
   { label: 'צינורות נתונים', href: '/admin/pipelines' },
   { label: 'נתוני הכנסת', href: '/admin/knesset' },
+  { label: 'רשתות חברתיות', href: '/admin/social' },
   { label: 'תיעוד', href: '/piplines/docs' },
   { label: 'לאתר', href: '/' },
 ] as const
