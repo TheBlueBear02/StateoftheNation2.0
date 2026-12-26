@@ -1,11 +1,11 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { PageBreadcrumb } from '../components/PageBreadcrumb'
-import { SiteLayout } from '../components/SiteLayout'
+import { HomeHeader } from '../components/home/HomeHeader'
+import { SiteFooter } from '../components/SiteFooter'
 import { CommitteeChatPicker } from '../components/knesset/CommitteeChatPicker'
-import { CommitteeSelectMenu } from '../components/knesset/CommitteeSelectMenu'
+import { CommitteeKnessetTitlePicker } from '../components/knesset/CommitteeKnessetTitlePicker'
 import { CommitteeTable } from '../components/knesset/CommitteeTable'
 import {
   CommitteeTranscriptChat,
@@ -17,6 +17,7 @@ import { useCommitteeMemberships } from '../hooks/useCommitteeMemberships'
 import { useCommitteeSessions } from '../hooks/useCommitteeSessions'
 import { useCommitteeSessionKnessets } from '../hooks/useCommitteeSessionKnessets'
 import { useCommitteeTranscript } from '../hooks/useCommitteeTranscript'
+import { useCurrentTermLabel } from '../hooks/useCurrentTermLabel'
 import { useKnessetCommittees } from '../hooks/useKnessetCommittees'
 import { usePersonFactions } from '../hooks/usePersonFactions'
 import { usePersonTenures } from '../hooks/usePersonTenures'
@@ -35,6 +36,8 @@ import {
   isAttendanceProtocolHeader,
   isStaffRosterProtocolHeader,
 } from '../lib/committeeSpeakerMatch'
+import '../components/home/home.css'
+import '../components/government/government-home.css'
 import './KnessetCommitteesPage.css'
 
 const PLAY_INTERVAL_MS = 3000
@@ -52,6 +55,7 @@ function parsePositiveInt(raw: string | null): number | null {
 export function KnessetCommitteesPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const termLabel = useCurrentTermLabel()
   const {
     options: knessetOptions,
     loading: knessetsLoading,
@@ -77,18 +81,16 @@ export function KnessetCommitteesPage() {
   const [selectedPersonId, setSelectedPersonId] = useState<number | null>(null)
   const [activeOrdinal, setActiveOrdinal] = useState<number | null>(null)
   const [playing, setPlaying] = useState(false)
-  function committeesPath(
-    committeeId: number | null,
-    sessionId: number | null = null,
-    messageId: number | null = null,
-  ) {
-    return buildCommitteesSharePath(
-      committeeId,
-      sessionId,
-      messageId,
-      selectedKnesset?.knessetNumber ?? urlKnessetNumber,
-    )
-  }
+  const pathKnessetNumber = selectedKnesset?.knessetNumber ?? urlKnessetNumber
+  const committeesPath = useCallback(
+    (
+      committeeId: number | null,
+      sessionId: number | null = null,
+      messageId: number | null = null,
+    ) =>
+      buildCommitteesSharePath(committeeId, sessionId, messageId, pathKnessetNumber),
+    [pathKnessetNumber],
+  )
 
   const urlCommitteeId = parsePositiveInt(searchParams.get('committee'))
   const urlSessionId = parsePositiveInt(searchParams.get('session'))
@@ -331,7 +333,7 @@ export function KnessetCommitteesPage() {
   useEffect(() => {
     if (
       urlMessageId == null ||
-      selectedSession == null ||
+      selectedSession?.id == null ||
       transcriptLoading ||
       parts.length === 0
     ) {
@@ -515,6 +517,7 @@ export function KnessetCommitteesPage() {
   }, [
     committees,
     committeesLoading,
+    committeesPath,
     router,
     selectedCommittee?.id,
     sessions,
@@ -525,9 +528,8 @@ export function KnessetCommitteesPage() {
     urlSessionId,
   ])
 
-  function onKnessetChange(value: string) {
-    const knessetNumber = parsePositiveInt(value)
-    if (knessetNumber == null || knessetNumber === selectedKnesset?.knessetNumber) {
+  function onKnessetChange(knessetNumber: number) {
+    if (knessetNumber === selectedKnesset?.knessetNumber) {
       return
     }
     const params = new URLSearchParams(searchParams.toString())
@@ -636,36 +638,28 @@ export function KnessetCommitteesPage() {
       : null
 
   return (
-    <SiteLayout className="committees-page">
+    <div className="hm hm-gov-page committees-page" dir="rtl">
+      <div className="hm-topbar" aria-hidden="true" />
+      <HomeHeader termLabel={termLabel} />
       <main className="committees-page__main">
-        <section className="committees-page__section">
-          <div className="committees-page__inner container">
-            <PageBreadcrumb
-              items={[
-                { label: 'הכנסת', to: '/knesset' },
-                { label: 'ועדות הכנסת' },
-              ]}
-            />
+        <section className="hm-gov-hero committees-page__hero" aria-labelledby="committees-title">
+          <div className="hm-wrap">
+            <header className="hm-gov-hero__head">
+              <div className="hm-gov-hero__title-row">
+                <CommitteeKnessetTitlePicker
+                  id="committees-title"
+                  options={knessetOptions}
+                  selected={selectedKnesset}
+                  onSelect={onKnessetChange}
+                  disabled={knessetsLoading}
+                />
+              </div>
+            </header>
+          </div>
+        </section>
 
-            <div className="committees-page__controls" dir="rtl">
-              <CommitteeSelectMenu
-                label="כנסת"
-                ariaLabel="בחירת כנסת להצגת ישיבות הוועדות"
-                value={
-                  selectedKnesset != null
-                    ? String(selectedKnesset.knessetNumber)
-                    : ''
-                }
-                options={knessetOptions.map((option) => ({
-                  value: String(option.knessetNumber),
-                  label: option.label,
-                }))}
-                disabled={knessetsLoading || knessetOptions.length === 0}
-                placeholder={knessetsLoading ? 'טוען…' : 'אין ועדות'}
-                onChange={onKnessetChange}
-              />
-            </div>
-
+        <section className="committees-page__section" aria-label="ישיבות הוועדות">
+          <div className="committees-page__inner hm-wrap">
             {pageError ? (
               <p className="committees-page__error" role="alert">
                 לא ניתן לטעון את נתוני הוועדות
@@ -796,6 +790,7 @@ export function KnessetCommitteesPage() {
           </div>
         </section>
       </main>
-    </SiteLayout>
+      <SiteFooter />
+    </div>
   )
 }

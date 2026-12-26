@@ -347,6 +347,15 @@ class OfficeAndAppointmentTests(unittest.TestCase):
         self.assertNotIn("is_acting", updated)
         self.assertEqual(updated["duty_desc"], "ראש הממשלה")
 
+    def test_appointment_position_type_is_written_only_when_the_column_exists(self) -> None:
+        row = _position(PositionID=40, DutyDesc=".")
+        ids = {"person_id": 4, "government_id": 7, "office_id": 8, "is_new": False}
+        self.assertEqual(appointment_payload(row, **ids)["position_type_id"], 40)
+        self.assertNotIn(
+            "position_type_id",
+            appointment_payload(row, **ids, has_position_type_col=False),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

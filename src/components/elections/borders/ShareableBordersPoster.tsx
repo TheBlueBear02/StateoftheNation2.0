@@ -1,7 +1,8 @@
 'use client'
 
 import { forwardRef } from 'react'
-import { getInitials } from '../../../lib/hemicycle'
+import { getInitials } from '../../../lib/personDisplay'
+
 import {
   BORDERS_MAJORITY,
   bordersAvatarObjectPosition,

@@ -1,30 +1,34 @@
-import { PageBreadcrumb } from '../components/PageBreadcrumb'
-import { SiteLayout } from '../components/SiteLayout'
-import './StaticInfoPage.css'
+'use client'
+
+import { HomeHeader } from '../components/home/HomeHeader'
+import { SiteFooter } from '../components/SiteFooter'
+import { useCurrentTermLabel } from '../hooks/useCurrentTermLabel'
+import '../components/home/home.css'
+import './TermsPage.css'
 
 export function TermsPage() {
+  const termLabel = useCurrentTermLabel()
+
   return (
-    <SiteLayout className="static-info-page">
-      <main className="static-info-page__main">
-        <section
-          className="static-info-page__section"
-          aria-labelledby="terms-title"
-        >
-          <div className="static-info-page__inner container">
-            <PageBreadcrumb items={[{ label: 'תנאי שימוש' }]} />
-            <h1 id="terms-title" className="static-info-page__title">
-              תנאי שימוש
+    <div className="hm hm-terms" dir="rtl">
+      <div className="hm-topbar" aria-hidden="true" />
+      <HomeHeader termLabel={termLabel} />
+      <main>
+        <section className="hm-terms__section" aria-labelledby="terms-title">
+          <div className="hm-wrap">
+            <h1 id="terms-title" className="hm-h1">
+              תנאי שימוש<span className="hm-h1__dot">.</span>
             </h1>
-            <p className="static-info-page__lede">
+            <p className="hm-terms__lede">
               ברוכים הבאים לאתר &quot;מצב האומה&quot; (&quot;האתר&quot;). השימוש באתר
               כפוף לתנאי השימוש שלהלן. אנא קראו בעיון את התנאים לפני השימוש
               באתר. עצם השימוש באתר מעיד על הסכמתכם לתנאים אלה.
             </p>
-            <p className="static-info-page__updated">
+            <p className="hm-terms__updated">
               תאריך עדכון אחרון: ינואר 2025
             </p>
 
-            <div className="static-info-page__body">
+            <div className="hm-terms__body">
               <h2>1. כללי</h2>
               <p>
                 1.1 האתר מוצע לציבור &quot;כמו שהוא&quot; (&quot;As is&quot;) בעלי
@@ -122,6 +126,7 @@ export function TermsPage() {
           </div>
         </section>
       </main>
-    </SiteLayout>
+      <SiteFooter />
+    </div>
   )
 }

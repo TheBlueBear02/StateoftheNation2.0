@@ -417,6 +417,10 @@ def prepare_office_writes(
     return prepared, skipped
 
 
+# minister_appointments column holding KNS_PersonToPosition.PositionID.
+POSITION_TYPE_COLUMN = "position_type_id"
+
+
 def appointment_payload(
     row: dict,
     *,
@@ -424,6 +428,7 @@ def appointment_payload(
     government_id: int,
     office_id: int,
     is_new: bool,
+    has_position_type_col: bool = True,
 ) -> dict:
     """Official appointment fields. is_acting is insert-only (not in OData)."""
     payload = {
@@ -436,6 +441,8 @@ def appointment_payload(
         "is_current": _flag(row.get("IsCurrent")),
         "duty_desc": row.get("DutyDesc"),
     }
+    if has_position_type_col:
+        payload[POSITION_TYPE_COLUMN] = _as_int(row.get("PositionID"))
     if is_new:
         payload["is_acting"] = False
     return payload

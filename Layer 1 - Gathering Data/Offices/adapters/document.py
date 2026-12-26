@@ -360,6 +360,7 @@ class DocumentAdapter:
             except Exception as exc:  # noqa: BLE001
                 log.exception("document[%s] month %s failed: %s", spec.key, month, exc)
 
+        # A month that failed (e.g. a new layout) is named in the run report as a gap.
         self._record_gaps(spec, entries, needed, {m for m, _ in missing[cap:]}, out, today)
         return out
 
@@ -430,6 +431,10 @@ class DocumentAdapter:
                     raise
                 log.exception("document[%s]: LLM failed, keeping layout values", spec.key)
                 return read
+        if spec.extractor == "pdf_table":
+            return extract_pdf_table(
+                spec, cached, entries, since=since, today=today, history_by_key=self.history_by_key
+            )
         if spec.extractor == "pdf_table":
             return extract_pdf_table(
                 spec, cached, entries, since=since, today=today, history_by_key=self.history_by_key

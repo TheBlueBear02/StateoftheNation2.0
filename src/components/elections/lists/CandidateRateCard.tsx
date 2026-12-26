@@ -7,7 +7,8 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react'
 import type { ElectionCandidate } from '../../../hooks/useElectionCandidates'
-import { getInitials } from '../../../lib/hemicycle'
+import { getInitials } from '../../../lib/personDisplay'
+
 import { formatTenureYears } from '../../../lib/knessetTenure'
 import type { CandidateRating } from '../../../lib/listFitScore'
 

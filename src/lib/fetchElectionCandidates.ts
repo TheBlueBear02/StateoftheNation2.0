@@ -4,7 +4,7 @@ import type {
   ElectionCandidatePerson,
   ElectionCandidateRow,
   KnessetMembershipTenureRow,
-} from './supabase'
+} from './dbTypes'
 
 export type ElectionCandidate = {
   id: number

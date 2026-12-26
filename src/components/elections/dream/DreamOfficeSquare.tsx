@@ -1,10 +1,11 @@
-import { getInitials } from '../../../lib/hemicycle'
+import { getInitials } from '../../../lib/personDisplay'
+
 import {
   getDreamOfficeLabel,
   type DreamOffice,
 } from '../../../lib/dreamGovernmentOffices'
 import type { ElectionCandidate } from '../../../hooks/useElectionCandidates'
-import type { ElectionParty } from '../../../lib/supabase'
+import type { ElectionParty } from '../../../lib/dbTypes'
 
 export type DreamOfficeSelection = {
   candidate: ElectionCandidate

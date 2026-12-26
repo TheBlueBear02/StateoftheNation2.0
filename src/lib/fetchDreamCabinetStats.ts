@@ -54,15 +54,6 @@ export function buildDreamCabinetStats(
   return stats
 }
 
-export function getDreamPickPercentage(
-  officeStats: DreamCabinetOfficeStats | undefined,
-  candidateId: number,
-): number | null {
-  if (!officeStats || officeStats.total <= 0) return null
-  const count = officeStats.byCandidate[candidateId] ?? 0
-  return Math.round((100 * count) / officeStats.total)
-}
-
 export function getDreamPickStat(
   officeStats: DreamCabinetOfficeStats | undefined,
   candidateId: number,

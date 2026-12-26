@@ -1,59 +1,20 @@
 'use client'
 
-import { useEffect, useState } from 'react'
 import { formatCurrentTermLabel } from '../lib/termLabel'
-import { supabase } from '../lib/supabase'
+import { findActive } from '../lib/queries/terms'
+import { useGovernmentList } from './useGovernmentList'
+import { useKnessetList } from './useKnessetList'
 
 /**
- * Live government + Knesset label from knessets.is_active and governments.is_active.
- * Loaded in the browser so a static prerender cannot freeze a term number into the HTML.
+ * Header line for the active government and Knesset (`knessets.is_active`, `governments.is_active`).
+ * Built from the cached term lists, so it costs no extra request; server-rendered pages seed
+ * those lists and refresh them in the background once they are stale.
  */
 export function useCurrentTermLabel(): string {
-  const [label, setLabel] = useState('')
-
-  useEffect(() => {
-    let cancelled = false
-
-    async function load() {
-      if (!supabase) {
-        return
-      }
-
-      const [knessetResult, governmentResult] = await Promise.all([
-        supabase
-          .from('knessets')
-          .select('knesset_number')
-          .eq('is_active', true)
-          .maybeSingle(),
-        supabase
-          .from('governments')
-          .select('government_number')
-          .eq('is_active', true)
-          .maybeSingle(),
-      ])
-
-      if (cancelled) {
-        return
-      }
-
-      const knessetNumber =
-        knessetResult.error || knessetResult.data?.knesset_number == null
-          ? null
-          : knessetResult.data.knesset_number
-      const governmentNumber =
-        governmentResult.error || governmentResult.data?.government_number == null
-          ? null
-          : governmentResult.data.government_number
-
-      setLabel(formatCurrentTermLabel(governmentNumber, knessetNumber))
-    }
-
-    void load()
-
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  return label
+  const { knessets } = useKnessetList()
+  const { governments } = useGovernmentList()
+  return formatCurrentTermLabel(
+    findActive(governments)?.governmentNumber ?? null,
+    findActive(knessets)?.knessetNumber ?? null,
+  )
 }

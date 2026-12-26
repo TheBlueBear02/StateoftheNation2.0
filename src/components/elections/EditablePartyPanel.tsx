@@ -7,8 +7,9 @@ import {
   type CSSProperties,
   type FormEvent,
 } from 'react'
-import type { ElectionParty } from '../../lib/supabase'
-import { tintColor } from '../../lib/hemicycle'
+import type { ElectionParty } from '../../lib/dbTypes'
+import { tintColor } from '../../lib/personDisplay'
+
 import { updateElectionParty } from '../../lib/updateElectionParty'
 
 type PartyDraft = {

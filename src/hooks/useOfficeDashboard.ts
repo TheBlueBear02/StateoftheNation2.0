@@ -1,11 +1,17 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import {
-  fetchOfficeDashboard,
-  type OfficeDashboardMinisterEra,
-  type OfficeDashboardOffice,
+import type {
+  OfficeDashboardMinisterEra,
+  OfficeDashboardOffice,
 } from '../lib/fetchOfficeDashboard'
+import type { HotOfficeIndexSlide } from '../lib/hotOfficeIndexes'
+import {
+  fetchHomeHotSlides,
+  fetchOfficeDashboardData,
+  homeHotSlidesKey,
+  officeDashboardKey,
+} from '../lib/queries/officeDashboard'
+import { useQuery } from './useQuery'
 
 export type UseOfficeDashboardResult = {
   offices: OfficeDashboardOffice[]
@@ -14,33 +20,22 @@ export type UseOfficeDashboardResult = {
   error: string | null
 }
 
+const NO_OFFICES: OfficeDashboardOffice[] = []
+const NO_ERAS: OfficeDashboardMinisterEra[] = []
+const NO_SLIDES: HotOfficeIndexSlide[] = []
+
 export function useOfficeDashboard(): UseOfficeDashboardResult {
-  const [offices, setOffices] = useState<OfficeDashboardOffice[]>([])
-  const [primeMinisterHistory, setPrimeMinisterHistory] = useState<
-    OfficeDashboardMinisterEra[]
-  >([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const { data, loading, error } = useQuery(officeDashboardKey, fetchOfficeDashboardData)
+  return {
+    offices: data?.offices ?? NO_OFFICES,
+    primeMinisterHistory: data?.primeMinisterHistory ?? NO_ERAS,
+    loading,
+    error,
+  }
+}
 
-  useEffect(() => {
-    let cancelled = false
-
-    async function load() {
-      setLoading(true)
-      setError(null)
-      const result = await fetchOfficeDashboard()
-      if (cancelled) return
-      setOffices(result.offices)
-      setPrimeMinisterHistory(result.primeMinisterHistory)
-      setError(result.error)
-      setLoading(false)
-    }
-
-    void load()
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  return { offices, primeMinisterHistory, loading, error }
+/** The homepage's curated index slides (a small slice of the dashboard data). */
+export function useHomeHotSlides(): { slides: HotOfficeIndexSlide[]; loading: boolean } {
+  const { data, loading } = useQuery(homeHotSlidesKey, fetchHomeHotSlides)
+  return { slides: data ?? NO_SLIDES, loading }
 }

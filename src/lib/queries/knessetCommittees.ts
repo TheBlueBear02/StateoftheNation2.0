@@ -1,0 +1,241 @@
+import type { KnessetCommittee, KnessetCommitteeRow } from '../committeeTypes'
+import { supabase } from '../supabase'
+import { db, throwIfError, unwrapRelation } from './db'
+
+type CommitteeSessionStats = {
+  sessionCount: number
+  latestSessionAt: string | null
+}
+
+type CommitteeChairInfo = {
+  name: string
+  imageUrl: string | null
+}
+
+function normalizeCommittee(
+  row: KnessetCommitteeRow,
+  stats: CommitteeSessionStats | undefined,
+  chair: CommitteeChairInfo | null,
+): KnessetCommittee {
+  return {
+    id: row.id,
+    knessetCommitteeId: row.knesset_committee_id,
+    knessetId: row.knesset_id,
+    name: row.name,
+    committeeTypeId: row.committee_type_id,
+    committeeTypeDesc: row.committee_type_desc,
+    isCurrent: row.is_current,
+    sessionCount: stats?.sessionCount ?? 0,
+    latestSessionAt: stats?.latestSessionAt ?? null,
+    chairName: chair?.name ?? null,
+    chairImageUrl: chair?.imageUrl ?? null,
+  }
+}
+
+function committeeTypeRank(desc: string | null | undefined): number {
+  const text = (desc ?? '').trim()
+  if (text === 'ועדה ראשית') {
+    return 0
+  }
+  if (text === 'ועדת הכנסת') {
+    return 1
+  }
+  if (text === 'ועדה מיוחדת') {
+    return 2
+  }
+  if (text === 'ועדת משנה') {
+    return 3
+  }
+  return 4
+}
+
+function sortCommittees(a: KnessetCommittee, b: KnessetCommittee): number {
+  const typeRank =
+    committeeTypeRank(a.committeeTypeDesc) -
+    committeeTypeRank(b.committeeTypeDesc)
+  if (typeRank !== 0) {
+    return typeRank
+  }
+  const aTs = a.latestSessionAt ? Date.parse(a.latestSessionAt) : 0
+  const bTs = b.latestSessionAt ? Date.parse(b.latestSessionAt) : 0
+  if (aTs !== bTs) {
+    return bTs - aTs
+  }
+  return a.name.localeCompare(b.name, 'he')
+}
+
+type ReadyTranscriptRow = {
+  session:
+    | { id: number; committee_id: number; start_at: string | null }
+    | { id: number; committee_id: number; start_at: string | null }[]
+    | null
+}
+
+/** Per-committee ready-transcript session counts + latest start_at. */
+async function fetchReadyTranscriptStatsByCommittee(): Promise<
+  Map<number, CommitteeSessionStats>
+> {
+  const byCommittee = new Map<number, CommitteeSessionStats>()
+  const seenSessions = new Set<number>()
+  if (!supabase) {
+    return byCommittee
+  }
+
+  const pageSize = 1000
+  let offset = 0
+  while (true) {
+    const { data, error } = await supabase
+      .from('knesset_committee_session_transcripts')
+      .select(
+        'session:knesset_committee_sessions!inner(id, committee_id, start_at)',
+      )
+      .eq('parse_status', 'ready')
+      .range(offset, offset + pageSize - 1)
+
+    if (error) {
+      throw error
+    }
+
+    const rows = (data ?? []) as ReadyTranscriptRow[]
+    for (const row of rows) {
+      const session = unwrapRelation(row.session)
+      if (session?.committee_id == null || session.id == null) {
+        continue
+      }
+      if (seenSessions.has(session.id)) {
+        continue
+      }
+      seenSessions.add(session.id)
+
+      const current = byCommittee.get(session.committee_id) ?? {
+        sessionCount: 0,
+        latestSessionAt: null,
+      }
+      current.sessionCount += 1
+      if (
+        session.start_at &&
+        (!current.latestSessionAt ||
+          session.start_at > current.latestSessionAt)
+      ) {
+        current.latestSessionAt = session.start_at
+      }
+      byCommittee.set(session.committee_id, current)
+    }
+
+    if (rows.length < pageSize) {
+      break
+    }
+    offset += pageSize
+  }
+
+  return byCommittee
+}
+
+type ChairMembershipRow = {
+  committee_id: number
+  start_date: string | null
+  end_date: string | null
+  person:
+    | { full_name: string; image_url: string | null }
+    | { full_name: string; image_url: string | null }[]
+    | null
+}
+
+async function fetchChairsByCommitteeIds(
+  committeeIds: number[],
+): Promise<Map<number, CommitteeChairInfo>> {
+  const chairs = new Map<number, CommitteeChairInfo>()
+  if (!supabase || committeeIds.length === 0) {
+    return chairs
+  }
+
+  type Candidate = CommitteeChairInfo & {
+    startDate: string | null
+    endDate: string | null
+  }
+  const candidates = new Map<number, Candidate>()
+
+  const chunkSize = 200
+  for (let i = 0; i < committeeIds.length; i += chunkSize) {
+    const chunk = committeeIds.slice(i, i + chunkSize)
+    const { data, error } = await supabase
+      .from('knesset_committee_memberships')
+      .select(
+        'committee_id, start_date, end_date, person:people(full_name, image_url)',
+      )
+      .eq('seat_role', 'chair')
+      .in('committee_id', chunk)
+
+    if (error) {
+      throw error
+    }
+
+    for (const row of (data ?? []) as ChairMembershipRow[]) {
+      const person = unwrapRelation(row.person)
+      const name = person?.full_name?.trim()
+      if (!name) {
+        continue
+      }
+
+      const next: Candidate = {
+        name,
+        imageUrl: person?.image_url ?? null,
+        startDate: row.start_date,
+        endDate: row.end_date,
+      }
+      const prev = candidates.get(row.committee_id)
+      if (!prev) {
+        candidates.set(row.committee_id, next)
+        continue
+      }
+
+      // Prefer open-ended (current) chair, else the latest start_date.
+      const prevOpen = prev.endDate == null
+      const nextOpen = next.endDate == null
+      if (nextOpen !== prevOpen) {
+        if (nextOpen) {
+          candidates.set(row.committee_id, next)
+        }
+        continue
+      }
+      if ((next.startDate ?? '') > (prev.startDate ?? '')) {
+        candidates.set(row.committee_id, next)
+      }
+    }
+  }
+
+  for (const [committeeId, candidate] of candidates) {
+    chairs.set(committeeId, {
+      name: candidate.name,
+      imageUrl: candidate.imageUrl,
+    })
+  }
+  return chairs
+}
+
+export function knessetCommitteesKey(knessetId: number): string {
+  return `knesset-committees:${knessetId}`
+}
+
+/** A Knesset's committees with transcript counts and current chairs, in display order. */
+export async function fetchKnessetCommittees(knessetId: number): Promise<KnessetCommittee[]> {
+  const [{ data, error }, statsByCommittee] = await Promise.all([
+    db()
+      .from('knesset_committees')
+      .select(
+        'id, knesset_committee_id, knesset_id, name, committee_type_id, committee_type_desc, is_current',
+      )
+      .eq('knesset_id', knessetId),
+    fetchReadyTranscriptStatsByCommittee(),
+  ])
+  throwIfError(error)
+
+  const committeeRows = (data ?? []) as KnessetCommitteeRow[]
+  const chairsByCommittee = await fetchChairsByCommitteeIds(committeeRows.map((row) => row.id))
+
+  return committeeRows
+    .map((row) =>
+      normalizeCommittee(row, statsByCommittee.get(row.id), chairsByCommittee.get(row.id) ?? null),
+    )
+    .sort(sortCommittees)
+}

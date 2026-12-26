@@ -2,8 +2,9 @@
 
 import { useRef, useState } from 'react'
 import type { ElectionCandidate } from '../../../hooks/useElectionCandidates'
-import type { ElectionParty } from '../../../lib/supabase'
-import { getInitials } from '../../../lib/hemicycle'
+import type { ElectionParty } from '../../../lib/dbTypes'
+import { getInitials } from '../../../lib/personDisplay'
+
 import { exportNodeToPng } from '../../../lib/inlineImagesForExport'
 import type { CandidateRating } from '../../../lib/listFitScore'
 import { getSiteUrl } from '../../../lib/runtimeEnv'

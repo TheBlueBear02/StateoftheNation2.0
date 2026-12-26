@@ -11,7 +11,7 @@ import {
   formatElectionDate,
   useElectionParties,
 } from '../hooks/useElectionParties'
-import type { ElectionOption, ElectionParty } from '../lib/supabase'
+import type { ElectionOption, ElectionParty } from '../lib/dbTypes'
 import './ElectionPartyPage.css'
 import './ElectionsPage.css'
 

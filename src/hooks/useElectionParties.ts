@@ -3,12 +3,8 @@ import {
   fetchElectionParties,
   formatElectionDate,
 } from '../lib/fetchElectionParties'
-import {
-  supabase,
-  supabaseConfigError,
-  type ElectionOption,
-  type ElectionParty,
-} from '../lib/supabase'
+import { supabase, supabaseConfigError } from '../lib/supabase'
+import type { ElectionOption, ElectionParty } from '../lib/dbTypes'
 
 export { formatElectionDate }
 

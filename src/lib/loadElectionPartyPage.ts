@@ -2,7 +2,7 @@ import { cache } from 'react'
 import { fetchElectionCandidates } from './fetchElectionCandidates'
 import { fetchElectionPartyById } from './fetchElectionParties'
 import type { ElectionCandidate } from './fetchElectionCandidates'
-import type { ElectionParty } from './supabase'
+import type { ElectionParty } from './dbTypes'
 import { createServerSupabaseClient } from './supabaseServer'
 
 /** Request-scoped cache for party detail metadata + page body (Server Components only). */

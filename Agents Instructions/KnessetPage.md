@@ -2,7 +2,7 @@
 
 > See [ProjectOverview.md](./ProjectOverview.md) for repo structure, tech stack, and data model.
 
-Hemicycle visualization of Knesset members for any selected term, arranged on a fixed **17×15 parliament grid**. When coalition data exists for the selected term, seats split coalition (left) vs opposition (right); otherwise factions fill the chamber left-to-right by size.
+Knesset members for any selected term. The route uses the **redesigned homepage shell** (`.hm` layout, `HomeHeader`, `SiteFooter`, `home.css` tokens), the same as [GovernmentPage.md](./GovernmentPage.md) — not `SiteLayout` / `SiteHeader`. The old hemicycle (and its seat-grid layout code) was removed in the Dec 2026 cleanup; the seat charts come from the homepage (`KnessetSeats`).
 
 Route: `/knesset`
 
@@ -10,17 +10,18 @@ Route: `/knesset`
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│  Header (shared SiteHeader)                             │
+│  hm-topbar + HomeHeader                                 │
 ├─────────────────────────────────────────────────────────┤
-│  Title (selected Knesset) + Knesset picker dropdown     │
-│  KnessetHemicycle (single responsive SVG)               │
-│    ├─ 120 MKDot circles                                 │
-│    └─ CenterCounter (split donut OR neutral total)      │
-│  Error message (if fetch fails)                         │
+│  KnessetTitlePicker + תקופת כהונה                        │
+├─────────────────────────────────────────────────────────┤
+│  KnessetSeats (homepage charts, no heading):            │
+│    seat arc + bloc toggle + party treemap               │
+├─────────────────────────────────────────────────────────┤
+│  חברי הכנסת ה-{n} + sort selector (default: by party)   │
 │  FactionList (party cards: name + seats + MK photos)    │
-│    └─ Sort selector (default: by party)                 │
+│  Error message instead of the list (if fetch fails)     │
 ├─────────────────────────────────────────────────────────┤
-│  Footer (shared SiteFooter — blue + white logo)         │
+│  SiteFooter                                             │
 └─────────────────────────────────────────────────────────┘
 │  Tooltip (desktop only, HTML overlay)                   │
 └─────────────────────────────────────────────────────────┘
@@ -30,32 +31,40 @@ Route: `/knesset`
 
 | File | Role |
 |------|------|
-| `src/views/KnessetPage.tsx` | Page shell, Knesset picker, title, error state |
-| `src/views/KnessetPage.css` | Hemicycle, picker, tooltip, MK dot styles |
-| `src/components/knesset/KnessetHemicycle.tsx` | SVG container, hover state |
-| `src/components/knesset/MKDot.tsx` | Individual MK circle (photo/initials) |
-| `src/components/knesset/CenterCounter.tsx` | Donut ring (coalition/opposition) or neutral total count |
+| `src/views/KnessetPage.tsx` | Page shell (`.hm` + `HomeHeader` + `SiteFooter`), title picker, term period, members section, error state |
+| `src/views/KnessetPage.css` | Members section, sort select, faction list, tooltip; a small block at the top adapts the `.hm` hero for this page |
+| `src/components/knesset/KnessetTitlePicker.tsx` | Clickable title that opens the term list; reuses the government page's `hm-gov-pick` styles |
+| `src/components/government/government-home.css` | Shared hero, title picker and `hm-gov-board` section styles (loaded by this page too) |
+| `src/components/home/home.css` | Homepage shell tokens and header |
 | `src/components/knesset/Tooltip.tsx` | Desktop-only floating tooltip |
-| `src/components/knesset/FactionList.tsx` | Member list below the hemicycle with sort modes (party groups, flat sorted, bloc groups) |
+| `src/components/knesset/FactionList.tsx` | Member list with sort modes (party groups, flat sorted, bloc groups) |
 | `src/hooks/useKnessetList.ts` | Loads all Knesset terms for the picker |
 | `src/hooks/useKnessetMembers.ts` | Supabase fetch for selected term + derived counts + `factionGroups` |
-| `src/lib/hemicycle.ts` | Seat positions, bloc/faction layout, `factionColorFromId`, `SEAT_REVEAL_ORDER` entrance sequence |
+| `src/lib/factionGroups.ts` | `buildFactionGroups`: members grouped by faction, coalition first (when known) then by size |
+| `src/lib/personDisplay.ts` | `getInitials`, `tintColor`, `resolveFactionColor` (DB color, else a stable generated one) |
 | `src/lib/memberRoles.ts` | Formats minister appointments and membership `duty_desc` into display roles |
 | `src/lib/memberSort.ts` | `MemberSortMode` type and Hebrew sort option labels |
-| `src/lib/supabase.ts` | Supabase client + types (`KnessetOption`, etc.) |
-| `src/components/SiteHeader.tsx` | Shared header (logo links home, Israel-time Hebrew-numeral/civil date labels, live government/Knesset context line) |
+| `src/lib/governmentTermFormat.ts` | `formatGovernmentDate` (also used for the Knesset term dates) |
+| `src/lib/supabase.ts` | Browser Supabase client (anon) |
+| `src/lib/dbTypes.ts` | Row and option types (`KnessetOption`, etc.) |
 | `src/hooks/useCurrentTermLabel.ts` | Client fetch of `governments.is_active` + `knessets.is_active` for the header line |
 | `src/lib/termLabel.ts` | `ממשלת ישראל ה{n} \| הכנסת ה{n}` formatter |
 | `Layer 1 - Gathering Data/knesset/fix_faction_links_all.py` | Backfill for `faction_id` links across Knessets |
 
 ## Knesset Picker
 
-- Dropdown in the page header lists all rows from `knessets`, newest first.
-- Title (`h1`): `הכנסת ה-{n}` via `formatKnessetTitle()`.
-- Dropdown label: `הכנסת ה-{n} ({startYear}–{endYear})` via `formatKnessetLabel()`; active term uses `היום` when `end_date` is null.
+- Same design as the government page title picker: the `h1`-sized title `הכנסת ה-{n}` (via `formatKnessetTitle()`) is a button with a triangle; clicking it opens a list of all rows from `knessets`, newest first.
+- Each list row shows `הכנסת ה-{n}` with the years under it (`{startYear}–{endYear}`, `היום` when `end_date` is null). The selected term is highlighted. Click outside or Escape closes the list. The list is at least 240px wide.
+- The hero is `overflow: visible` on this page so the list can drop over the members section.
+- Next to the title: **תקופת כהונה** with the start and end dates (`עד היום` for the active term), same markup as the government page.
+- No subtitle and no committees link under the title.
+- On phones (640px and under) תקופת כהונה stays on the title's row at the left edge, instead of dropping onto its own line as on the government page.
 - Default selection: `is_active = true`, else highest `knesset_number`.
 - Changing the selection re-fetches members for that term.
-- Native select appearance is removed and replaced with a custom arrow positioned `14px` from the physical left edge; extra `padding-inline-end` keeps long labels clear of the arrow.
+
+## Seat charts
+
+Under the title, the page shows the homepage Knesset charts (`src/components/home/KnessetSeats.tsx`, see [HomePage.md](./HomePage.md)) with `showHeading={false}`, which hides the section title and the **לעמוד הכנסת** link. They follow the selected term: the 120-seat arc, the הכל / קואליציה / אופוזיציה toggle, and the party treemap (click a party to highlight it). Parties come from `buildSeatParties(members, ministerFactionIds)`. When the term has no stored coalition, the homepage fallback (factions of the active government's ministers) is used only for the active Knesset; older terms without coalition data show no bloc toggle. The component is keyed by term id, so the filter resets when the term changes. Hidden when member data fails to load.
 
 ## Data Layer
 
@@ -118,10 +127,8 @@ supabase
 ### Derived client-side
 
 - `factionName` — `short_name` when present, otherwise `name`
-- `factionColor` — DB `color` when set (non-empty), else stable hash from `faction_id` via `resolveFactionColor()` / `factionColorFromId()` (HSL); falls back to faction name hash when `faction_id` is null
+- `factionColor` — DB `color` when set (non-empty), else stable hash from `faction_id` via `resolveFactionColor()` (HSL); falls back to faction name hash when `faction_id` is null
 - `hasCoalitionData` — `true` when any loaded member has `faction.is_coalition === true`
-- `coalitionCount` / `oppositionCount` — only meaningful when `hasCoalitionData`
-- Layout mode — `buildHemicycleLayout(..., { splitByBloc: hasCoalitionData })`
 - Faction sort — coalition-first when `splitByBloc`, else by seat count desc only
 - Per-MK tenure stats (`computeMemberTenureStats` in `src/lib/knessetTenure.ts`):
   - `knessetNumber`, `firstElectedYear`, `totalDaysInKnesset`, `totalYearsInKnesset`
@@ -139,42 +146,7 @@ Historical terms typically lack `knesset_factions.is_coalition`. Until backfille
 
 When coalition flags are added per faction per term, the page auto-detects them and restores the split layout + donut.
 
-## Parliament Grid Layout
-
-### Grid mask (17 × 15)
-
-Fixed `SEAT_GRID` in `src/lib/hemicycle.ts`: 15 rows × 17 columns. Each cell is `'X'` (seat) or `'.'` (empty). Seat pitch is **40×33** px (width × height) so the SVG silhouette is wider than tall. Wing vs arc regions use `LEFT_WING_MAX_COL = 3` and `RIGHT_WING_MIN_COL = GRID_COLS - 4` (outer four columns on each side).
-
-- **Total seats** — 120 (`'X'` cells)
-
-### Bloc assignment (when `hasCoalitionData`)
-
-1. Group MKs by faction
-2. Sort factions: coalition first, then by seat count descending; same for opposition
-3. Split seats left-to-right: leftmost `coalitionCount` seats = coalition, rest = opposition
-4. Fill each side wing-first, bottom-up, keeping factions contiguous
-
-### Faction-only assignment (when `!hasCoalitionData`)
-
-1. Group MKs by faction, sort by seat count descending
-2. Split factions into two halves by cumulative seat count (~50/50)
-3. Fill left half with the same wing/arc ordering as coalition side; fill right half with opposition-side ordering (identical geometry to the current Knesset layout, without coalition labels)
-
 ## Component Specs
-
-### MKDot
-
-- Border: `2.5px solid factionColor` (DB color or hash-derived HSL)
-- Interior: clipped `<image>` when `image_url` exists; else initials on 20% tint
-- Hover: scales to 1.15× for every dot in the hovered member’s faction (`factionName` match); tooltip still shows the individual member under the cursor
-- **Loading / entrance animation:** while the Knesset list or selected-term members are loading, `KnessetHemicycle` shows the standard page skeleton shimmer panel instead of rendering animated placeholder seats. When member data finishes loading, the real SVG mounts and each dot fades/scales in sequentially via CSS (`mk-dot-reveal`, 520ms, stagger 14ms). Reveal order from `SEAT_REVEAL_ORDER` in `hemicycle.ts` — left wing bottom-up (starting bottom-left), then the shared top arc left-to-right, then the right wing top-to-bottom. Respects `prefers-reduced-motion`.
-
-### CenterCounter
-
-- **With coalition data:** white disc with drop shadow; two-tone ring starting at 6 o'clock (coalition `#5C63E3` left arc, opposition `#FFC25E` right arc); fraction-style text — colored `{coalition}/{opposition}` on top (coalition num larger, italic black slash, opposition num slightly smaller), black divider line, large bold total below
-- **Without coalition data:** single neutral grey ring, large total count, label **הכנסת**
-- **Hemicycle hover:** when the user hovers an MK dot and coalition data exists, a blurred halo behind the white disc glows in the hovered member's bloc color (coalition or opposition); fades out when hover ends
-- **Entrance animation:** gently scales/fades in when the top-arc reveal pass begins (`ARC_REVEAL_START_INDEX × SEAT_REVEAL_STAGGER_MS` delay)
 
 ### Tooltip
 
@@ -185,8 +157,9 @@ Fixed `SEAT_GRID` in `src/lib/hemicycle.ts`: 15 rows × 17 columns. Each cell is
 
 ### FactionList
 
-- Section title: **חברי הכנסת ה-{n}** via `formatKnessetMembersTitle()` (updates with header picker)
+- Section title: **חברי הכנסת ה-{n}** via `formatKnessetMembersTitle()` (updates with the title picker). The section sits in an `hm-gov-board` block under the hero; its styles are unchanged from the old page.
 - Sort options: `parties`, `tenure`, `name`, `firstElected`; `bloc` only when `hasCoalitionData`
+- `tenure` and `firstElected` render a table (photo, name + faction, days, years, first-elected year). At 640px and under each row becomes a card: photo and name on top, then the three figures side by side in grey boxes with small labels (ימים בכנסת, שנים בכנסת, בחירה ראשונה) from `data-label`. The figure the list is sorted by gets a light-blue box (`is-sorted`). The page never scrolls sideways. From 641px up the table keeps its rows: the photo column is 72px, the name and three figure columns share the rest equally (`table-layout: fixed`), and every header and cell is centered.
 - Sort select uses the same custom inset arrow and RTL inline-end padding as the header picker.
 - If user had `bloc` selected and switches to a term without coalition data, sort resets to `parties`
 
@@ -199,9 +172,25 @@ Fixed `SEAT_GRID` in `src/lib/hemicycle.ts`: 15 rows × 17 columns. Each cell is
 | `members`, counts, `hasCoalitionData`, `factionGroups` | `useKnessetMembers(selectedKnesset)` |
 | `loadedTermId` | `useKnessetMembers` guard that keeps the selected term in loading state until its own fetch resolves |
 | `sortMode` | `KnessetPage` local state (`useState<MemberSortMode>('parties')`) |
-| `hoveredMember`, tooltip position | `KnessetHemicycle` / `FactionList` local state; hemicycle hover highlights all MKs sharing `hoveredMember.factionName` |
-| Loading | standard hemicycle shimmer panel + faction skeletons while the Knesset list loads, member data loads, or the selected term does not match `loadedTermId` |
+| `hoveredMember`, tooltip position | `FactionList` local state |
+| Loading | faction skeletons while the Knesset list loads, member data loads, or the selected term does not match `loadedTermId` |
 | Error | Hebrew message: `לא ניתן לטעון את נתוני הכנסת` |
+
+## Admin data editor (`/admin/knesset`)
+
+The same MK and faction edits in the admin design, linked in the admin navbar as **נתוני הכנסת**. It has no pipeline runner; that stays on `/knesset/edit`.
+
+| File | Role |
+|------|------|
+| `src/app/admin/knesset/page.tsx` | App Router page + noindex metadata |
+| `src/components/admin/knesset/KnessetDataEditor.tsx` | Term picker (defaults to the active Knesset), tabs **חברי כנסת** / **סיעות** with counts |
+| `src/components/admin/knesset/KnessetServerGate.tsx` | Second password prompt, admin styled. Verifies through `POST /api/knesset/verify-edit-access` and stores the password under `knesset-edit-secret`, the same key `/knesset/edit` uses |
+| `src/components/admin/knesset/MembersTab.tsx` | Table of the term's memberships: search, filters **הכול** / **ללא סיעה** / **חסרים פרטים** (no photo, gender or Wikipedia). A row opens a side panel with the person fields, photo URL or upload, and the membership faction. Shows `manual_fields` |
+| `src/components/admin/knesset/FactionsTab.tsx` | Table of the term's factions: period, coalition tag, missing fields (active term, open factions: colour, coalition, short name). Side panel edits `short_name`, `color`, `is_coalition`, `logo_url`, with a logo preview |
+| `src/components/admin/knesset/EditPanel.tsx` | Side panel (Escape / scrim closes; asks before discarding unsaved edits) |
+| `src/components/admin/knesset/knesset-admin.css` | `ad-kn*` and `ad-form` styles on top of `admin.css` |
+
+Data comes from `useKnessetMembershipEdits` and `useKnessetFactions`. Saves call the existing `updateKnessetMember`, `uploadKnessetMemberImage` and `updateKnessetFaction`, so the server rules below (secret check, `manual_fields`, `faction_id_manual`, official `FactionID` wins) apply unchanged. The admin shell's own gate (`pipeline-unlocked`) runs first. The Knesset password is asked for separately because writes are checked on the server.
 
 ## Edit Page (`/knesset/edit`)
 
@@ -267,7 +256,7 @@ When `isDev` is true, the **צינור נתונים** panel runs OData sync:
 - While running, the active stage row is highlighted with a spinner; each stage shows its own elapsed time, and the status line also shows total run time (`usePipelineRunProgress`)
 - Per-stage **הרץ** buttons run a single stage. Standalone stage 7 needs a prior stage 6 that left pending changes
 - Post-sync: **בדוק קישורי סיעות** / **החל קישורי סיעות** (`fix_faction_links_all` logic)
-- **עדכן תמונות** runs `km_images` logic for the active Knesset folder `public/images/KM Images/הכנסת ה{n}` (also accepts `הכנסת ה-{n}`)
+- **עדכן תמונות** runs `km_images` logic for the active Knesset folder `public/images/KM Images/הכנסת ה{n}` (also accepts `הכנסת ה-{n}`). Files match `people.full_name`, and only people with a membership in that Knesset are updated, because names repeat across terms (two different אלי כהן, two ישראל כץ)
 
 Requires `npm run dev` (or `ENABLE_PIPELINE_API=1`), `SUPABASE_SERVICE_KEY`, and a server-only edit secret (`KNESSET_EDIT_SECRET`, or one of the fallbacks above). The pipeline panel is not rendered when `isDev` is false, and its routes stay closed in production.
 
@@ -277,7 +266,7 @@ After unlock, a **חברי כנסת** section lists every membership of the sele
 
 Each card edits the person (`full_name`, `gender`, `birth_date`, `email`, `twitter_handle`, `wikipedia_url`, `image_url`) and that membership's faction. The faction dropdown is the factions of the selected Knesset, plus **ללא סיעה**. There is no separate bio column on `people`.
 
-A photo can be pasted as a URL or uploaded (JPEG, PNG, or WebP, up to 4MB). Uploads go to the public Supabase Storage bucket `mk-images`. The public site already renders `people.image_url`, so the hemicycle, committees, and government pages use the new URL with no extra preference logic. Static files under `public/images/KM Images` stay the bulk source; **עדכן תמונות** skips a person whose `manual_fields` includes `image_url`.
+A photo can be pasted as a URL or uploaded (JPEG, PNG, or WebP, up to 4MB). Uploads go to the public Supabase Storage bucket `mk-images`. The public site already renders `people.image_url`, so the Knesset, committees, and government pages use the new URL with no extra preference logic. Static files under `public/images/KM Images` stay the bulk source; **עדכן תמונות** skips a person whose `manual_fields` includes `image_url`.
 
 Saving a faction sets `faction_id`, `faction_id_provisional=false`, and `faction_id_manual=true`. The nightly provisional matcher and **החל קישורי סיעות** leave that row alone, including a deliberate null. When OData later publishes a `FactionID`, that official value overwrites the manual one and clears `faction_id_manual`. Changed person columns are added to `people.manual_fields` so the person sync does not overwrite them. `is_current` still follows OData.
 

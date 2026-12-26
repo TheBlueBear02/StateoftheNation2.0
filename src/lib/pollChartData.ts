@@ -1,22 +1,10 @@
-import type { PartyBloc } from './supabase'
+import type { PartyBloc } from './dbTypes'
 import type { PollWithResults } from '../hooks/usePolls'
 
 export const KNESSET_SEATS = 120
 
 /** Parties below this average (or poll seats) are hidden from the top charts. */
 export const MIN_DISPLAY_SEATS = 4
-
-export const BLOC_COLORS: Record<PartyBloc, string> = {
-  coalition: '#4890fd',
-  opposition: '#e74c3c',
-  unaligned: '#f5c518',
-}
-
-export const BLOC_LABELS: Record<PartyBloc, string> = {
-  coalition: 'קואליציה',
-  opposition: 'אופוזיציה',
-  unaligned: 'לא מזוהים',
-}
 
 export type DisplayBlocKey =
   | 'coalition'
@@ -610,16 +598,6 @@ export function computePollPartySeats(
   return finalizeDisplayedSeatAverages(parties)
 }
 
-export function sumBlocTotals(parties: PartySeatAverage[]): BlocTotals {
-  const totals: BlocTotals = { coalition: 0, opposition: 0, unaligned: 0 }
-  for (const party of parties) {
-    if (party.bloc === 'coalition') totals.coalition += party.seatsAvg
-    else if (party.bloc === 'opposition') totals.opposition += party.seatsAvg
-    else if (party.bloc === 'unaligned') totals.unaligned += party.seatsAvg
-  }
-  return totals
-}
-
 export function formatPollDate(date: string): string {
   return new Intl.DateTimeFormat('he-IL', {
     timeZone: 'Asia/Jerusalem',
@@ -640,14 +618,6 @@ export function formatPollDayMonth(date: string): string {
   const day = parts.find((p) => p.type === 'day')?.value ?? ''
   const month = parts.find((p) => p.type === 'month')?.value ?? ''
   return `${day}.${month}`
-}
-
-export function formatPollMonth(date: string): string {
-  return new Intl.DateTimeFormat('he-IL', {
-    timeZone: 'Asia/Jerusalem',
-    month: 'short',
-    year: 'numeric',
-  }).format(new Date(date))
 }
 
 /** Strip Wikipedia footnote markers like [20] or [ 21 ] from publisher labels. */
@@ -759,16 +729,4 @@ export function buildPollSnapshots(
       displayBlocShares: buildDisplayBlocShares(displayBlocTotals),
     }
   })
-}
-
-export function collectLegendParties(snapshots: PollSnapshot[]): PartySnapshot[] {
-  const byId = new Map<number, PartySnapshot>()
-  for (const snapshot of snapshots) {
-    for (const party of snapshot.parties) {
-      if (!byId.has(party.partyId)) {
-        byId.set(party.partyId, party)
-      }
-    }
-  }
-  return [...byId.values()].sort((a, b) => a.partyName.localeCompare(b.partyName, 'he'))
 }

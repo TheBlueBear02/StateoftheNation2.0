@@ -90,6 +90,7 @@ from government_sync import (  # noqa: E402
     CURRENT_UNSET,
     GovernmentExisting,
     aggregate_governments,
+    POSITION_TYPE_COLUMN,
     appointment_payload,
     current_government_numbers,
     plan_government_sync,
@@ -1119,6 +1120,9 @@ def sync_positions(
     appointment_existing = set(
         load_id_map(sb, "minister_appointments", "knesset_position_id").keys()
     )
+    has_position_type_col = manual_column_ready(
+        sb, "minister_appointments", POSITION_TYPE_COLUMN
+    )
     appointment_rows, skipped = [], 0
     for r in min_positions:
         person_id = people_map.get(r.get("PersonID"))
@@ -1135,6 +1139,7 @@ def sync_positions(
                 government_id=gov_id,
                 office_id=office_id,
                 is_new=position_id not in appointment_existing,
+                has_position_type_col=has_position_type_col,
             )
         )
     if skipped:

@@ -1,6 +1,7 @@
 import { forwardRef } from 'react'
 import type { ElectionCandidate } from '../../../hooks/useElectionCandidates'
-import { getInitials } from '../../../lib/hemicycle'
+import { getInitials } from '../../../lib/personDisplay'
+
 import type { CandidateRating } from '../../../lib/listFitScore'
 
 type ShareableListReportProps = {

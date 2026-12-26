@@ -99,25 +99,3 @@ export function PipelineUnlockGate({
 
   return <>{children}</>
 }
-
-/** Hook-style unlock state for pages that need unlocked in effects. */
-export function usePipelineUnlock() {
-  const secretConfigured = getPipelineSecretConfigured()
-  const [unlocked, setUnlocked] = useState(false)
-  const [sessionChecked, setSessionChecked] = useState(false)
-
-  useEffect(() => {
-    setUnlocked(isPipelineUnlockedInSession())
-    setSessionChecked(true)
-  }, [])
-
-  return {
-    secretConfigured,
-    unlocked: sessionChecked && unlocked,
-    markUnlocked: () => {
-      setPipelineUnlockedInSession()
-      setUnlocked(true)
-      setSessionChecked(true)
-    },
-  }
-}

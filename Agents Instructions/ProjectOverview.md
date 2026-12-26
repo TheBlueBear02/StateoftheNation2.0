@@ -35,9 +35,9 @@ Live pages fetch data from **Supabase**. Static homepage content (news ticker, h
 | Framework | **Next.js 16** (App Router) |
 | Routing | File-based `src/app/**` |
 | Data | Supabase (`@supabase/supabase-js`) |
-| Lint | `next lint` (eslint-config-next); Oxlint available |
+| Lint / tests | ESLint flat config (`eslint.config.mjs`, eslint-config-next); Oxlint for a fast pass; `node:test` unit tests (`*.test.ts`) |
 | Language / layout | Hebrew, `dir="rtl"`, Heebo via `next/font` |
-| SEO | `metadata` / `generateMetadata`, `sitemap.ts`, `robots.ts`, JSON-LD; elections/polls/party routes SSR-fetch Supabase into client views |
+| SEO | `metadata` / `generateMetadata`, `sitemap.ts`, `robots.ts`, JSON-LD; the redesigned pages and elections/polls/party routes render with their data on the server |
 
 ## Repository Layout
 
@@ -48,11 +48,11 @@ StateoftheNation2.0/
 │   ├── app/                 # Next.js App Router (routes, layout, SEO, API)
 │   ├── views/               # Client page bodies (not Next "pages" router)
 │   ├── components/          # Shared + feature components
-│   ├── hooks/               # Data-fetching hooks
-│   ├── lib/                 # Pure logic, Supabase client, runtimeEnv
+│   ├── hooks/               # Data hooks (thin `useQuery` wrappers on the shared cache)
+│   ├── lib/                 # Pure logic, Supabase client (supabase.ts), row types (dbTypes.ts), runtimeEnv
+│   │   └── queries/         # React-free fetchers + cache keys; prefetch.ts = server loaders per page
 │   ├── server/              # Shared API helpers (Python spawn, secrets)
 │   ├── content/pipelines/   # Pipeline registry for /piplines dashboard + docs
-│   ├── App.tsx              # Homepage body
 │   ├── App.css
 │   └── index.css            # Global tokens (Heebo via next/font)
 ├── public/                  # Static assets (logos, MK photos, site_icon.png favicon)
@@ -83,6 +83,7 @@ StateoftheNation2.0/
 | `/elections/government-borders` | `src/app/elections/government-borders/page.tsx` |
 | `/elections/[partyId]` | `src/app/elections/[partyId]/page.tsx` |
 | `/government` | `src/app/government/page.tsx` |
+| `/government/[officeId]` | `src/app/government/[officeId]/page.tsx` |
 | `/government/dashboard` | `src/app/government/dashboard/page.tsx` |
 | `/knesset` | `src/app/knesset/page.tsx` |
 | `/knesset/edit` | `src/app/knesset/edit/page.tsx` |
@@ -98,7 +99,7 @@ StateoftheNation2.0/
 | `/sitemap.xml` | `src/app/sitemap.ts` |
 | `/robots.txt` | `src/app/robots.ts` |
 
-Page UI lives in `src/views/*` (and `src/App.tsx` for home). App Router `page.tsx` files own metadata and thin wrappers.
+Page UI lives in `src/views/*` (and `src/components/home/HomePage.tsx` for home). App Router `page.tsx` files own metadata and thin wrappers.
 
 ### `Layer 1 - Gathering Data/` (Python, not part of the web build)
 
@@ -119,11 +120,11 @@ These scripts use `SUPABASE_SERVICE_KEY`. The public site uses the anon key. Loc
 ┌─────────────────────────────────────────────────────────────┐
 │  src/app/layout.tsx (RTL, Heebo, root metadata, Analytics)  │
 │    └─ App Router pages                                      │
-│         ├─ /           → App.tsx                            │
+│         ├─ /           → components/home/HomePage.tsx       │
 │         ├─ /about      → views/AboutPage.tsx                │
 │         ├─ /terms      → views/TermsPage.tsx                │
 │         ├─ /government → views/GovernmentPage.tsx           │
-│         ├─ /government/dashboard → OfficeDashboardPage.tsx  │
+│         ├─ /government/dashboard → GovernmentDashboardPage  │
 │         ├─ /knesset    → views/KnessetPage.tsx              │
 │         ├─ /elections… → views/Elections*.tsx               │
 │         ├─ /piplines     → PipelinesDashboardPage.tsx       │
@@ -137,7 +138,25 @@ These scripts use `SUPABASE_SERVICE_KEY`. The public site uses the anon key. Loc
                     seeded by Layer 1 + Actions
 ```
 
-**State management:** no global store. Each view owns local UI state. Data hooks encapsulate Supabase fetching. Layout algorithms in `lib/` are pure functions.
+**State management:** no global store. Each view owns local UI state. Layout algorithms in `lib/` are pure functions.
+
+### Data layer (public pages)
+
+One keyed cache serves every page, so a query runs once and is shared (the term lists, ministers, Knesset members, budgets…).
+
+| Piece | File | Role |
+|-------|------|------|
+| Fetchers + keys | `src/lib/queries/*.ts` | Plain async functions that throw on error, plus a key builder each (e.g. `governmentMinistersKey(gov)`). No React, so server code can call them. |
+| Cache | `src/lib/queryCache.ts` | Dedupes requests in flight, keeps the last good data on error, knows when data is stale (5 min). Unit-tested. |
+| Provider | `src/components/QueryProvider.tsx` | `QueryProvider` in the root layout (one cache per browser tab, one per server request); `HydrateQueries` seeds it with server data. |
+| Hook | `src/hooks/useQuery.ts` | `useQuery(key \| null, fetcher)` → `{ data, loading, error, refetch }`. A `null` key waits. |
+| Server loaders | `src/lib/queries/prefetch.ts` | One `prefetch…Page()` per redesigned page; runs the same fetchers and keys for the page's default view. |
+
+**Flow:** `/`, `/knesset`, `/government`, `/government/dashboard` and `/government/[officeId]` are server components with `export const revalidate = 300`. They call their loader and wrap the view in `<HydrateQueries>`, so the HTML already holds the data and the browser makes no Supabase calls for the default view. The page is rebuilt in the background at most every 5 minutes (office pages are built on first visit, via an empty `generateStaticParams`). Choices the visitor makes (another government, another Knesset) fetch in the browser through the same hooks. A query that fails on the server is logged and left out; its hook then fetches it in the browser.
+
+**Adding a query:** put the fetcher and key in `src/lib/queries/`, wrap it in a hook with `useQuery` and a module-level empty constant (`const NO_ROWS: Row[] = []`) so the empty value keeps one identity, and add it to the page's loader if the default view needs it. Data passed from server to browser must be serializable (plain objects, arrays, `Map`/`Set`; no functions; `IndexDisplay.fact` is a `{value}`/`{period}` template string for this reason).
+
+**Local note:** on networks that inspect TLS, a production server started outside a shell that sets `NODE_USE_SYSTEM_CA=1` fails server-side fetches with `SELF_SIGNED_CERT_IN_CHAIN`; pages still load, from the browser.
 
 ## Env vars
 
@@ -169,7 +188,11 @@ npm install
 npm run dev      # http://localhost:3000
 npm run build
 npm run start
-npm run lint
+npm run lint        # ESLint (Next rules)
+npm run lint:fast   # Oxlint
+npm run typecheck
+npm test            # node:test unit tests
+npm run check       # typecheck + lint + tests
 ```
 
 ## Agent Documentation Index
@@ -181,6 +204,7 @@ npm run lint
 | [DesignLanguage.md](./DesignLanguage.md) | UI rules |
 | [SeoAndWebStandards.md](./SeoAndWebStandards.md) | Metadata, sitemap, robots, JSON-LD |
 | [GovernmentPage.md](./GovernmentPage.md) | `/government` |
+| [GovernmentOfficePage.md](./GovernmentOfficePage.md) | `/government/[officeId]` |
 | [GovernmentDashboardPage.md](./GovernmentDashboardPage.md) | `/government/dashboard` |
 | [HomePage.md](./HomePage.md) | `/` |
 | [LegalPages.md](./LegalPages.md) | `/about`, `/terms` (footer only) |

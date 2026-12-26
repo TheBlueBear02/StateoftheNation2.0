@@ -1,9 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import {
-  supabase,
-  supabaseConfigError,
-  type KnessetMembershipTenureRow,
-} from '../lib/supabase'
+import { supabase, supabaseConfigError } from '../lib/supabase'
+import type { KnessetMembershipTenureRow } from '../lib/dbTypes'
 import {
   computeMemberTenureStats,
   type MemberTenureStats,

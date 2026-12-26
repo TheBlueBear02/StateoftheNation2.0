@@ -225,8 +225,98 @@ export const OFFICE_KPI_REGISTRY: OfficeKpiRegistryEntry[] = [
     "tier": "C"
   },
   {
+    "key": 90,
+    "name": "שיעור הפשיעה",
+    "office": "המשרד לביטחון לאומי",
+    "kind": "kpi",
+    "frequency": "yearly",
+    "adapterFamily": "document",
+    "automated": true,
+    "release": {
+      "window": "05-01..10-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "C"
+  },
+  {
+    "key": 91,
+    "name": "פריצות לבתים",
+    "office": "המשרד לביטחון לאומי",
+    "kind": "kpi",
+    "frequency": "yearly",
+    "adapterFamily": "document",
+    "automated": true,
+    "release": {
+      "window": "05-01..10-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "C"
+  },
+  {
+    "key": 92,
+    "name": "שוטרים שעזבו את המשטרה",
+    "office": "המשרד לביטחון לאומי",
+    "kind": "kpi",
+    "frequency": "yearly",
+    "adapterFamily": "document",
+    "automated": true,
+    "release": {
+      "window": "05-01..10-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "C"
+  },
+  {
+    "key": 93,
+    "name": "סחיטה ודמי חסות",
+    "office": "המשרד לביטחון לאומי",
+    "kind": "kpi",
+    "frequency": "yearly",
+    "adapterFamily": "document",
+    "automated": true,
+    "release": {
+      "window": "05-01..10-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "C"
+  },
+  {
+    "key": 94,
+    "name": "דוחות תנועה",
+    "office": "המשרד לביטחון לאומי",
+    "kind": "policy",
+    "frequency": "yearly",
+    "adapterFamily": "document",
+    "automated": true,
+    "release": {
+      "window": "05-01..10-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "C"
+  },
+  {
     "key": 26,
     "name": "תאונות דרכים",
+    "office": "משרד התחבורה והבטיחות בדרכים",
+    "kind": "kpi",
+    "frequency": "yearly",
+    "adapterFamily": "document",
+    "automated": true,
+    "release": {
+      "window": "05-01..10-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "C"
+  },
+  {
+    "key": 95,
+    "name": "תאונות דרכים חמורות",
     "office": "משרד התחבורה והבטיחות בדרכים",
     "kind": "kpi",
     "frequency": "yearly",
@@ -1045,6 +1135,81 @@ export const OFFICE_KPI_REGISTRY: OfficeKpiRegistryEntry[] = [
     "tier": "A"
   },
   {
+    "key": 96,
+    "name": "עליית שכר הדירה",
+    "office": "משרד הבינוי והשיכון",
+    "kind": "kpi",
+    "frequency": "yearly",
+    "adapterFamily": "cbs_price",
+    "automated": true,
+    "release": {
+      "window": "01-08..01-20",
+      "check_every_days": 1
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 97,
+    "name": "התחלות בנייה",
+    "office": "משרד הבינוי והשיכון",
+    "kind": "kpi",
+    "frequency": "yearly",
+    "adapterFamily": "cbs_series",
+    "automated": true,
+    "release": {
+      "window": "02-01..04-30",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 98,
+    "name": "גמר בנייה",
+    "office": "משרד הבינוי והשיכון",
+    "kind": "kpi",
+    "frequency": "yearly",
+    "adapterFamily": "cbs_series",
+    "automated": true,
+    "release": {
+      "window": "02-01..04-30",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 99,
+    "name": "חודשי היצע",
+    "office": "משרד הבינוי והשיכון",
+    "kind": "policy",
+    "frequency": "yearly",
+    "adapterFamily": "cbs_series",
+    "automated": true,
+    "release": {
+      "window": "02-01..04-30",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 100,
+    "name": "משך בניית דירה",
+    "office": "משרד הבינוי והשיכון",
+    "kind": "kpi",
+    "frequency": "yearly",
+    "adapterFamily": "cbs_series",
+    "automated": true,
+    "release": {
+      "window": "02-01..06-30",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
     "key": 88,
     "name": "תקציב",
     "office": "משרד הפנים",
@@ -1069,6 +1234,295 @@ export const OFFICE_KPI_REGISTRY: OfficeKpiRegistryEntry[] = [
     "automated": true,
     "release": {
       "window": "03-01..07-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 101,
+    "name": "כניסות תיירים",
+    "office": "משרד התיירות",
+    "kind": "kpi",
+    "frequency": "yearly",
+    "adapterFamily": "cbs_series",
+    "automated": true,
+    "release": {
+      "window": "01-01..02-28",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 102,
+    "name": "יציאות ישראלים לחו\"ל",
+    "office": "משרד התיירות",
+    "kind": "policy",
+    "frequency": "yearly",
+    "adapterFamily": "cbs_series",
+    "automated": true,
+    "release": {
+      "window": "01-01..02-28",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 103,
+    "name": "לינות בבתי מלון",
+    "office": "משרד התיירות",
+    "kind": "kpi",
+    "frequency": "yearly",
+    "adapterFamily": "cbs_series",
+    "automated": true,
+    "release": {
+      "window": "01-15..03-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 104,
+    "name": "תפוסת חדרים במלונות",
+    "office": "משרד התיירות",
+    "kind": "kpi",
+    "frequency": "yearly",
+    "adapterFamily": "cbs_series",
+    "automated": true,
+    "release": {
+      "window": "01-15..03-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 105,
+    "name": "תוחלת חיים בלידה",
+    "office": "משרד הבריאות",
+    "kind": "kpi",
+    "frequency": "yearly",
+    "adapterFamily": "worldbank",
+    "automated": true,
+    "release": {
+      "window": "06-15..12-31",
+      "year_offset": 2,
+      "check_every_days": 14
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 106,
+    "name": "תמותת תינוקות",
+    "office": "משרד הבריאות",
+    "kind": "kpi",
+    "frequency": "yearly",
+    "adapterFamily": "cbs_series",
+    "automated": true,
+    "release": {
+      "window": "05-01..12-31",
+      "check_every_days": 14
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 107,
+    "name": "הוצאה לאומית לבריאות",
+    "office": "משרד הבריאות",
+    "kind": "policy",
+    "frequency": "yearly",
+    "adapterFamily": "cbs_series",
+    "automated": true,
+    "release": {
+      "window": "01-01..03-31",
+      "year_offset": 2,
+      "check_every_days": 14
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 108,
+    "name": "מיטות אשפוז לאלף נפש",
+    "office": "משרד הבריאות",
+    "kind": "kpi",
+    "frequency": "yearly",
+    "adapterFamily": "worldbank",
+    "automated": true,
+    "release": {
+      "window": "06-15..12-31",
+      "year_offset": 2,
+      "check_every_days": 14
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 109,
+    "name": "שיעור אנרגיה מתחדשת בחשמל",
+    "office": "משרד האנרגיה והתשתיות",
+    "kind": "policy",
+    "frequency": "yearly",
+    "adapterFamily": "cbs_series",
+    "automated": true,
+    "release": {
+      "window": "10-15..12-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 110,
+    "name": "שיעור הפחם בייצור החשמל",
+    "office": "משרד האנרגיה והתשתיות",
+    "kind": "policy",
+    "frequency": "yearly",
+    "adapterFamily": "cbs_series",
+    "automated": true,
+    "release": {
+      "window": "10-15..12-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 111,
+    "name": "מחיר החשמל לבית",
+    "office": "משרד האנרגיה והתשתיות",
+    "kind": "kpi",
+    "frequency": "yearly",
+    "adapterFamily": "cbs_price",
+    "automated": true,
+    "release": {
+      "window": "01-08..01-20",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 112,
+    "name": "ייצור חשמל",
+    "office": "משרד האנרגיה והתשתיות",
+    "kind": "policy",
+    "frequency": "yearly",
+    "adapterFamily": "cbs_series",
+    "automated": true,
+    "release": {
+      "window": "10-15..12-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 113,
+    "name": "פליטות גזי חממה",
+    "office": "המשרד להגנת הסביבה",
+    "kind": "kpi",
+    "frequency": "yearly",
+    "adapterFamily": "cbs_series",
+    "automated": true,
+    "release": {
+      "window": "10-01..10-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 114,
+    "name": "שיעור מחזור פסולת",
+    "office": "המשרד להגנת הסביבה",
+    "kind": "kpi",
+    "frequency": "yearly",
+    "adapterFamily": "cbs_series",
+    "automated": true,
+    "release": {
+      "window": "04-01..06-30",
+      "year_offset": 2,
+      "check_every_days": 14
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 115,
+    "name": "פסולת לנפש ליום",
+    "office": "המשרד להגנת הסביבה",
+    "kind": "kpi",
+    "frequency": "yearly",
+    "adapterFamily": "cbs_series",
+    "automated": true,
+    "release": {
+      "window": "11-01..11-30",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 116,
+    "name": "פליטות תחמוצות חנקן לנפש",
+    "office": "המשרד להגנת הסביבה",
+    "kind": "kpi",
+    "frequency": "yearly",
+    "adapterFamily": "cbs_series",
+    "automated": true,
+    "release": {
+      "window": "10-01..10-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 117,
+    "name": "שינוי במחירי המזון",
+    "office": "משרד החקלאות וביטחון המזון",
+    "kind": "kpi",
+    "frequency": "yearly",
+    "adapterFamily": "cbs_price",
+    "automated": true,
+    "release": {
+      "window": "01-08..01-20",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 118,
+    "name": "שינוי במחירי ירקות ופירות",
+    "office": "משרד החקלאות וביטחון המזון",
+    "kind": "kpi",
+    "frequency": "yearly",
+    "adapterFamily": "cbs_price",
+    "automated": true,
+    "release": {
+      "window": "01-08..01-20",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 119,
+    "name": "יצוא חקלאי",
+    "office": "משרד החקלאות וביטחון המזון",
+    "kind": "kpi",
+    "frequency": "yearly",
+    "adapterFamily": "cbs_series",
+    "automated": true,
+    "release": {
+      "window": "09-15..10-31",
       "check_every_days": 7
     },
     "labelRule": "yearly_jan1",

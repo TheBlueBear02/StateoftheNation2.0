@@ -2,9 +2,10 @@
 
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import { useElectionCandidates } from '../../../hooks/useElectionCandidates'
-import { getInitials } from '../../../lib/hemicycle'
+import { getInitials } from '../../../lib/personDisplay'
+
 import type { DreamOffice } from '../../../lib/dreamGovernmentOffices'
-import type { ElectionParty } from '../../../lib/supabase'
+import type { ElectionParty } from '../../../lib/dbTypes'
 import type { ElectionCandidate } from '../../../hooks/useElectionCandidates'
 import type { DreamOfficeSelection } from './DreamOfficeSquare'
 

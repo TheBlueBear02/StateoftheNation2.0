@@ -8,6 +8,7 @@ import {
   useState,
   type CSSProperties,
   type FormEvent,
+  useLayoutEffect,
 } from 'react'
 import Link from 'next/link'
 import { SiteLayout } from '../components/SiteLayout'
@@ -18,12 +19,13 @@ import {
   formatKnessetLabel,
   useKnessetList,
 } from '../hooks/useKnessetList'
-import type { KnessetOption } from '../lib/supabase'
+import type { KnessetOption } from '../lib/dbTypes'
 import {
   useKnessetFactions,
   type KnessetFactionOption,
 } from '../hooks/useKnessetFactions'
-import { tintColor } from '../lib/hemicycle'
+import { tintColor } from '../lib/personDisplay'
+
 import {
   fetchKnessetStatus,
   KNESSET_STAGE_LABELS,
@@ -98,7 +100,9 @@ function factionToDraft(faction: KnessetFactionOption): FactionDraft {
 
 function RefreshKnessetStatus({ onReady }: { onReady: () => void }) {
   const onReadyRef = useRef(onReady)
-  onReadyRef.current = onReady
+  useLayoutEffect(() => {
+    onReadyRef.current = onReady
+  })
   useEffect(() => {
     void onReadyRef.current()
   }, [])

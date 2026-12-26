@@ -1,6 +1,7 @@
 'use client'
 
-import { getInitials } from '../../../lib/hemicycle'
+import { getInitials } from '../../../lib/personDisplay'
+
 import {
   bordersAvatarObjectPosition,
   isPartyInRange,

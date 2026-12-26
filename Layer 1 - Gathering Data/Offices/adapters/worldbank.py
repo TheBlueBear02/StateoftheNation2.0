@@ -4,6 +4,7 @@ params:
   indicator: WDI indicator id (e.g. NY.GDP.PCAP.CD)
   country:   ISO2 or ISO3 (default IL)
   scale:     divide OBS by this (default 1); use for unit alignment
+  round:     decimals to keep (optional)
 """
 
 from __future__ import annotations
@@ -67,6 +68,7 @@ def to_observations(
 ) -> list[Observation]:
     p = task.entry.params
     scale = float(p.get("scale", 1) or 1)
+    decimals = p.get("round")  # WDI values come unrounded (82.5536…)
     indicator = str(p["indicator"])
     country = str(p.get("country", "IL"))
     points = parse_rows(rows, scale=scale)
@@ -78,7 +80,7 @@ def to_observations(
             Observation(
                 key=task.entry.key,
                 period=period,
-                value=value,
+                value=round(value, int(decimals)) if decimals is not None else value,
                 raw_value=raw,
                 source_url=source_url,
                 method="api",

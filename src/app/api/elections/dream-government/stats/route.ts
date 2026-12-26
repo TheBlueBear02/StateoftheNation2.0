@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { ACTIVE_ELECTION_YEAR } from '@/lib/supabase'
+import { ACTIVE_ELECTION_YEAR } from '@/lib/constants'
 import {
   buildDreamCabinetStats,
   type DreamCabinetStatsRpcRow,

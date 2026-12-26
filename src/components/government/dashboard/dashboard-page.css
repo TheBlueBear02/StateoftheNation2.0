@@ -1,0 +1,63 @@
+/* Government KPI dashboard (/government/dashboard): page frame. Component styles live
+   beside each component (office-nav, index-tiles, chart-panel, era-averages). */
+
+.gd-page {
+  --good: #1a7f4b;
+  --bad: #d63a2f;
+}
+
+.gd { padding-block: clamp(22px, 3.4vw, 40px) 0; }
+
+/* ---------- hero ---------- */
+.gd-hero { margin-bottom: clamp(8px, 1vw, 12px); }
+.hm .gd-hero__title {
+  margin: 0;
+  font: 600 clamp(30px, 3vw, 42px)/1.15 var(--font-heebo), Heebo, sans-serif;
+  letter-spacing: -0.01em;
+}
+
+/* ---------- rail + main ---------- */
+.gd-body {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: clamp(24px, 3vw, 44px);
+  align-items: start;
+}
+.gd-rail { min-width: 0; align-self: stretch; }
+.gd-main { min-width: 0; display: flex; flex-direction: column; gap: clamp(16px, 1.8vw, 22px); }
+.gd-empty { margin: 24px 0; font-size: 17px; color: var(--ink2); }
+
+@media (max-width: 1020px) {
+  .gd-body { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+}
+
+/* ---------- loading ---------- */
+.gd-skel span,
+.gd-skel__figs,
+.gd-skel__chart {
+  display: block;
+  background: linear-gradient(90deg, #f0f2f4 25%, #e8eaed 50%, #f0f2f4 75%);
+  background-size: 200% 100%;
+  animation: gd-shimmer 1.2s infinite;
+}
+.gd-skel .hm-sr { animation: none; background: none; }
+.gd-skel__tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.gd-skel__tabs span { height: 68px; }
+.gd-skel__rail { display: flex; flex-direction: column; gap: 10px; }
+.gd-skel__rail span { height: 76px; }
+.gd-skel__figs { height: 96px; }
+.gd-skel__chart { height: 380px; margin-top: 20px; }
+@media (max-width: 1020px) {
+  .gd-skel__tabs { display: flex; overflow: hidden; }
+  .gd-skel__tabs span { flex: none; width: 160px; }
+  .gd-skel__rail { flex-direction: row; overflow: hidden; }
+  .gd-skel__rail span { flex: none; width: 176px; height: 120px; }
+  .gd-skel__chart { height: 280px; }
+}
+
+@keyframes gd-shimmer { to { background-position: -200% 0; } }
+@keyframes gd-in { from { opacity: 0; transform: translateY(4px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .gd-skel span, .gd-skel__figs, .gd-skel__chart { animation: none; }
+}

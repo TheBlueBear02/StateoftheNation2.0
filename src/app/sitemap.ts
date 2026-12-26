@@ -91,6 +91,29 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: 0.7,
       })
     }
+
+    const officeIds = new Set<number>()
+    for (let from = 0; ; from += 1000) {
+      const { data: appointments, error } = await client
+        .from('minister_appointments')
+        .select('office_id')
+        .not('office_id', 'is', null)
+        .range(from, from + 999)
+      if (error) break
+      for (const row of appointments ?? []) {
+        if (typeof row.office_id === 'number') officeIds.add(row.office_id)
+      }
+      if (!appointments || appointments.length < 1000) break
+    }
+
+    for (const officeId of officeIds) {
+      entries.push({
+        url: `${siteUrl}/government/${officeId}`,
+        lastModified: now,
+        changeFrequency: 'weekly',
+        priority: 0.6,
+      })
+    }
   }
 
   return entries

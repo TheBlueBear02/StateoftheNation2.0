@@ -60,11 +60,6 @@ export function requireElectionsSecret(request: Request) {
   return requirePipelineSecret(request)
 }
 
-/** @deprecated Prefer requirePipelineSecret */
-export function requireKnessetSecret(request: Request) {
-  return requirePipelineSecret(request)
-}
-
 export function getServiceEnv() {
   return {
     SUPABASE_URL: (

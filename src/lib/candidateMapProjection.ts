@@ -106,13 +106,3 @@ export function groupPinsByCity<T extends { city: string; fullName: string }>(
   }
   return groups
 }
-
-/** Visible pins that share a city (trimmed), stable order by name. */
-export function pinsInSameCity<T extends { city: string; fullName: string }>(
-  pins: T[],
-  city: string,
-): T[] {
-  const target = city.trim()
-  if (!target) return []
-  return groupPinsByCity(pins).get(target) ?? []
-}

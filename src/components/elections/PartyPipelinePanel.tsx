@@ -5,7 +5,7 @@ import {
   formatPipelineElapsed,
   usePipelineRunProgress,
 } from '../../hooks/usePipelineRunProgress'
-import type { ElectionParty } from '../../lib/supabase'
+import type { ElectionParty } from '../../lib/dbTypes'
 import {
   fetchPartyReviewQueue,
   insertPartyPipelineList,

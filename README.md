@@ -39,7 +39,10 @@ OPENAI_API_KEY=...               # elections enrichment
 npm run dev      # http://localhost:3000
 npm run build
 npm run start
-npm run lint
+npm run lint        # ESLint (Next rules)
+npm run typecheck
+npm test            # unit tests (node:test)
+npm run check       # all three
 ```
 
 ## Docs for agents

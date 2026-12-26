@@ -2,17 +2,23 @@ import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { getSiteUrl } from '@/lib/runtimeEnv'
-import { OfficeDashboardPage } from '@/views/OfficeDashboardPage'
+import { HydrateQueries } from '@/components/QueryProvider'
+import { prefetchDashboardPage } from '@/lib/queries/prefetch'
+import { GovernmentDashboardPage } from '@/views/GovernmentDashboardPage'
+
+/** Rebuilt in the background at most every 5 minutes; visitors get the cached page. */
+export const revalidate = 300
 
 export const metadata: Metadata = {
-  title: 'דשבורד ממשלה',
+  title: 'מדדי הממשלה',
   description:
-    'מדדי ביצוע ומדיניות במשרדי הממשלה המרכזיים — ביטחון לאומי, תחבורה, חינוך ואוצר.',
+    'מדדי ביצוע, מדיניות ותקציב של משרדי הממשלה לאורך השנים, ומה השתנה בתקופת כל שר.',
   alternates: { canonical: '/government/dashboard' },
 }
 
-export default function Page() {
+export default async function Page() {
   const siteUrl = getSiteUrl()
+  const queries = await prefetchDashboardPage()
 
   return (
     <>
@@ -20,9 +26,9 @@ export default function Page() {
         data={{
           '@context': 'https://schema.org',
           '@type': 'WebPage',
-          name: 'דשבורד ממשלה',
+          name: 'מדדי הממשלה',
           description:
-            'מדדי ביצוע ומדיניות במשרדי הממשלה המרכזיים — ביטחון לאומי, תחבורה, חינוך ואוצר.',
+            'מדדי ביצוע, מדיניות ותקציב של משרדי הממשלה לאורך השנים, ומה השתנה בתקופת כל שר.',
           url: `${siteUrl}/government/dashboard`,
           inLanguage: 'he',
           breadcrumb: {
@@ -43,16 +49,18 @@ export default function Page() {
               {
                 '@type': 'ListItem',
                 position: 3,
-                name: 'דשבורד מדדים',
+                name: 'מדדי הממשלה',
                 item: `${siteUrl}/government/dashboard`,
               },
             ],
           },
         }}
       />
-      <Suspense fallback={null}>
-        <OfficeDashboardPage />
-      </Suspense>
+      <HydrateQueries queries={queries}>
+        <Suspense fallback={null}>
+          <GovernmentDashboardPage />
+        </Suspense>
+      </HydrateQueries>
     </>
   )
 }

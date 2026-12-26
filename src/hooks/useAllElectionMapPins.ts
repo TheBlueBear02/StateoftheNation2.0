@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import {
-  supabase,
-  supabaseConfigError,
-  type ElectionCandidateRow,
-  type ElectionParty,
-  type KnessetMembershipTenureRow,
-} from '../lib/supabase'
+import { supabase, supabaseConfigError } from '../lib/supabase'
+import type {
+  ElectionCandidateRow,
+  ElectionParty,
+  KnessetMembershipTenureRow,
+} from '../lib/dbTypes'
 import { computeMemberTenureStats } from '../lib/knessetTenure'
 import type { CandidateMapPin } from './useElectionCandidates'
 

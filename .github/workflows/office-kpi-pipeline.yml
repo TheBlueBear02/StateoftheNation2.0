@@ -79,6 +79,8 @@ jobs:
           # Every source in documents.yaml runs; adding one there is enough, no repo variable.
           OFFICE_KPI_DOCUMENTS: 'true'
           PIPELINE_RUN_SOURCE: github-actions
+          # Every source in documents.yaml runs; adding one there is enough, no repo variable.
+          OFFICE_KPI_DOCUMENTS: 'true'
 
       - name: Update "needs attention" issue
         if: always() && inputs.dry_run != true && vars.OFFICE_KPI_LIVE == 'true'

@@ -1,3 +1,35 @@
+/* Redesigned shell (.hm, same as /government): the hero has only the title,
+   so trim the spacing between it and the members section. */
+.hm.knesset-page .hm-gov-hero > .hm-wrap { padding-bottom: 0; }
+/* The term list drops over the members section, so the hero must not clip it. */
+.hm.knesset-page .hm-gov-hero { overflow: visible; z-index: 5; }
+.hm.knesset-page .hm-gov-pick__list { min-width: 240px; }
+.hm.knesset-page .knesset-page__factions { margin-top: 0; }
+
+/* Phones: keep תקופת כהונה on the title's row, at the left edge
+   (the shared government CSS drops it onto its own line). */
+@media (max-width: 640px) {
+  .hm.knesset-page .hm-gov-hero__title-row {
+    flex-wrap: nowrap;
+    align-items: flex-end;
+    gap: 12px;
+  }
+  .hm.knesset-page .hm-gov-hero__period {
+    flex-basis: auto;
+    margin-inline-start: auto;
+    text-align: end;
+  }
+  .hm.knesset-page .hm-gov-hero__dates {
+    justify-content: flex-end;
+    font-size: 13px;
+  }
+  .hm.knesset-page .hm-gov-pick { flex: none; }
+  .hm.knesset-page .hm-gov-pick__btn { white-space: nowrap; }
+}
+@media (max-width: 360px) {
+  .hm.knesset-page .hm-gov-pick__btn { font-size: 24px; gap: 10px; }
+}
+
 .knesset-page__main {
   padding-block: clamp(24px, 4vw, 48px);
 }
@@ -522,6 +554,99 @@
   font-size: 0.9rem;
   font-weight: 600;
   color: var(--color-text);
+  white-space: nowrap;
+}
+
+/* Desktop / tablet: every column's header and content is centered. */
+@media (min-width: 641px) {
+  /* Equal-width data columns so the figures spread across the page. */
+  .member-table { table-layout: fixed; }
+  .member-table__col-photo { width: 72px; }
+  .member-table__col-name,
+  .member-table__col-days,
+  .member-table__col-years,
+  .member-table__col-year { width: auto; }
+
+  .member-table th,
+  .member-table td {
+    text-align: center;
+  }
+
+  .member-table__photo,
+  .member-table__initials {
+    margin-inline: auto;
+  }
+
+  .member-table__initials {
+    display: flex;
+  }
+}
+
+/* Phones: each table row becomes a card — photo + name on top,
+   the three figures in a row underneath with small labels. */
+@media (max-width: 640px) {
+  .member-table-wrap { overflow-x: visible; }
+  .member-table,
+  .member-table tbody { display: block; }
+  .member-table thead { display: none; }
+
+  .member-table__row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px 6px;
+    padding: 14px 0;
+    border-bottom: 1px solid #ececec;
+  }
+
+  .member-table td {
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  /* Photo and name share the first row; the name is pushed past the photo. */
+  .member-table__cell--photo,
+  .member-table__cell--name {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .member-table__cell--photo .member-table__photo,
+  .member-table__cell--photo .member-table__initials {
+    width: 48px;
+    height: 48px;
+  }
+  .member-table td.member-table__cell--name {
+    min-width: 0;
+    align-self: center;
+    padding-inline-start: 60px;
+  }
+
+  .member-table td.member-table__cell--days,
+  .member-table td.member-table__cell--years,
+  .member-table td.member-table__cell--year {
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px;
+    background: #f6f7f8;
+    white-space: normal;
+    font-size: 0.875rem;
+    line-height: 1.3;
+  }
+
+  .member-table__cell--days::before,
+  .member-table__cell--years::before,
+  .member-table__cell--year::before {
+    content: attr(data-label);
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--color-text-muted);
+  }
+
+  .member-table__cell.is-sorted {
+    background: #eaf1fb;
+    font-weight: 800;
+  }
 }
 
 .member-table--skeleton {

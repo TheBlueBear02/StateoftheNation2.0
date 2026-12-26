@@ -65,7 +65,8 @@ def source_url(codes: list[str]) -> str:
 
 
 def info_for(office: str) -> str:
-    return f"תקציב {office} בפועל בכל שנה"
+    # No "בכל שנה": the site shows the frequency (indexes.frequency) next to the title.
+    return f"תקציב {office} בפועל"
 
 
 def warm_session() -> requests.Session:

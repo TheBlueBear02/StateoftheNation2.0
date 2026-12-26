@@ -79,10 +79,11 @@ Parent section / Section page / Current item
 | `/elections/lists` | `בחירות 2026` → `/elections` / `משחק הרשימות` → `/elections/lists` |
 | `/elections/lists` (party selected) | … / משחק הרשימות / {party} |
 | `/elections/:partyId` | `בחירות 2026` → `/elections` / {party} |
-| `/government/dashboard` | `הממשלה` → `/government` / דשבורד מדדים |
+| `/government/dashboard` | none — removed at the owner's request; the h1 says it |
+| `/government/[officeId]` | none — the title and the government link under it already say it |
 | `/piplines` | `צינורות נתונים` |
 | `/piplines/docs/{id}` | `צינורות נתונים` → `/piplines` / תיעוד |
-| `/about` | `אודות` |
+| `/about` | none — top-level page, the label only repeated the title |
 | `/terms` | `תנאי שימוש` |
 
 ### Usage

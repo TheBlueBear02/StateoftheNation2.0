@@ -3,9 +3,10 @@
 params (per registry entry):
   id:    CBS series id (integer)
   use:   "yearly" (default) — take yearly observations as Jan-1 periods
-         "yearly_avg"       — average monthly/quarterly values into a calendar year
+         "yearly_avg"       — average monthly/quarterly values into a calendar year (complete years only)
          "yearly_sum"       — sum monthly values into a calendar year (needs 12 months)
   scale: multiply the collapsed yearly value (default 1). E.g. CBS \"thousands\" → *1000.
+  round: decimals to keep after scaling (optional).
 
   use: "ratio" — yearly ``id`` (or the sum of ``parts``, whichever is larger) divided by
          the yearly series ``per_id``, times ``per_scale`` (default 1), kept to
@@ -37,7 +38,8 @@ MAX_POINTS = 400
 def fetch_series(series_id: int, last: int) -> dict[str, Any]:
     return get_json(
         URL,
-        {"id": series_id, "format": "json", "last": last, "addNull": "false"},
+        # PageSize: the API pages at 100 obs by default, which cuts monthly series to ~8 years.
+        {"id": series_id, "format": "json", "last": last, "addNull": "false", "PageSize": MAX_POINTS},
         timeout=60,
     )
 
@@ -100,6 +102,15 @@ def yearly_periods(
             tps = [tp for tp, _ in items]
             out_rows.append((date(y, 1, 1), total, f"sum({min(tps)}..{max(tps)},n={len(items)})"))
         elif mode == "yearly_avg":
+            # Complete years only: the year has ended and every month (or quarter) is in.
+            # Otherwise a partial average is published as the year's value: the year in
+            # progress, or an old year cut short (the API sometimes returns fewer obs).
+            if today is not None and y >= today.year:
+                continue
+            months = {tp[5:7] for tp, _ in items}
+            quarterly = months <= {"03", "06", "09", "12"}
+            if len(months) < (4 if quarterly else 12):
+                continue
             vals = [v for _, v in items]
             tps = [tp for tp, _ in items]
             out_rows.append(
@@ -130,6 +141,8 @@ def to_observations(
         if period < task.since:
             continue
         scaled = float(value) * scale
+        if p.get("round") is not None:  # e.g. a yearly_avg kept to one decimal
+            scaled = round(scaled, int(p["round"]))
         out.append(
             Observation(
                 key=task.entry.key,

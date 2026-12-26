@@ -33,24 +33,6 @@ function normalizeSession(
   }
 }
 
-export function formatCommitteeSessionLabel(session: CommitteeSession): string {
-  const datePart = session.startAt
-    ? new Intl.DateTimeFormat('he-IL', {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'numeric',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      }).format(new Date(session.startAt))
-    : 'ללא תאריך'
-
-  const num =
-    session.sessionNumber != null ? `ישיבה ${session.sessionNumber} · ` : ''
-  const badge = session.hasTranscript ? '' : ' · ללא תמליל'
-  return `${num}${datePart}${badge}`
-}
-
 export function formatCommitteeDateTime(iso: string | null | undefined): string {
   if (!iso) {
     return 'ללא תאריך'
@@ -260,7 +242,7 @@ export function useCommitteeSessions(
           return
         }
 
-        let candidateIds = rows
+        const candidateIds = rows
           .filter((row) => !withTranscriptOnly || readyIds.has(row.id))
           .map((row) => row.id)
 

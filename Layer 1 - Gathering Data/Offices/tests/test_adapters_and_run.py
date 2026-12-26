@@ -88,6 +88,18 @@ def test_cbs_series_yearly_sum_rail():
     assert 2025 not in by_year
 
 
+def test_cbs_series_yearly_avg_skips_incomplete_years():
+    from adapters.cbs_series import yearly_periods
+
+    # Months of supply (574500): monthly only, averaged into years.
+    points = [{"time_period": f"2025-{m:02d}", "value": float(m)} for m in range(1, 13)]
+    points += [{"time_period": f"2026-{m:02d}", "value": 50.0} for m in range(1, 11)]
+    # 2024 cut short: the API sometimes returns only the newest observations.
+    points += [{"time_period": f"2024-{m:02d}", "value": 99.0} for m in range(5, 13)]
+    rows = yearly_periods(points, mode="yearly_avg", today=date(2026, 12, 25))
+    assert {p.year: v for p, v, _ in rows} == {2025: pytest.approx(6.5)}
+
+
 # ── obudget ──────────────────────────────────────────────────────────────────
 
 
@@ -270,6 +282,20 @@ def test_failing_adapter_is_isolated():
     assert "obudget" in result.errors
     assert {r["status"] for r in result.state_rows if r["index_id"] == 22} == {"error"}
     assert {r["status"] for r in result.state_rows if r["index_id"] == 56} <= {"checking", "overdue"}
+
+
+def test_documents_on_skips_doc_keys_without_a_spec():
+    # A document source that documents.yaml does not describe must be listed as
+    # no_adapter, not sent to the document adapter (which raises unknown doc_key).
+    from dataclasses import replace
+
+    entries = dict(ENTRIES)
+    entries[35] = replace(ENTRIES[35], adapter="document:not_in_documents_yaml")
+    result = run(OfflineStore(), list(entries.values()), date(2026, 12, 25), plan_only=True,
+                 enable_documents=True)
+    by_key = {it.entry.key: it for it in result.items}
+    assert by_key[35].reason == "no_adapter"
+    assert by_key[57].reason != "no_adapter"
 
 
 def test_plan_only_offline_covers_all_entries():

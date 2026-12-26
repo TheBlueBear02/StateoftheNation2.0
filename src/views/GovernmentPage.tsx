@@ -1,136 +1,206 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { SiteLayout } from '../components/SiteLayout'
-import { GovernmentPyramid } from '../components/government/GovernmentPyramid'
-import { OfficeList } from '../components/government/OfficeList'
-import {
-  formatGovernmentLabel,
-  formatGovernmentOfficesTitle,
-  formatGovernmentTitle,
-  useGovernmentList,
-} from '../hooks/useGovernmentList'
+import { useEffect, useMemo, useState } from 'react'
+import { GovernmentLeadPanel } from '../components/government/GovernmentLeadPanel'
+import { GovernmentTermPeriod } from '../components/government/GovernmentTermPeriod'
+import { GovernmentStatsPanel } from '../components/government/GovernmentStatsPanel'
+import { GovernmentTitlePicker } from '../components/government/GovernmentTitlePicker'
+import { OfficeBlocks } from '../components/government/OfficeBlocks'
+import { GovernmentHistoryChart } from '../components/government/GovernmentHistoryChart'
+import { OfficeTreemapBoard } from '../components/government/OfficeTreemapBoard'
+import { HomeHeader } from '../components/home/HomeHeader'
+import { useMediaQuery } from '../components/home/useMediaQuery'
+import { SiteFooter } from '../components/SiteFooter'
+import { useCurrentTermLabel } from '../hooks/useCurrentTermLabel'
+import { useGovernmentList } from '../hooks/useGovernmentList'
+import { useGovernmentHistory } from '../hooks/useGovernmentHistory'
 import { useGovernmentMinisters } from '../hooks/useGovernmentMinisters'
-import type { GovernmentOption } from '../lib/supabase'
-import './GovernmentPage.css'
+import { useOfficeBudgets } from '../hooks/useOfficeBudgets'
+import { budgetsForYear, budgetYearForTerm } from '../lib/governmentOfficeBudget'
+import { nextGovernmentStart } from '../lib/governmentSnapshot'
+import { buildGovSummary, genderByPerson } from '../lib/homeGovernment'
+import type { GovernmentOption } from '../lib/dbTypes'
+import '../components/home/home.css'
+import '../components/government/government-home.css'
+
+/** Same pace as the homepage government section. */
+const MEMBER_ROTATE_MS = 3000
 
 export function GovernmentPage() {
+  const termLabel = useCurrentTermLabel()
   const { governments, loading: listLoading, error: listError } = useGovernmentList()
-  const [selectedGovernment, setSelectedGovernment] =
-    useState<GovernmentOption | null>(null)
+  const [pickedGovernment, setSelectedGovernment] = useState<GovernmentOption | null>(null)
+  // Until the visitor picks one, show the current government (derived, so it is in the first render).
+  const selectedGovernment =
+    pickedGovernment ??
+    governments.find((government) => government.isActive) ??
+    governments[0] ??
+    null
+  const [memberIndex, setMemberIndex] = useState(0)
+  /** Bumped on a manual pick so the auto-swap timer starts over. */
+  const [rotateEpoch, setRotateEpoch] = useState(0)
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
 
   useEffect(() => {
-    if (selectedGovernment || governments.length === 0) {
-      return
-    }
+    setMemberIndex(0)
+  }, [selectedGovernment?.id])
 
-    const defaultGovernment =
-      governments.find((government) => government.isActive) ?? governments[0] ?? null
-    setSelectedGovernment(defaultGovernment)
-  }, [governments, selectedGovernment])
+  const nextStartDate = useMemo(
+    () =>
+      selectedGovernment
+        ? nextGovernmentStart(governments, selectedGovernment.governmentNumber)
+        : null,
+    [governments, selectedGovernment],
+  )
 
   const {
-    pyramidTiers,
+    appointments,
     officeGroups,
-    ministerAndDeputyCount,
     officeCount,
-    loading,
-    error,
-  } = useGovernmentMinisters(selectedGovernment)
+    loading: ministersLoading,
+    error: ministersError,
+  } = useGovernmentMinisters(selectedGovernment, nextStartDate)
 
-  const pageLoading = listLoading || loading
-  const pageError = listError || error
-  const title = selectedGovernment
-    ? formatGovernmentTitle(selectedGovernment)
-    : 'הממשלה'
-  const officesTitle = selectedGovernment
-    ? formatGovernmentOfficesTitle(selectedGovernment)
-    : 'משרדי הממשלה'
+  const {
+    points: historyPoints,
+    loading: historyLoading,
+    error: historyError,
+  } = useGovernmentHistory()
+
+  const officeIds = useMemo(
+    () =>
+      [
+        ...new Set(
+          officeGroups.map((g) => g.officeId).filter((id): id is number => id != null),
+        ),
+      ],
+    [officeGroups],
+  )
+
+  const {
+    byOfficeId,
+    byOfficeName,
+    loading: budgetsLoading,
+    error: budgetsError,
+  } = useOfficeBudgets(officeIds)
+
+  const termStart = selectedGovernment?.startDate ?? null
+  const termEnd = selectedGovernment?.endDate ?? null
+  const budgetYear = useMemo(
+    () => budgetYearForTerm(byOfficeId.values(), termStart, termEnd),
+    [byOfficeId, termStart, termEnd],
+  )
+  const yearBudgetsById = useMemo(
+    () => budgetsForYear(byOfficeId, budgetYear),
+    [byOfficeId, budgetYear],
+  )
+  const yearBudgetsByName = useMemo(
+    () => budgetsForYear(byOfficeName, budgetYear),
+    [byOfficeName, budgetYear],
+  )
+
+  const govSummary = useMemo(
+    () => buildGovSummary(appointments, genderByPerson(appointments)),
+    [appointments],
+  )
+  const shownMember = useMemo(() => {
+    const { members } = govSummary
+    if (members.length === 0) return null
+    return members[memberIndex % members.length] ?? null
+  }, [govSummary, memberIndex])
+
+  const memberCount = govSummary.members.length
+  useEffect(() => {
+    if (reducedMotion || memberCount <= 1) return
+    const id = window.setInterval(() => {
+      setMemberIndex((i) => (i + 1) % memberCount)
+    }, MEMBER_ROTATE_MS)
+    return () => window.clearInterval(id)
+  }, [reducedMotion, memberCount, rotateEpoch])
+
+  const selectMember = (index: number) => {
+    setMemberIndex(index)
+    setRotateEpoch((n) => n + 1)
+  }
+
+  const pageLoading = listLoading || ministersLoading
+  const pageError = listError || ministersError || budgetsError
+  const empty = !pageLoading && govSummary.total === 0
 
   return (
-    <SiteLayout className="government-page">
-      <main className="government-page__main">
-        <section
-          className="government-page__section"
-          aria-labelledby="government-title"
-        >
-          <div className="government-page__inner container">
-            <header className="government-page__header">
-              <div className="government-page__header-row">
-                <div>
-                  <h1 id="government-title" className="government-page__title">
-                    {title}
-                  </h1>
-                  <p className="government-page__subtitle">
-                    מבנה הממשלה, השרים והמשרדים הפעילים
-                  </p>
-                </div>
-
-                <label className="government-page__picker">
-                  <select
-                    className="government-page__picker-select"
-                    value={selectedGovernment?.id ?? ''}
-                    onChange={(event) => {
-                      const nextGovernment = governments.find(
-                        (government) =>
-                          government.id === Number(event.target.value),
-                      )
-                      setSelectedGovernment(nextGovernment ?? null)
-                    }}
-                    disabled={listLoading || governments.length === 0}
-                    aria-label="בחירת ממשלה"
-                  >
-                    {governments.map((government) => (
-                      <option key={government.id} value={government.id}>
-                        {formatGovernmentLabel(government)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+    <div className="hm hm-gov-page" dir="rtl">
+      <div className="hm-topbar" aria-hidden="true" />
+      <HomeHeader termLabel={termLabel} />
+      <main>
+        <section className="hm-gov-hero" aria-labelledby="government-title">
+          <div className="hm-gv-deco" aria-hidden="true" />
+          <div className="hm-wrap">
+            <header className="hm-gov-hero__head">
+              <div className="hm-gov-hero__title-row">
+                <GovernmentTitlePicker
+                  id="government-title"
+                  governments={governments}
+                  selected={selectedGovernment}
+                  onSelect={setSelectedGovernment}
+                  disabled={listLoading}
+                />
+                <GovernmentTermPeriod government={selectedGovernment} />
               </div>
+              <p className="hm-gov-hero__sub">משרדי הממשלה, שרים וסגני שרים לפי המצב בסיום כהונתה</p>
             </header>
 
-            <GovernmentPyramid
-              key={selectedGovernment?.id ?? 'loading'}
-              tiers={pyramidTiers}
-              ministerAndDeputyCount={ministerAndDeputyCount}
-              startDate={selectedGovernment?.startDate ?? null}
-              endDate={selectedGovernment?.endDate ?? null}
-              loading={pageLoading}
-            />
+            {pageError ? (
+              <p className="hm-gov-hero__error" role="alert">
+                לא ניתן לטעון את נתוני הממשלה
+              </p>
+            ) : null}
 
-            <div className="government-page__below container">
-              {pageError ? (
-                <p className="government-page__error" role="alert">
-                  לא ניתן לטעון את נתוני הממשלה
-                </p>
-              ) : null}
-
-              {!pageError ? (
-                <section
-                  className="government-page__offices"
-                  aria-label={officesTitle}
-                >
-                  <div className="government-page__offices-header">
-                    <div>
-                      <h2 className="government-page__offices-title">
-                        {officesTitle}
-                      </h2>
-                      <p className="government-page__offices-meta">
-                        {officeCount > 0
-                          ? `${officeCount} משרדים וגופים ממשלתיים`
-                          : 'משרדים וגופים ממשלתיים'}
-                      </p>
-                    </div>
-                  </div>
-
-                  <OfficeList officeGroups={officeGroups} loading={pageLoading} />
-                </section>
-              ) : null}
-            </div>
+            {!pageError && !empty ? (
+              <div className={pageLoading ? 'hm-gov-stats-wrap is-loading' : 'hm-gov-stats-wrap'}>
+                <div className="hm-gov-stats">
+                  <GovernmentStatsPanel
+                    officeCount={officeCount}
+                    summary={govSummary}
+                    partyLabels="legend"
+                    activePersonId={shownMember?.personId ?? null}
+                    onSelectMember={selectMember}
+                  />
+                </div>
+                <GovernmentLeadPanel member={shownMember} loading={pageLoading} />
+              </div>
+            ) : null}
           </div>
         </section>
+
+        {!pageError && !empty ? (
+          <section className="hm-gov-board">
+            <div className="hm-wrap">
+              <OfficeBlocks officeGroups={officeGroups} loading={pageLoading} />
+              <OfficeTreemapBoard
+                officeGroups={officeGroups}
+                governmentNumber={selectedGovernment?.governmentNumber ?? null}
+                budgetYear={budgetYear}
+                budgetsByOfficeId={yearBudgetsById}
+                budgetsByOfficeName={yearBudgetsByName}
+                loading={pageLoading || budgetsLoading}
+              />
+            </div>
+          </section>
+        ) : null}
+
+        {!listError ? (
+          <section className="hm-gov-board">
+            <div className="hm-wrap">
+              <GovernmentHistoryChart
+                points={historyPoints}
+                loading={historyLoading || listLoading}
+                error={historyError}
+              />
+            </div>
+          </section>
+        ) : null}
       </main>
-    </SiteLayout>
+      <SiteFooter />
+    </div>
   )
 }

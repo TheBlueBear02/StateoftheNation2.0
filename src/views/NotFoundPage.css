@@ -1,0 +1,73 @@
+/* 404 page in the new design: home.css supplies the header, tokens and .hm-h1. */
+.hm-404__section { padding-block: clamp(40px, 7vw, 96px) clamp(56px, 8vw, 112px); }
+.hm-404__section .hm-wrap { max-width: 820px; }
+/* home.css centres .hm-h1 on phones; here it heads right-aligned text. */
+.hm-404 .hm-h1 { text-align: start; margin-bottom: 14px; }
+
+.hm-404__code {
+  margin: 0 0 6px;
+  font-size: clamp(64px, 9vw, 112px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--blue);
+  font-variant-numeric: tabular-nums;
+}
+
+.hm-404__text {
+  margin: 0 0 28px;
+  font-size: clamp(17px, 1.4vw, 19px);
+  line-height: 1.6;
+  color: var(--ink2);
+}
+
+.hm-404__home {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 22px;
+  border-radius: 0;
+  background: var(--blue);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+.hm-404__home:hover { background: var(--blue-ink); }
+
+.hm-404__nav {
+  margin-top: clamp(40px, 5vw, 56px);
+  padding-top: clamp(20px, 2.4vw, 28px);
+  border-top: 1px solid var(--rule);
+}
+.hm-404__nav-title {
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink3);
+}
+.hm-404__nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hm-404__nav li + li { border-inline-start: 1px solid var(--rule); }
+.hm-404__nav a {
+  display: inline-block;
+  padding: 6px 16px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--blue-ink);
+  text-decoration: none;
+}
+.hm-404__nav li:first-child a { padding-inline-start: 0; }
+.hm-404__nav a:hover { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hm-404__home { transition: none; }
+}

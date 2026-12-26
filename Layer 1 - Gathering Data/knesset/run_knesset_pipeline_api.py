@@ -36,6 +36,7 @@ from manual_overrides import (
     PERSON_MANUAL_COLUMN,
     apply_static_mk_image,
     column_ready,
+    knesset_member_ids,
 )
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -664,6 +665,7 @@ def cmd_images(sb, as_json: bool) -> None:
     manual_images = column_ready(sb, "people", PERSON_MANUAL_COLUMN)
 
     try:
+        member_ids = knesset_member_ids(sb, knesset_number)
         for party_folder in os.listdir(images_root):
             party_path = images_root / party_folder
             if not party_path.is_dir():
@@ -683,6 +685,7 @@ def cmd_images(sb, as_json: bool) -> None:
                     full_name,
                     image_url,
                     manual_column_ready=manual_images,
+                    member_ids=member_ids,
                 ):
                     matched.append(full_name)
                 else:
