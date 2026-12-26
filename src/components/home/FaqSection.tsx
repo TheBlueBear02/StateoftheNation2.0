@@ -44,10 +44,16 @@ export function FaqSection() {
   }, [])
 
   // Lock the list to the tallest single-open height so the section does not jump.
+  // Only beside the bear: once the layout stacks, the bear sits right under the questions.
   useLayoutEffect(() => {
     const list = listRef.current
     if (!list) return
+    const stacked = window.matchMedia('(max-width: 1020px)')
     const measure = () => {
+      if (stacked.matches) {
+        setListMinH(undefined)
+        return
+      }
       const items = [...list.querySelectorAll<HTMLDetailsElement>('.hm-qa-item')]
       const snapshot = items.map((d) => d.open)
       const prevMin = list.style.minHeight

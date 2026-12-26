@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { isLegacyDesignHref } from '../lib/legacyRoutes'
 import { collapseRepeatedUpdates } from '../lib/siteUpdateDedupe'
 import {
   fetchSiteUpdates,
@@ -70,9 +71,14 @@ export function formatSiteUpdateWhen(occurredAt: string): string | null {
   return `${Number(day)}.${Number(month)}`
 }
 
-/** Map DB rows to strip items (newest first, one per headline per day, capped at TARGET_COUNT). */
+/**
+ * Map DB rows to strip items (newest first, one per headline per day, capped at TARGET_COUNT).
+ * Updates that link to a classic-design page (e.g. the polls pipeline's `/elections/polls`)
+ * are left out, so the homepage never sends visitors to the old design.
+ */
 export function mapSiteUpdateItems(rows: SiteUpdateRow[]): NewsStripItem[] {
-  return collapseRepeatedUpdates(rows).slice(0, TARGET_COUNT).map((row) => ({
+  const current = rows.filter((row) => !isLegacyDesignHref(row.href))
+  return collapseRepeatedUpdates(current).slice(0, TARGET_COUNT).map((row) => ({
     key: `update-${row.id}`,
     headline: row.headline,
     href: row.href,

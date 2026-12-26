@@ -87,7 +87,13 @@ export type HomeSeries = {
   /** ISO dates of each point. */
   dates: string[]
   points: TimeSeriesPoint[]
+  /** True when the labels are dates (monthly or finer): drives axis and period labels. */
   monthly: boolean
+  /**
+   * How often the index gets a value, as indexes.frequency says (the labels decide while that
+   * column is missing). Shown next to the title: titles no longer say "בכל שנה".
+   */
+  frequency: 'year' | 'month'
   href: string
 }
 
@@ -132,8 +138,14 @@ export function buildHomeSeries(slide: HotOfficeIndexSlide, maxBars = 60): HomeS
     dates: index.points.map((p) => p.recordedAt),
     points,
     monthly,
+    frequency: index.frequency ?? (monthly ? 'month' : 'year'),
     href: dashboardHref(office.id, index.id),
   }
+}
+
+/** "נתון שנתי" / "נתון חודשי": the mark next to an index title. */
+export function frequencyLabel(series: Pick<HomeSeries, 'frequency'>): string {
+  return series.frequency === 'month' ? 'נתון חודשי' : 'נתון שנתי'
 }
 
 export function formatValue(series: HomeSeries, value: number | null | undefined): string {

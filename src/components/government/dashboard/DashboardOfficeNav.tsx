@@ -83,20 +83,26 @@ function GridIcon() {
   )
 }
 
-/** Bar after picking `id` from the list: every tab moves one slot right, the rightmost drops off. */
+/** Most offices shown in the bar; the rest sit behind "משרדים נוספים". */
+const MAX_BAR = 4
+
+/** Bar after picking `id` from the list: it joins at the end and, once the bar is full, the rightmost drops off. */
 function shiftIn(bar: number[], id: number): number[] {
   if (bar.includes(id)) return bar
-  return bar.length === 0 ? [id] : [...bar.slice(1), id]
+  return [...bar, id].slice(-MAX_BAR)
 }
 
 type ViewTransitionDoc = Document & { startViewTransition?: (update: () => void) => unknown }
 
 export function DashboardOfficeNav({ offices, selectedId, onSelect }: Props) {
-  // The bar holds as many offices as there are featured ones; the rest sit in the list.
+  // The bar holds up to MAX_BAR offices, starting with the featured ones; the rest sit in the list.
   // Picking from the list brings that office into the bar (see `shiftIn`).
   const [bar, setBar] = useState<number[]>(() =>
     shiftIn(
-      offices.filter((o) => o.featured).map((o) => o.office.id),
+      offices
+        .filter((o) => o.featured)
+        .map((o) => o.office.id)
+        .slice(0, MAX_BAR),
       selectedId,
     ),
   )

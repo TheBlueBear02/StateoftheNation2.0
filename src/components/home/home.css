@@ -171,7 +171,7 @@
 .hm-chart.hm-skel__plot { height: calc(clamp(230px, 24vw, 300px) + 80px); }
 
 /* minister band */
-.hm-band { position: relative; direction: ltr; margin-top: 10px; min-height: 70px; }
+.hm-band { position: relative; direction: ltr; margin-top: 10px; min-height: 58px; }
 .hm-band__m:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
 .hm-band__row { display: flex; }
 .hm-band__m { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; border-left: 1px solid var(--rule); min-width: 0; padding: 9px 2px 0; }
@@ -180,10 +180,10 @@
 .hm-band__m:first-child { border-left: 0; }
 .hm-band__gap { min-width: 0; border-left: 1px solid var(--rule); }
 .hm-band__m img, .hm-band__ph {
-  width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: #ddd;
+  width: 44px; max-width: 100%; height: auto; aspect-ratio: 1; box-sizing: border-box;
+  border-radius: 50%; object-fit: cover; background: #ddd;
   border: 1.5px solid var(--paper); outline: 1px solid var(--rule); display: block;
 }
-.hm-band__m b { font: 500 11px/1.15 var(--font-heebo), Heebo, sans-serif; color: var(--ink2); white-space: nowrap; text-align: center; font-variant-numeric: tabular-nums; }
 
 /* index boxes */
 .hm-ledger { margin-top: clamp(26px, 3.6vw, 44px); border-top: 1px solid var(--rule); display: grid; grid-template-columns: repeat(5, 1fr); }
@@ -614,7 +614,8 @@
   flex: none; width: 96px; height: 96px; border-radius: 50%; overflow: hidden; background: #eef3fd; border: 1px solid var(--rule);
 }
 .hm-cc__face img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
-.hm-cc__face.is-cut img { width: 120%; height: auto; margin-inline-start: -10%; margin-top: 12px; object-fit: contain; }
+/* Cut-outs are tall portraits with the head in the upper part: crop to head and shoulders */
+.hm-cc__face.is-cut img { object-position: 50% 22%; }
 .hm-cc small { position: absolute; left: 10px; bottom: 6px; font-size: 9px; line-height: 1.2; color: var(--ink3); }
 .hm-cm-note { font-size: 11px; line-height: 1.5; color: var(--ink3); margin: 16px 0 0; }
 
@@ -662,10 +663,11 @@
 @media (max-width: 1020px) {
   .hm-gv-grid {
     grid-template-columns: 1fr;
+    /* Stacked: the minister photo card comes before the tallies. */
     grid-template-areas:
       'strip'
-      'tallies'
-      'lead';
+      'lead'
+      'tallies';
     row-gap: 28px;
   }
   .hm-gv-more { display: none; }
@@ -709,7 +711,9 @@
   .hm-kn-arc { margin-bottom: 20px; }
   .hm-cm-top { grid-template-columns: 1fr; row-gap: 20px; }
   .hm-qa-grid { grid-template-columns: 1fr; row-gap: 22px; }
-  .hm-qa-bear { width: min(100%, 250px); margin-top: 8px; }
+  /* The bear and podium sit ~19% right of the image's centre (the shadow fills the left),
+     so shift the image to centre the figure itself. */
+  .hm-qa-bear { width: min(100%, 250px); margin-top: 8px; translate: -19% 0; }
   .hm-cm-lead { justify-self: stretch; }
   .hm-cm-lead img { max-width: 480px; margin-inline: auto; }
   .hm-d-table, .hm-cm-bar { display: none; }
@@ -744,15 +748,22 @@
   .hm-hero { padding-top: 30px; }
   .hm .hm-h1 { font-size: 31px; }
   .hm-h1, .hm-sub { text-align: center; }
-  .hm-sub { margin-inline: auto; }
+  /* Fill the column: balance would shorten every line to even them out. */
+  .hm-sub { margin-inline: auto; text-wrap: pretty; }
   .hm-points { grid-template-columns: repeat(3, minmax(0, 1fr)); justify-content: stretch; max-width: 330px; margin: 0 auto; text-align: center; }
   .hm-points li, .hm-points li:first-child { padding-inline: 6px; }
-  .hm-row1__t { font-size: 19px; }
+  .hm-row1__t { font-size: 17.5px; }
   .hm-row1__t small { font-size: 13.5px; }
+  /* Title and buttons share one row: the title takes what the smaller buttons leave. */
+  .hm-chf .chf-head { flex-wrap: nowrap; gap: 10px; }
+  .hm-chf .chf-head > :first-child:not(.chf-actions) { flex: 1 1 0; }
+  .hm-chf .chf-actions { gap: 6px; }
+  .hm-chf .chp-iconbtn { width: 34px; height: 34px; border-width: 1.25px; }
+  .hm-chf .chp-iconbtn svg { width: 16px; height: 16px; }
+  .hm-chf a.chp-iconbtn.chf-source { width: auto; padding: 0 9px; font-size: 13px; }
   .hm-chart.tsc text { font-size: 10.5px; }
-  .hm-band__m img, .hm-band__ph { width: 28px; height: 28px; }
-  .hm-band__m b { font-size: 9.5px; }
-  .hm-band { min-height: 56px; }
+  .hm-band__m img, .hm-band__ph { width: 36px; }
+  .hm-band { min-height: 50px; }
   .hm-chart.hm-skel__plot { height: calc(clamp(230px, 24vw, 300px) + 66px); }
   .hm-skel__head { min-height: 97px; } /* the buttons wrap under the title */
 

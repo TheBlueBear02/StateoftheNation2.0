@@ -12,6 +12,7 @@ import { useHomeHotSlides } from '../../hooks/useOfficeDashboard'
 import { useSiteUpdates } from '../../hooks/useSiteUpdates'
 import { buildSeatParties } from '../../lib/homeKnesset'
 import { CommitteesSection } from './CommitteesSection'
+import { DataFlowSection } from './DataFlowSection'
 import { FastFacts, type FastFact } from './FastFacts'
 import { HeroIndexChart, type HeroSlide } from './HeroIndexChart'
 import { HomeHeader } from './HomeHeader'
@@ -25,6 +26,9 @@ import { QuoteSection } from './QuoteSection'
 import { buildGovSummary, genderByPerson } from '../../lib/homeGovernment'
 import { buildHomeSeries, latestFact } from './homeIndexes'
 import './home.css'
+
+/** `indexes.id` of the government debt (החוב הממשלתי): the first fast fact. */
+const LEAD_FACT_INDEX_ID = 41
 
 /** Redesigned homepage (prototype r7, white version). */
 export function HomePage() {
@@ -78,7 +82,11 @@ export function HomePage() {
 
   const facts: FastFact[] = useMemo(() => {
     const list: FastFact[] = []
-    for (const s of series) {
+    // The government debt fact leads; the rest follow the charts' order.
+    const ordered = [...series].sort(
+      (a, b) => Number(b.indexId === LEAD_FACT_INDEX_ID) - Number(a.indexId === LEAD_FACT_INDEX_ID),
+    )
+    for (const s of ordered) {
       const text = latestFact(s)
       if (text) list.push({ key: `i${s.key}`, text, href: s.href })
     }
@@ -167,6 +175,7 @@ export function HomePage() {
         </div>
 
         <FastFacts facts={facts} />
+        <DataFlowSection />
 
         <GovernmentSection
           governmentNumber={activeGovernment?.governmentNumber ?? null}

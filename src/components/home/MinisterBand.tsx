@@ -15,7 +15,6 @@ type Segment = {
   party: string | null
   days: number
   startYear: number
-  endYear: number
   /** Full term dates for the minister card; a merged run keeps its first start and last end. */
   startDate: string
   endDate: string | null
@@ -30,7 +29,6 @@ const GAP: Omit<Segment, 'key' | 'days'> = {
   color: null,
   party: null,
   startYear: 0,
-  endYear: 0,
   startDate: '',
   endDate: null,
   gap: true,
@@ -85,10 +83,8 @@ function buildMinisterSegments(
     addGap(from)
     cursor = to
     const prev = segments[segments.length - 1]
-    const endYear = new Date(e).getUTCFullYear()
     if (prev && prev.key === String(era.personId)) {
       prev.days += (to - from) / DAY
-      prev.endYear = endYear
       prev.endDate = era.endDate || null
       continue
     }
@@ -100,7 +96,6 @@ function buildMinisterSegments(
       party: era.factionName,
       days: (to - from) / DAY,
       startYear: new Date(s).getUTCFullYear(),
-      endYear,
       startDate: era.startDate,
       endDate: era.endDate || null,
     })
@@ -172,10 +167,8 @@ export function MinisterBand({
         <div className="hm-band__row">
           {placed.map(({ s, px, key }) => {
             if (s.gap) return <div key={key} className="hm-band__gap" style={{ flex: s.days }} aria-hidden="true" />
-            const years = s.startYear === s.endYear ? `${s.startYear}` : `${s.startYear}–${s.endYear}`
-            // Years only when they fit on one row; the photo needs ~32px.
-            const showYears = px >= years.length * 6.6 + 8
-            const showPhoto = px >= 32
+            // The photo shrinks with a narrow column; below ~28px it is dropped.
+            const showPhoto = px >= 28
             return (
               <div
                 key={key}
@@ -186,12 +179,11 @@ export function MinisterBand({
               >
                 {showPhoto ? (
                   s.imageUrl ? (
-                    <img src={s.imageUrl} alt="" width={36} height={36} loading="lazy" />
+                    <img src={s.imageUrl} alt="" width={44} height={44} loading="lazy" />
                   ) : (
                     <span className="hm-band__ph" aria-hidden="true" />
                   )
                 ) : null}
-                {showYears ? <b>{years}</b> : null}
                 <span className="hm-sr">{s.fullName}</span>
               </div>
             )

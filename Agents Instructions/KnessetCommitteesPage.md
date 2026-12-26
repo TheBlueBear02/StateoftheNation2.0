@@ -2,7 +2,7 @@
 
 > See [ProjectOverview.md](./ProjectOverview.md) for repo structure and [Database.md](./Database.md) for the Committees group schema.
 
-Visualization of committee sittings: pick a committee and session from a WhatsApp-style group list, see MKs around a hollow committee table, and play the transcript as a chat beside the table. A Hebrew dropdown chooses the Knesset. Options are terms that have rows in `knesset_committees` (joined to `knessets`), newest first, including a term whose committees have no sessions yet. Default is the current Knesset when it has committees, otherwise the newest term that does.
+Visualization of committee sittings: pick a committee and session from a WhatsApp-style group list, see MKs around a hollow committee table, and play the transcript as a chat beside the table. The page title (**ועדות הכנסת ה־N** ▾, `CommitteeKnessetTitlePicker`) opens the list of terms and chooses the Knesset. Options are terms that have rows in `knesset_committees` (joined to `knessets`), newest first, including a term whose committees have no sessions yet. Default is the current Knesset when it has committees, otherwise the newest term that does.
 
 Route: `/knesset/committees`  
 Shareable deep links: `/knesset/committees?knesset=<number>` (that term's committees), `/knesset/committees?knesset=<number>&committee=<id>` (sessions list), `/knesset/committees?knesset=<number>&committee=<id>&session=<id>` (transcript + table), and the same with `&message=<partId>` (jumps to that speech bubble). `knesset` is `knessets.knesset_number`. Committee, session, and message ids are the internal Supabase PKs. Browser back/forward follows the query. Open Graph / Twitter metadata is generated from those query params (committee name, session number/date, agenda when available), and `og:url` keeps the full deep link so WhatsApp/Facebook do not strip `session` / `message`. The transcript chat header has a **share** button for the session; each MK speech bubble has a small **message share** button (native share sheet, else copy URL).
@@ -15,15 +15,15 @@ Homepage section: `CommitteesSection` (`src/components/home/CommitteesSection.ts
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│  Breadcrumb: הכנסת / ועדות הכנסת  (desktop only)             │
+│  Title picker: ועדות הכנסת ה־N ▾  (new-design hero)          │
 ├────────────────────────────┬─────────────────────────────────┤
 │  CommitteeTable            │  Chat panel (one of):           │
 │  (always on desktop;       │  1) committee group list        │
 │   empty until session)     │  2) session list (+ back)       │
 │                            │  3) transcript chat (+ back)    │
 └────────────────────────────┴─────────────────────────────────┘
-Desktop: breadcrumb + empty table left + chat/list right always; seats appear when a session is open.
-Mobile: no breadcrumb; chat/list flush under the site header (no top padding/gap), above the table; chat is full-bleed (no side padding) and `70dvh` tall. Compact blue chat header (tighter padding, single-line title/subtitle with ellipsis). Table section is full width with auto height (hidden until a session is selected; scroll below chat when open). Committee names wrap fully (last-session date moves under the title).
+Desktop: title + empty table left + chat/list right always; seats appear when a session is open.
+Mobile: compact title, then chat/list right under it (no gap), above the table; chat is full-bleed (no side padding) and `70dvh` tall. Compact blue chat header (tighter padding, single-line title/subtitle with ellipsis). Table section is full width with auto height (hidden until a session is selected; scroll below chat when open). Committee names wrap fully (last-session date moves under the title).
 ```
 
 ## Files
@@ -43,7 +43,7 @@ Mobile: no breadcrumb; chat/list flush under the site header (no top padding/gap
 | `src/lib/committeeTypes.ts` | Shared TS types |
 | `src/lib/committeeTableLayout.ts` | Seat placement around the table |
 | `src/lib/committeeSpeakerMatch.ts` | Match parts → seated MKs by person_id / header |
-| `src/hooks/useCommitteeSessionKnessets.ts` | Knessets that have committees, for the term dropdown |
+| `src/hooks/useCommitteeSessionKnessets.ts` | Knessets that have committees, for the title picker |
 | `src/lib/committeeKnessetOptions.ts` | Distinct knessets from committee rows, default term |
 | `src/hooks/useKnessetCommittees.ts` | Every committee of the selected Knesset, with ready-transcript counts when any exist |
 | `src/hooks/useCommitteeSessions.ts` | Sessions (+ transcript filter) |
@@ -54,7 +54,7 @@ Mobile: no breadcrumb; chat/list flush under the site header (no top padding/gap
 | `src/hooks/useCommitteeTranscript.ts` | Transcript + ordered parts |
 | `src/components/knesset/Tooltip.tsx` | Shared MK hover card (photo, name, party, tenure) |
 
-Link into the page from `/knesset` (“ועדות הכנסת”). Sitemap includes `/knesset/committees`. Share previews (Open Graph / Twitter) use `knesset-commiettees-thumbnail.png` (1060×739). No page H1/subtitle; desktop top nav is `PageBreadcrumb` (`הכנסת` → `/knesset`, current `ועדות הכנסת`); hidden on mobile (`max-width: 959px`).
+Linked from the homepage committees section, its fast facts and the 404 page. Sitemap includes `/knesset/committees`. Share previews (Open Graph / Twitter) use `knesset-commiettees-thumbnail.png` (1060×739). New design shell (same as `/knesset`): `.hm .hm-gov-page` wrapper, `HomeHeader`, a `hm-gov-hero` whose H1 is the Knesset title picker (`hm-gov-pick` styles), and `SiteFooter`. No breadcrumb and no subtitle.
 
 ## Behavior
 
@@ -69,7 +69,7 @@ Link into the page from `/knesset` (“ועדות הכנסת”). Sitemap includ
 - Click session → **transcript chat** + committee table; chat header has **back** to sessions and a **share** button for the session deep link. URL updates to `?committee=<id>&session=<id>`.
 - Opening a shared URL restores the matching committee list / sessions list / transcript view once data loads. Session deep links stay on the transcript shell while sessions load (do not flash the picker). `useCommitteeSessions` reports `loading` until data for the requested committee arrives — avoids a race that used to strip `session` from the URL when `sessions=[]` and `loading=false` on the first render after selecting a committee.
 - Chat header subtitle on desktop: **day · time · date · פרוטוקול ישיבה N** (RTL — datetime on the right). On mobile: **day · time · date** only.
-- A **כנסת** dropdown above the stage picks the term (`?knesset=<number>`). Changing it clears the committee, session, and message. There is no ועדה/ישיבה dropdown; those stay in the chat lists.
+- The **title picker** above the stage picks the term (`?knesset=<number>`); it is disabled when only one term has committees. Changing it clears the committee, session, and message. There is no ועדה/ישיבה dropdown; those stay in the chat lists.
 
 ### Table
 - Always visible on desktop (empty wood ring when no session is selected, with hint above: בחרו ישיבת וועדה על מנת להראות את המשתתפים מסביב לשולחן). Table is vertically centered with the chat box, then nudged slightly up (`translateY(-28px)`) so the **ועוד N חברי ועדה…** overflow note still sits within the chat column height. Hint is absolutely positioned above the ring so selecting a session does not shift the table. On mobile, shown only while a session transcript is open.
@@ -99,7 +99,7 @@ Link into the page from `/knesset` (“ועדות הכנסת”). Sitemap includ
 
 ## Data queries
 
-1. The Knesset dropdown reads distinct `knessets` joined from `knesset_committees` (not from sessions). The committee list is every `knesset_committees` row for that `knesset_id`. Ready transcripts still supply the session **count** and **latest `start_at`**; committees with none stay in the list with count 0. Current **chair** (name + photo) comes from memberships (`seat_role = chair`) for every listed committee. Sort **ועדה ראשית** first, then by latest session descending. If the selected term has no committee rows, the list says `אין ועדות לכנסת זו`.
+1. The Knesset title picker reads distinct `knessets` joined from `knesset_committees` (not from sessions). The committee list is every `knesset_committees` row for that `knesset_id`. Ready transcripts still supply the session **count** and **latest `start_at`**; committees with none stay in the list with count 0. Current **chair** (name + photo) comes from memberships (`seat_role = chair`) for every listed committee. Sort **ועדה ראשית** first, then by latest session descending. If the selected term has no committee rows, the list says `אין ועדות לכנסת זו`.
 2. Sessions for `committee_id`; mark `hasTranscript` via ready transcripts for those session ids (chunked `.in`). Fetch first `סדר היום` part body per session for the sessions list subtitle, and exact `knesset_committee_transcript_parts` counts per session for the message badge.
 3. Memberships for committee, filtered to session date; join `people`. Enrich with factions (`usePersonFactions` — when several memberships cover the session date, the highest Knesset number wins) and tenure (`usePersonTenures` from `knesset_memberships`).
 4. Attendance for `session_id` (when present, absentees are grayed; guests may be added).

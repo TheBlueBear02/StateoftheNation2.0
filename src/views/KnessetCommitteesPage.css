@@ -1,6 +1,12 @@
-.committees-page__main {
-  padding-block: clamp(24px, 4vw, 48px);
+/* Redesigned shell (.hm + .hm-gov-page, same as /knesset): home.css supplies the
+   header, tokens and footer; government-home.css the hero and title picker. */
+.hm.committees-page .committees-page__hero { overflow: visible; z-index: 5; }
+.hm.committees-page .committees-page__hero > .hm-wrap {
+  padding-block: clamp(28px, 4vw, 48px) clamp(16px, 2vw, 24px);
 }
+.committees-page__title { margin: 0; font: inherit; }
+.hm.committees-page .hm-gov-pick__list { min-width: 260px; }
+.hm.committees-page .hm-gov-pick__list button { border-radius: 0; }
 
 .visually-hidden {
   position: absolute;
@@ -20,141 +26,13 @@
   gap: clamp(16px, 3vw, 28px);
 }
 
-.committees-page__controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 12px 20px;
-}
-
-.committees-page__toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.95rem;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  user-select: none;
-  min-height: 40px;
-}
-
-/* Custom select — keeps closed trigger truncated; open menu stays in viewport
-   and wraps long committee names instead of overflowing the screen. */
-.committee-select {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.95rem;
-  color: var(--color-text-muted);
-  max-width: 100%;
-}
-
-.committee-select__label {
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.committee-select__field {
-  position: relative;
-  min-width: 0;
-  width: min(100vw - 96px, 320px);
-  max-width: 100%;
-}
-
-.committee-select__trigger {
-  box-sizing: border-box;
-  width: 100%;
-  display: flex;
-  align-items: center;
-  min-height: 40px;
-  padding: 8px 12px;
-  padding-inline-end: 40px;
-  border: 1px solid #ddd;
-  border-radius: 0;
-  background-color: #fff;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%231a1a1a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-position: left 14px center;
-  background-repeat: no-repeat;
-  background-size: 12px 8px;
-  color: var(--color-text);
-  font: inherit;
-  text-align: right;
-  cursor: pointer;
-}
-
-.committee-select__trigger:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.committee-select__trigger-text {
-  display: block;
-  width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.committee-select__menu {
-  position: absolute;
-  z-index: 40;
-  top: calc(100% + 4px);
-  inset-inline-start: 0;
-  inset-inline-end: auto;
-  box-sizing: border-box;
-  width: min(100vw - 32px, 420px);
-  max-width: min(100vw - 32px, 420px);
-  max-height: min(50vh, 360px);
-  overflow: auto;
-  margin: 0;
-  padding: 4px 0;
-  list-style: none;
-  background: #fff;
-  border: 1px solid #ddd;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
-}
-
-.committee-select__option {
-  display: block;
-  width: 100%;
-  box-sizing: border-box;
-  padding: 10px 14px;
-  border: none;
-  background: transparent;
-  color: var(--color-text);
-  font: inherit;
-  text-align: right;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  line-height: 1.35;
-  cursor: pointer;
-}
-
-.committee-select__option:hover,
-.committee-select__option:focus-visible {
-  background: #f5f8ff;
-  outline: none;
-}
-
-.committee-select__option--selected {
-  background: #eef4ff;
-  font-weight: 700;
-  color: var(--color-blue-dark);
-}
-
-.committee-select__empty {
-  padding: 10px 14px;
-  color: var(--color-text-muted);
-}
-
-.committees-page__error,
-.committees-page__empty {
-  margin: 0;
-  color: var(--color-text-muted);
-}
-
 .committees-page__error {
-  color: var(--color-alert);
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid #f0c4c4;
+  background: #fff5f5;
+  color: #8b1c1c;
+  font-weight: 600;
 }
 
 .committees-page__stage {
@@ -209,7 +87,7 @@
   text-align: center;
   font-size: 0.95rem;
   line-height: 1.45;
-  color: var(--color-text-muted);
+  color: var(--ink2);
   pointer-events: none;
 }
 
@@ -236,8 +114,8 @@
 }
 
 @media (max-width: 959px) {
-  .committees-page__main {
-    padding-block: 0 20px;
+  .hm.committees-page .committees-page__hero > .hm-wrap {
+    padding-block: 20px 14px;
   }
 
   .committees-page__inner {
@@ -245,20 +123,12 @@
   }
 
   /* Full-bleed chat on mobile; keep error/table inset. */
-  .committees-page__inner.container {
+  .committees-page__inner.hm-wrap {
     padding-inline: 0;
   }
 
-  .committees-page__inner > .page-breadcrumb {
-    display: none;
-  }
-
-  .committees-page__inner > .committees-page__controls {
-    padding: 12px var(--container-pad) 8px;
-  }
-
   .committees-page__inner > .committees-page__error {
-    padding-inline: var(--container-pad);
+    margin: 0 var(--pad) 12px;
   }
 
   .committees-page__stage {
@@ -284,7 +154,7 @@
   .committees-page__stage-table {
     order: 2;
     width: 100%;
-    padding-inline: var(--container-pad);
+    padding-inline: var(--pad);
   }
 
   /* On mobile, hide the empty table until a session is selected. */
@@ -386,13 +256,6 @@
   }
 }
 
-.committees-page__stage-main {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-}
-
 /* Table — vertical hollow oval, polished dark wood */
 .committee-table {
   width: 100%;
@@ -424,7 +287,7 @@
 .committee-table__overflow {
   margin: 8px 0 0;
   font-size: 0.9rem;
-  color: var(--color-text-muted);
+  color: var(--ink2);
   text-align: center;
 }
 
@@ -477,26 +340,26 @@
 
 .committee-seat[role='button']:hover .committee-seat__ring,
 .committee-seat[role='button']:focus-visible .committee-seat__ring {
-  stroke: var(--color-blue);
+  stroke: var(--blue);
   stroke-width: 3.25;
   filter: drop-shadow(0 0 6px rgba(72, 144, 253, 0.5));
 }
 
 /* Speaking (current Play message) — blue ring on the table seat. */
 .committee-seat--speaking .committee-seat__ring {
-  stroke: var(--color-blue);
+  stroke: var(--blue);
   stroke-width: 4;
   filter: drop-shadow(0 0 5px rgba(72, 144, 253, 0.55));
 }
 
 .committee-seat--selected .committee-seat__ring {
-  stroke: var(--color-blue-dark);
+  stroke: var(--blue-ink);
   stroke-width: 3.5;
   filter: drop-shadow(0 0 4px rgba(59, 122, 230, 0.4));
 }
 
 .committee-seat--selected.committee-seat--speaking .committee-seat__ring {
-  stroke: var(--color-blue);
+  stroke: var(--blue);
   stroke-width: 4.5;
 }
 
@@ -506,7 +369,7 @@
 }
 
 .committee-seat__initials {
-  fill: var(--color-text-muted);
+  fill: var(--ink2);
   font-weight: 700;
   pointer-events: none;
 }
@@ -562,8 +425,8 @@
   flex-direction: column;
   gap: 2px;
   padding: 6px 10px;
-  background: var(--color-blue);
-  border-bottom: 1px solid var(--color-blue-dark);
+  background: var(--blue);
+  border-bottom: 1px solid var(--blue-ink);
   flex-shrink: 0;
 }
 
@@ -735,8 +598,8 @@
 
 .committee-chat__summary {
   background: #fff;
-  border-radius: 18px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+  border: 1px solid var(--rule);
+  border-radius: 0;
   padding: 10px 12px;
   height: auto;
   max-height: none;
@@ -753,7 +616,7 @@
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 6px;
-  color: var(--color-blue-dark);
+  color: var(--blue-ink);
   font-size: 0.9rem;
 }
 
@@ -774,7 +637,7 @@
 
 .committee-chat__summary-close:hover {
   background: rgba(0, 0, 0, 0.05);
-  color: var(--color-text);
+  color: var(--ink);
 }
 
 .committee-chat__summary-close .committee-chat__icon {
@@ -786,7 +649,7 @@
   margin: 0;
   font-size: 0.92rem;
   line-height: 1.55;
-  color: var(--color-text);
+  color: var(--ink);
   white-space: pre-wrap;
 }
 
@@ -817,8 +680,8 @@
   gap: 6px;
   padding: 4px 6px 4px 8px;
   background: #fff;
-  border-radius: 24px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  border: 1px solid var(--rule);
+  border-radius: 0;
 }
 
 .committee-chat__search {
@@ -843,7 +706,7 @@
   border: none;
   outline: none;
   background: transparent;
-  color: var(--color-text);
+  color: var(--ink);
   font: inherit;
   font-size: 0.95rem;
   line-height: 1.3;
@@ -863,9 +726,9 @@
   flex-shrink: 0;
   min-width: 1.4em;
   padding: 2px 6px;
-  border-radius: 999px;
+  border-radius: 0;
   background: #eef3fb;
-  color: var(--color-blue-dark);
+  color: var(--blue-ink);
   font-size: 0.75rem;
   font-weight: 700;
   text-align: center;
@@ -888,7 +751,7 @@
   height: 48px;
   border: none;
   border-radius: 50%;
-  background: var(--color-blue);
+  background: var(--blue);
   color: #fff;
   cursor: pointer;
   display: inline-flex;
@@ -898,7 +761,7 @@
 }
 
 .committee-chat__ai:hover:not(:disabled) {
-  background: var(--color-blue-dark);
+  background: var(--blue-ink);
 }
 
 .committee-chat__ai--active {
@@ -976,14 +839,14 @@
 }
 
 .committee-chat__btn--primary {
-  background: var(--color-blue);
+  background: var(--blue);
   border-color: transparent;
   color: #fff;
   font-weight: 700;
 }
 
 .committee-chat__btn--primary:hover:not(:disabled) {
-  background: var(--color-blue-dark);
+  background: var(--blue-ink);
   border-color: transparent;
 }
 
@@ -1012,7 +875,7 @@
   align-items: center;
   gap: 8px;
   font-size: 0.9rem;
-  color: var(--color-blue-dark);
+  color: var(--blue-ink);
   font-weight: 600;
   min-width: 0;
 }
@@ -1030,7 +893,7 @@
   align-items: center;
   justify-content: center;
   background: #fff;
-  color: var(--color-text-muted);
+  color: var(--ink2);
   font-size: 0.7rem;
   font-weight: 700;
 }
@@ -1049,13 +912,13 @@
   border: none;
   border-radius: 0;
   background: transparent;
-  color: var(--color-blue-dark);
+  color: var(--blue-ink);
   box-shadow: none;
 }
 
 .committee-chat__btn--filter-clear:hover {
   background: transparent;
-  color: var(--color-blue);
+  color: var(--blue);
 }
 
 .committee-chat__btn--filter-clear .committee-chat__icon {
@@ -1139,7 +1002,7 @@
 
 .committee-chat__empty {
   margin: auto;
-  color: var(--color-text-muted);
+  color: var(--ink2);
   text-align: center;
 }
 
@@ -1191,7 +1054,7 @@
 }
 
 .committee-chat__row--active .committee-chat__bubble {
-  border-color: var(--color-blue);
+  border-color: var(--blue);
   box-shadow: 0 0 0 3px rgba(72, 144, 253, 0.28);
 }
 
@@ -1208,7 +1071,7 @@
   justify-content: center;
   font-size: 0.7rem;
   font-weight: 700;
-  color: var(--color-text-muted);
+  color: var(--ink2);
 }
 
 .committee-chat__avatar img {
@@ -1229,7 +1092,7 @@
   appearance: none;
   border: 1px solid rgba(0, 0, 0, 0.06);
   background: #fff;
-  color: var(--color-text);
+  color: var(--ink);
   text-align: right;
   padding: 8px 11px 10px;
   border-radius: 14px 4px 14px 14px;
@@ -1278,7 +1141,7 @@
 .committee-chat__bubble-wrap:hover .committee-chat__msg-share:hover,
 .committee-chat__msg-share:focus,
 .committee-chat__msg-share:focus-visible {
-  color: var(--color-blue-dark);
+  color: var(--blue-ink);
 }
 
 .committee-chat__msg-share .committee-chat__icon {
@@ -1325,13 +1188,13 @@
 .committee-chat__bubble-name {
   font-size: 0.82rem;
   font-weight: 800;
-  color: var(--color-blue-dark);
+  color: var(--blue-ink);
 }
 
 .committee-chat__bubble-party {
   font-size: 0.75rem;
   font-weight: 400;
-  color: var(--color-text-muted);
+  color: var(--ink2);
 }
 
 .committee-chat__bubble-body {
@@ -1368,7 +1231,7 @@
   line-height: 1.45;
   text-align: center;
   padding: 8px 12px 9px;
-  border-radius: 8px;
+  border-radius: 0;
   box-shadow: 0 1px 1px rgba(0, 0, 0, 0.06);
   cursor: default;
   display: flex;
@@ -1407,7 +1270,7 @@
 .committee-chat-picker__empty {
   margin: auto;
   padding: 24px 16px;
-  color: var(--color-text-muted);
+  color: var(--ink2);
   text-align: center;
 }
 
@@ -1450,11 +1313,11 @@
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  color: var(--color-text-muted);
+  color: var(--ink2);
 }
 
 .committee-chat-picker__member-role {
-  color: var(--color-text-muted);
+  color: var(--ink2);
 }
 
 .committee-chat-picker__row {
@@ -1467,7 +1330,7 @@
   border: none;
   border-bottom: 1px solid #f0f0f0;
   background: #fff;
-  color: var(--color-text);
+  color: var(--ink);
   font: inherit;
   text-align: right;
   cursor: pointer;
@@ -1492,7 +1355,7 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  background: linear-gradient(145deg, #7eb6ff, var(--color-blue));
+  background: linear-gradient(145deg, #7eb6ff, var(--blue));
   color: #fff;
   font-size: 0.85rem;
   font-weight: 800;
@@ -1530,7 +1393,7 @@
 
 .committee-chat-picker__meta {
   font-size: 0.85rem;
-  color: var(--color-text-muted);
+  color: var(--ink2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1577,7 +1440,7 @@
   flex-shrink: 0;
   font-size: 0.78rem;
   font-weight: 400;
-  color: var(--color-text-muted);
+  color: var(--ink2);
   white-space: nowrap;
 }
 
@@ -1597,7 +1460,7 @@
   overflow: hidden;
   font-size: 0.86rem;
   line-height: 1.35;
-  color: var(--color-text-muted);
+  color: var(--ink2);
   white-space: normal;
 }
 
@@ -1607,11 +1470,11 @@
   min-width: 22px;
   height: 22px;
   padding: 0 6px;
-  border-radius: 999px;
+  border-radius: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--color-blue);
+  background: var(--blue);
   color: #fff;
   font-size: 0.75rem;
   font-weight: 700;
@@ -1656,7 +1519,7 @@
   min-width: 22px;
   height: 22px;
   padding: 0 6px;
-  border-radius: 999px;
+  border-radius: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1667,197 +1530,6 @@
   line-height: 1;
   /* Digit glyphs sit high — nudge down optically. */
   transform: translateY(0.5px);
-}
-
-/* Play bar / speech / MK panel — kept for older embeds; unused on current page */
-.committee-play-bar {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.committee-play-bar__controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-}
-
-.committee-play-bar__btn {
-  padding: 8px 14px;
-  border: 1px solid #ddd;
-  background: #fff;
-  color: var(--color-text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.committee-play-bar__btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.committee-play-bar__btn--primary {
-  background: var(--color-blue);
-  border-color: var(--color-blue);
-  color: #fff;
-  font-weight: 700;
-}
-
-.committee-play-bar__btn--primary:hover:not(:disabled) {
-  background: var(--color-blue-dark);
-  border-color: var(--color-blue-dark);
-}
-
-.committee-play-bar__meta {
-  font-size: 0.9rem;
-  color: var(--color-text-muted);
-}
-
-.committee-play-bar__track {
-  height: 6px;
-  background: #e8e8e8;
-  overflow: hidden;
-}
-
-.committee-play-bar__fill {
-  height: 100%;
-  background: var(--color-blue);
-  transition: width 0.2s ease;
-}
-
-/* Speech */
-.committee-speech {
-  padding: 16px 18px;
-  background: #fafafa;
-  border: 1px solid #eee;
-  min-height: 5.5rem;
-}
-
-.committee-speech__speaker {
-  margin: 0 0 8px;
-  font-weight: 700;
-  color: var(--color-text);
-}
-
-.committee-speech__body {
-  margin: 0;
-  white-space: pre-wrap;
-  line-height: 1.55;
-  color: var(--color-text);
-}
-
-.committee-speech__empty {
-  margin: 0;
-  color: var(--color-text-muted);
-}
-
-/* MK panel */
-.committee-mk-panel {
-  background: #fff;
-  border: 1px solid #eee;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  max-height: min(80vh, 720px);
-  overflow: auto;
-}
-
-.committee-mk-panel__header {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  align-items: flex-start;
-}
-
-.committee-mk-panel__identity {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  min-width: 0;
-}
-
-.committee-mk-panel__photo {
-  width: 56px;
-  height: 56px;
-  object-fit: cover;
-  border-radius: 50%;
-  flex-shrink: 0;
-  background: #f0f0f0;
-}
-
-.committee-mk-panel__photo--placeholder {
-  display: grid;
-  place-items: center;
-  font-weight: 700;
-  color: var(--color-text-muted);
-}
-
-.committee-mk-panel__name {
-  margin: 0;
-  font-size: 1.1rem;
-  font-weight: 800;
-}
-
-.committee-mk-panel__role {
-  margin: 4px 0 0;
-  font-size: 0.9rem;
-  color: var(--color-text-muted);
-}
-
-.committee-mk-panel__close {
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  font-size: 1.1rem;
-  line-height: 1;
-  color: var(--color-text-muted);
-  padding: 4px;
-}
-
-.committee-mk-panel__count {
-  margin: 0;
-  font-size: 0.9rem;
-  color: var(--color-text-muted);
-}
-
-.committee-mk-panel__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.committee-mk-panel__part {
-  width: 100%;
-  text-align: right;
-  border: 1px solid #eee;
-  background: #fafafa;
-  padding: 10px 12px;
-  cursor: pointer;
-  font: inherit;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.committee-mk-panel__part:hover {
-  border-color: var(--color-blue);
-}
-
-.committee-mk-panel__ordinal {
-  font-size: 0.8rem;
-  color: var(--color-blue);
-  font-weight: 700;
-}
-
-.committee-mk-panel__excerpt {
-  font-size: 0.9rem;
-  line-height: 1.45;
-  color: var(--color-text);
 }
 
 /* MK seat hover tooltip (shared class names with /knesset Tooltip) */

@@ -12,8 +12,11 @@ import { ChartDataTable } from '../charts/ChartDataTable'
 import { TimeSeriesChart } from '../charts/TimeSeriesChart'
 import type { OfficeDashboardMinisterEra } from '../../lib/fetchOfficeDashboard'
 import { MinisterBand } from './MinisterBand'
-import { changeAt, formatValue, pointPeriod, type HomeSeries } from './homeIndexes'
+import { changeAt, formatValue, frequencyLabel, pointPeriod, type HomeSeries } from './homeIndexes'
 import { useMediaQuery } from './useMediaQuery'
+import { buildShareCardModel } from '../share/shareCardModel'
+import { ShareToast, useShareToast } from '../share/ShareToast'
+import { useShareChartImage } from '../share/useShareChartImage'
 
 export type HeroSlide = {
   series: HomeSeries
@@ -58,7 +61,8 @@ function StoryPlayIcon() {
  * built on the shared mechanic-C pieces (scrub, expand popup, table).
  * Auto-advance pauses on hover / focus, while the popup is open, and stops
  * for good once the reader scrubs or steps through the data. On phone
- * viewports hover does not hold the fill, so the charts keep swapping.
+ * viewports only the pause toggle (or the open popup) holds it: hover, focus
+ * and taps on the chart do not, so the charts keep swapping.
  * A pause/resume toggle on the left of the story lines holds or restarts
  * auto-advance.
  */
@@ -98,12 +102,29 @@ export function HeroIndexChart({
     },
     [series],
   )
-  const interact = useCallback(() => setInteracted(true), [])
+  // On phones a tap on the chart is not a reason to stop: only the toggle pauses.
+  const interact = useCallback(() => {
+    if (!phone) setInteracted(true)
+  }, [phone])
+  const { share: shareImage, card: shareCard } = useShareChartImage()
+  const { status: shareStatus, flash } = useShareToast()
+  // Shares the slide as the share card image: the whole series inline, the chosen range in the popup.
+  const share = useCallback(async () => {
+    if (!slide) return
+    const { series: s, eras } = slide
+    flash(
+      await shareImage({
+        model: buildShareCardModel(s, eras, { start: open ? win.start : 0 }),
+        url: new URL(s.href, window.location.origin).toString(),
+        filename: `state-of-the-nation-${s.indexId}.png`,
+      }),
+    )
+  }, [slide, open, win.start, shareImage, flash])
 
   if (!slide || !series) return null
 
   const stopped = userPaused || interacted
-  const held = (hover && !phone) || focusWithin || open || stopped
+  const held = (!phone && (hover || focusWithin)) || open || stopped
   const autoplay = !reducedMotion && count > 1
   const toggleAutoplay = () => {
     if (stopped) {
@@ -199,6 +220,8 @@ export function HeroIndexChart({
         </div>
       ) : null}
 
+      {shareCard}
+      {open ? null : <ShareToast {...shareStatus} />}
       <ChartFrame
         key={series.key}
         className="hm-chf"
@@ -206,9 +229,12 @@ export function HeroIndexChart({
         subtitle={series.office}
         open={open}
         onOpenChange={setOpen}
+        onShare={share}
         header={
           <div className="hm-row1__t">
-            <small>{series.office}</small>
+            <small>
+              {series.office} · {frequencyLabel(series)}
+            </small>
             <span>{series.title}</span>
           </div>
         }
@@ -226,14 +252,18 @@ export function HeroIndexChart({
           ) : null
         }
         popupFooter={
-          slide.eras.length > 0 ? (
-            <MinisterBand
-              eras={slide.eras}
-              kind={series.kind}
-              dates={series.dates.slice(win.start)}
-              labels={series.labels.slice(win.start)}
-            />
-          ) : null
+          <>
+            {slide.eras.length > 0 ? (
+              <MinisterBand
+                eras={slide.eras}
+                kind={series.kind}
+                dates={series.dates.slice(win.start)}
+                labels={series.labels.slice(win.start)}
+              />
+            ) : null}
+            {/* Inside the dialog while it is open, so the modal does not cover it. */}
+            {open ? <ShareToast {...shareStatus} /> : null}
+          </>
         }
         controls={(mode) =>
           mode === 'popup' ? (

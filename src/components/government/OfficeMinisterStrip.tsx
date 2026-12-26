@@ -72,15 +72,14 @@ export function OfficeMinisterStrip({ spans, years, selectedYear }: OfficeMinist
               role="listitem"
               {...ministerHoverProps(key, setHoveredKey)}
             >
-              {/* The photo needs about 32px; years only when they fit on one row. */}
-              {px >= 32 ? (
+              {/* The photo shrinks with a narrow column; below ~28px it is dropped. */}
+              {px >= 28 ? (
                 span.imageUrl ? (
-                  <img src={span.imageUrl} alt="" width={36} height={36} loading="lazy" />
+                  <img src={span.imageUrl} alt="" width={44} height={44} loading="lazy" />
                 ) : (
                   <span className="hm-band__ph" aria-hidden="true" />
                 )
               ) : null}
-              {px >= label.length * 6.6 + 8 ? <b aria-hidden="true">{label}</b> : null}
               <span className="hm-sr">
                 {span.fullName}, {label}
               </span>

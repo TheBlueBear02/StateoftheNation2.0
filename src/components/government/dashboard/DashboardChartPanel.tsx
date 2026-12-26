@@ -7,8 +7,10 @@ import { ChartFrame, ChartRangeChips, type ChartMode, type RangeOption } from '.
 import { TimeSeriesChart } from '../../charts/TimeSeriesChart'
 import type { OfficeDashboardMinisterEra } from '../../../lib/fetchOfficeDashboard'
 import { MinisterBand } from '../../home/MinisterBand'
-import { changeAt, formatValue, pointPeriod, type HomeSeries } from '../../home/homeIndexes'
+import { changeAt, formatValue, frequencyLabel, pointPeriod, type HomeSeries } from '../../home/homeIndexes'
 import { useMediaQuery } from '../../home/useMediaQuery'
+import { buildShareCardModel } from '../../share/shareCardModel'
+import { useShareChartImage } from '../../share/useShareChartImage'
 import type { DashboardIndex, EraMode } from './dashboardModel'
 import './chart-panel.css'
 
@@ -61,46 +63,6 @@ function EraModeToggle({ mode, onChange }: { mode: EraMode; onChange: (mode: Era
   )
 }
 
-/** Copy through the old textarea route where the async clipboard is missing (plain http, old browsers). */
-function legacyCopy(text: string): boolean {
-  const area = document.createElement('textarea')
-  area.value = text
-  area.setAttribute('readonly', '')
-  area.style.position = 'fixed'
-  area.style.opacity = '0'
-  document.body.appendChild(area)
-  area.select()
-  let ok = false
-  try {
-    ok = document.execCommand('copy')
-  } catch {
-    ok = false
-  }
-  area.remove()
-  return ok
-}
-
-/** Share sheet on touch devices, copy-to-clipboard elsewhere; returns the status to show, if any. */
-async function shareChart(title: string, url: string): Promise<string | null> {
-  const coarse = window.matchMedia('(pointer: coarse)').matches
-  if (coarse && typeof navigator.share === 'function') {
-    try {
-      await navigator.share({ title, text: `${title} — מאתר מצב האומה`, url })
-      return null
-    } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') return null
-      // Any other failure (e.g. not allowed): fall back to copying.
-    }
-  }
-  try {
-    if (!navigator.clipboard) throw new Error('no clipboard')
-    await navigator.clipboard.writeText(url)
-    return 'הקישור הועתק'
-  } catch {
-    return legacyCopy(url) ? 'הקישור הועתק' : 'לא ניתן להעתיק את הקישור'
-  }
-}
-
 /** Main chart of the government dashboard: header, controls bar, chart, minister band, popup with table. */
 export function DashboardChartPanel({
   item,
@@ -132,8 +94,14 @@ export function DashboardChartPanel({
 
   const select = useCallback((i: number | null) => setRawSel(i), [])
 
+  const { share: shareImage, card: shareCard } = useShareChartImage()
+  // Shares the chart as the share card image, with what is on screen: the range and the era row.
   const share = useCallback(async () => {
-    const message = await shareChart(series.title, shareUrl || window.location.href)
+    const message = await shareImage({
+      model: buildShareCardModel(series, eras, { start: win.start }),
+      url: shareUrl || window.location.href,
+      filename: `state-of-the-nation-${series.indexId}.png`,
+    })
     if (!message) return
     timers.current.forEach((t) => window.clearTimeout(t))
     setStatus({ text: message, on: true })
@@ -142,13 +110,13 @@ export function DashboardChartPanel({
       // Text stays through the fade-out, then clears so the live region can announce the next copy.
       window.setTimeout(() => setStatus({ text: '', on: false }), STATUS_MS + 300),
     ]
-  }, [series.title, shareUrl])
+  }, [shareImage, series, eras, win.start, shareUrl])
 
   const showTitle = series.title !== series.name
   const firstYear = yearOf(series.labels[0] ?? '')
   const lastYear = yearOf(series.labels[n - 1] ?? '')
   const span = firstYear === lastYear ? firstYear : `\u2066${firstYear}–${lastYear}\u2069`
-  const unitLine = [series.display.unit, series.monthly ? 'נתון חודשי' : 'נתון שנתי', span]
+  const unitLine = [series.display.unit, frequencyLabel(series), span]
     .filter(Boolean)
     .join(' · ')
 
@@ -215,6 +183,7 @@ export function DashboardChartPanel({
 
   return (
     <section className="gd-chart" aria-labelledby={headingId}>
+      {shareCard}
       <ChartFrame
         className="gd-chart-frame"
         title={series.title}

@@ -37,7 +37,7 @@ function Meeting({ meeting, href }: { meeting: CommitteeMeeting; href: string })
   )
 }
 
-/** Homepage panel: the next and the latest committee meetings, with what is on their agenda. */
+/** Homepage panel: the next committee meetings, with what is on their agenda. */
 export function CommitteeMeetings({
   knessetId,
   committeeHref,
@@ -45,32 +45,27 @@ export function CommitteeMeetings({
   knessetId: number | null
   committeeHref: (committeeId: number) => string
 }) {
-  const { upcoming, previous, loading, error } = useCommitteeMeetings(knessetId)
+  const { upcoming, loading, error } = useCommitteeMeetings(knessetId)
   if (loading && !error) return <div className="hm-mt is-loading" aria-busy="true" />
 
-  const groups = [
-    { title: 'הישיבות הקרובות', meetings: upcoming, empty: 'אין כרגע ישיבות מתוכננות.' },
-    { title: 'הישיבות האחרונות', meetings: previous, empty: 'אין עדיין ישיבות קודמות.' },
-  ]
+  const title = 'הישיבות הקרובות'
   return (
     <div className="hm-mt">
       {error ? (
         <p className="hm-mt__empty">לא הצלחנו לטעון את הישיבות.</p>
       ) : (
-        groups.map((group) => (
-          <section key={group.title} aria-label={group.title}>
-            <h3>{group.title}</h3>
-            {group.meetings.length > 0 ? (
-              <ul>
-                {group.meetings.map((m) => (
-                  <Meeting key={m.id} meeting={m} href={committeeHref(m.committeeId)} />
-                ))}
-              </ul>
-            ) : (
-              <p className="hm-mt__empty">{group.empty}</p>
-            )}
-          </section>
-        ))
+        <section aria-label={title}>
+          <h3>{title}</h3>
+          {upcoming.length > 0 ? (
+            <ul>
+              {upcoming.map((m) => (
+                <Meeting key={m.id} meeting={m} href={committeeHref(m.committeeId)} />
+              ))}
+            </ul>
+          ) : (
+            <p className="hm-mt__empty">אין כרגע ישיבות מתוכננות.</p>
+          )}
+        </section>
       )}
     </div>
   )
