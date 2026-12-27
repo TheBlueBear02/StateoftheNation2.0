@@ -28,7 +28,7 @@ class DocSpec:
     avoid_anchors: list[str] = field(default_factory=list)
     prompt: str | None = None
     table: dict[str, Any] = field(default_factory=dict)
-    layout: str | None = None  # layout reader tried before the LLM (extractors/shabak_slides.py)
+    layout: str | None = None  # layout reader tried before the LLM (shabak_slides / police_tables)
     raw: dict[str, Any] = field(default_factory=dict, compare=False, repr=False)
 
     @property

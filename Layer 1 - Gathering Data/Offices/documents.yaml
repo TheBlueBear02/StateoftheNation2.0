@@ -5,6 +5,7 @@
 police_yearbook:
   title: "שנתון סטטיסטי משטרת ישראל"
   extractor: pdf_llm
+  layout: police_tables   # reads the indexes that have a `field`; the rest go to the LLM
   frequency: yearly
   discover:
     # Prefer direct BlobFolder year probes (gov.il listing pages are JS-heavy / often 403).
@@ -60,9 +61,13 @@ police_yearbook:
   prompt: prompts/police_yearbook.md
   # Per-index `anchors` pick each index's own pages first (the doc-wide ones above
   # match most pages, and the prompt budget cuts in page order).
+  # `layout_only`: read from its table or not at all, never by the LLM (it once returned the
+  # previous year's number for 18).
   indexes:
     18:
       label: "רצח נשים"
+      field: women_murdered
+      layout_only: true
       anchors: ["קורבנות רצח נשים", "רצח נשים"]
       definition: "סה״כ נשים שנרצחו בשנה, מכל מניע (לוח קורבנות רצח נשים - כללי). לא רק רצח בידי בן זוג. אופייני ~17–46 (2025≈46)."
     19:
@@ -91,21 +96,33 @@ police_yearbook:
       definition: "מספר תאונות דרכים לפי הגדרת השנתון (לא פיצולי למ״ס). אופייני ~8k–13k (2023≈8092)."
     90:
       label: "שיעור הפשיעה"
+      field: crime_rate
+      layout_only: true
       definition: "תיקי חקירה שנפתחו לכל אלף תושבים, ארצי (לוח 1.2). זה שיעור, לא מספר תיקים. אופייני ~28–38 (2025≈28.3)."
     91:
       label: "פריצות לבתים"
+      field: home_burglaries
+      layout_only: true
       definition: "תיקי חקירה שנפתחו על התפרצות לבית דירה, ארצי שנתי (לוח 1.7). לא כלל עבירות הרכוש ולא התפרצות לעסק. אופייני ~5k–19k (2025≈6333)."
     92:
       label: "שוטרים שעזבו את המשטרה"
+      field: officers_left
+      layout_only: true
       definition: "סה״כ שוטרי קבע שעזבו בשנה מכל הסיבות: התפטרות, פרישה, פיטורים, פטירה (לוח 6.11). לא סיבה בודדת. אופייני ~900–2300 (2025≈2282)."
     93:
       label: "סחיטה ודמי חסות"
+      field: extortion
+      layout_only: true
       definition: "תיקי חקירה שנפתחו על סחיטה, כולל דמי חסות, ארצי שנתי (לוח 1.55). אופייני ~1.3k–2.2k (2025≈2178)."
     94:
       label: "דוחות תנועה"
+      field: traffic_tickets
+      layout_only: true
       definition: "סה״כ דוחות תנועה שנתנה המשטרה בשנה, כולל אזהרות והזמנות לדין (לוח 4.30). אופייני ~0.8M–1.5M (2025≈1459604)."
     95:
       label: "תאונות דרכים חמורות"
+      field: severe_accidents
+      layout_only: true
       definition: "תאונות דרכים קטלניות וקשות יחד, ארצי שנתי (לוח 4.4). לא כלל התאונות (אינדקס 26) ולא מספר הנפגעים. אופייני ~1.7k–2.3k (2025≈1854)."
 
 shabak_monthly:

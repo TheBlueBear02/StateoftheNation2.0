@@ -36,6 +36,7 @@ from extractors.fuel_notice import extract_fuel_notice
 from extractors.yearbook_xlsx import extract_yearbook_xlsx
 from extractors.pdf_llm import extract_pdf_llm
 from extractors.pdf_table import extract_pdf_table
+from extractors.police_tables import extract_police_tables
 from extractors.shabak_slides import extract_shabak_slides
 from extractors.xlsx_sections import extract_xlsx_sections
 from extractors.xlsx_table import extract_xlsx_table
@@ -399,6 +400,36 @@ class DocumentAdapter:
                     spec.key, e.key, ", ".join(m.isoformat()[:7] for m in gaps),
                 )
 
+    def _read_police_tables(
+        self, spec: DocSpec, cached, entries: list, *, since: date, today: date
+    ) -> list[Observation]:
+        """Table values, without an old edition's figures for years already on the site.
+
+        When the newest yearbook can't be reached, discovery falls back to an older one. Police
+        revise earlier years, so its figures would undo newer ones.
+        """
+        read = extract_police_tables(spec, cached, entries, since=since, today=today)
+        year = str(cached.edition or "")[:4]
+        if not _YEAR_EDITION.fullmatch(year):
+            return read
+        edition = int(year)
+        known = {e.key: {d.year for d, _ in self.history_by_key.get(e.key) or []} for e in entries}
+        got = {o.key for o in read}
+        for e in entries:
+            # Never sent to the LLM, so a table that could not be read is named in the run report.
+            if (
+                (spec.indexes.get(e.key) or {}).get("layout_only")
+                and e.key not in got
+                and since <= date(edition, 1, 1) <= today
+                and edition not in known[e.key]
+            ):
+                self.gaps[e.key] = [date(edition, 1, 1)]
+        return [
+            o
+            for o in read
+            if edition >= max(known[o.key], default=0) or o.period.year not in known[o.key]
+        ]
+
     def _extract(
         self,
         spec: DocSpec,
@@ -412,10 +443,16 @@ class DocumentAdapter:
             read: list[Observation] = []
             if spec.layout == "shabak_slides" and cached.edition:
                 read = extract_shabak_slides(spec, cached, entries, month=since)
-                done = {o.key for o in read}
-                entries = [e for e in entries if e.key not in done]
-                if not entries:
-                    return read
+            elif spec.layout == "police_tables":
+                read = self._read_police_tables(spec, cached, entries, since=since, today=today)
+            done = {o.key for o in read}
+            entries = [
+                e
+                for e in entries
+                if e.key not in done and not (spec.indexes.get(e.key) or {}).get("layout_only")
+            ]
+            if not entries:
+                return read
             try:
                 return read + extract_pdf_llm(
                     spec,
