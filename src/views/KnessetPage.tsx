@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { FactionList } from '../components/knesset/FactionList'
+import { DataFreshness } from '../components/DataFreshness'
 import { KnessetTitlePicker } from '../components/knesset/KnessetTitlePicker'
 import { HomeHeader } from '../components/home/HomeHeader'
 import { KnessetSeats } from '../components/home/KnessetSeats'
@@ -114,6 +115,7 @@ export function KnessetPage() {
                 />
                 <KnessetTermPeriod term={selectedKnesset} />
               </div>
+              {selectedKnesset?.isActive ? <DataFreshness pipeline="knesset" /> : null}
             </header>
           </div>
         </section>

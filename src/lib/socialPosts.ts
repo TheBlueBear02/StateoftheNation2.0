@@ -58,7 +58,7 @@ export const PLATFORM_LABELS: Record<SocialPlatform, string> = {
 
 export const PLATFORMS: SocialPlatform[] = ['x', 'instagram', 'facebook']
 
-export type PostAction = 'save' | 'schedule' | 'unschedule' | 'reject' | 'restore'
+export type PostAction = 'save' | 'schedule' | 'unschedule' | 'reject' | 'restore' | 'mark_published'
 
 export type PostEdit = {
   title?: string
@@ -66,17 +66,19 @@ export type PostEdit = {
   platform?: SocialPlatform
   scheduled_at?: string | null
   notes?: string | null
+  /** The post's address on the platform, when it is marked as published by hand. */
+  external_url?: string | null
 }
 
 /** Which actions a post in this status allows. Published and in-flight posts are frozen. */
 export function allowedActions(status: SocialPostStatus): PostAction[] {
   switch (status) {
     case 'draft':
-      return ['save', 'schedule', 'reject']
+      return ['save', 'schedule', 'mark_published', 'reject']
     case 'scheduled':
-      return ['save', 'schedule', 'unschedule', 'reject']
+      return ['save', 'schedule', 'unschedule', 'mark_published', 'reject']
     case 'failed':
-      return ['save', 'schedule', 'unschedule', 'reject']
+      return ['save', 'schedule', 'unschedule', 'mark_published', 'reject']
     case 'rejected':
       return ['restore']
     default:
@@ -104,12 +106,21 @@ function cleanEdit(edit: PostEdit): PostEdit | string {
       out.scheduled_at = when.toISOString()
     }
   }
+  if (edit.external_url !== undefined) {
+    const raw = String(edit.external_url ?? '').trim()
+    if (!raw) out.external_url = null
+    else {
+      const url = URL.canParse(raw) ? new URL(raw) : null
+      if (url?.protocol !== 'https:') return 'הקישור לפוסט צריך להתחיל ב https://'
+      out.external_url = url.href
+    }
+  }
   if (edit.notes !== undefined) out.notes = edit.notes ? String(edit.notes) : null
   return out
 }
 
 export type PostUpdate = Partial<
-  Pick<SocialPost, 'title' | 'body' | 'platform' | 'scheduled_at' | 'notes' | 'status' | 'approved_at' | 'red_flags' | 'error'>
+  Pick<SocialPost, 'title' | 'body' | 'platform' | 'scheduled_at' | 'notes' | 'status' | 'approved_at' | 'published_at' | 'external_url' | 'red_flags' | 'error'>
 >
 
 /**
@@ -129,6 +140,9 @@ export function planPostUpdate(
 
   const cleaned = cleanEdit(edit)
   if (typeof cleaned === 'string') return { ok: false, error: cleaned }
+
+  // The address of a post belongs only to one that went out.
+  if (action !== 'mark_published') delete cleaned.external_url
 
   const next = { ...post, ...cleaned }
   const redFlags = checkRedFlags(next.body, { platform: next.platform, facts: post.facts ?? undefined })
@@ -165,6 +179,23 @@ export function planPostUpdate(
     }
     case 'unschedule':
       return { ok: true, update: { ...update, status: 'draft', approved_at: null } }
+    case 'mark_published': {
+      // Amir posted it by hand: only a record, nothing is sent. The calendar shows it on the day it
+      // went out, so a missing or later time becomes now.
+      if (!next.body.trim()) return { ok: false, error: 'אין טקסט בפוסט' }
+      const at = now.toISOString()
+      const planned = next.scheduled_at
+      return {
+        ok: true,
+        update: {
+          ...update,
+          status: 'published',
+          published_at: at,
+          scheduled_at: planned && new Date(planned) <= now ? planned : at,
+          error: null,
+        },
+      }
+    }
     case 'reject':
       return { ok: true, update: { ...update, status: 'rejected', approved_at: null } }
     case 'restore':

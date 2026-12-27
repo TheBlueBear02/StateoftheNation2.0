@@ -1,6 +1,7 @@
 # Layer 3: publishing the data (architecture plan)
 
-Status: draft for review, 25 Dec 2026. Nothing here is built yet.
+Status, 27 Dec 2026: the share card, `social_posts`, the admin calendar and the drafter are built. The automatic
+publisher is not: posts are published by hand and marked as published in the admin.
 Sources: the Notion page "Layer 3 – Publishing the data" (Red Flags checklist, Post Types database,
 the approved "Knesset Committee Summary" post type) and the current code.
 
@@ -158,7 +159,10 @@ with `html-to-image`. Plan:
 - `src/components/share/ShareCard.tsx`: the card at 1200×675, inline styles only.
 - `src/components/share/useShareChartImage.tsx`: the share button flow (off-screen card →
   `exportNodeToPng` → `sharePngImage`). Wired on the dashboard chart and the homepage carousel.
-- `/share/render/chart?index=<id>[&from=<year>][&eras=pm]`: the bare card from server data for
+- `src/components/share/portraitCardModel.ts` + `PortraitShareCard.tsx`: the same card in 4:5 (1080×1350) for
+  Instagram and Facebook, made from the stored 16:9 card, so older drafts get it too. The post's platform
+  picks the size (`cardForPlatform`); saving a new platform redraws a saved image.
+- `/share/render/chart?index=<id>[&from=<year>][&eras=pm][&format=portrait]`: the bare card from server data for
   Playwright (`[data-share-card][data-ready]`), not indexed.
 
 ## 5. Design language (built together)
@@ -218,6 +222,8 @@ New item "רשתות חברתיות" in `ADMIN_NAV`.
   count and Red Flags results, facts JSON for checking numbers, schedule time, buttons: approve and
   schedule, save draft, reject, publish now.
 - **Manual post:** "new post" from any chart (pick index, range, template) for posts that no pipeline made.
+- **Mark as published (built):** "סימון כפורסם" records a post Amir published by hand, with its link if given
+  (`mark_published` in `src/lib/socialPosts.ts`). Nothing is sent. The post is then frozen.
 - **History:** published posts with link to the post on X.
 
 All reads and writes go through server route handlers (`src/app/api/social/...`) with the service role

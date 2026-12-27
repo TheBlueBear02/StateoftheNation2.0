@@ -10,13 +10,13 @@ import {
 
 export const dynamic = 'force-dynamic'
 
-const ACTIONS: PostAction[] = ['save', 'schedule', 'unschedule', 'reject', 'restore']
+const ACTIONS: PostAction[] = ['save', 'schedule', 'unschedule', 'reject', 'restore', 'mark_published']
 
 type RouteContext = { params: Promise<{ id: string }> }
 
 /**
  * PATCH { action, edit } — save, schedule (= approve this post for publishing),
- * unschedule, reject or restore. Rules live in planPostUpdate; the Red Flags check runs here
+ * unschedule, reject, restore or mark_published (posted by hand; nothing is sent). Rules live in planPostUpdate; the Red Flags check runs here
  * again, so a post can only be scheduled with a clean text whatever the browser sent.
  */
 export async function PATCH(request: Request, context: RouteContext) {

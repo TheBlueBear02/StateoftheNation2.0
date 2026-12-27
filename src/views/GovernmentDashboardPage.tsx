@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { DashboardChartPanel } from '../components/government/dashboard/DashboardChartPanel'
@@ -16,10 +17,12 @@ import { HomeHeader } from '../components/home/HomeHeader'
 import { SiteFooter } from '../components/SiteFooter'
 import { useCurrentTermLabel } from '../hooks/useCurrentTermLabel'
 import { useOfficeDashboard } from '../hooks/useOfficeDashboard'
+import { hasIndexPage, indexPageHref } from '../lib/indexPageMeta'
 
 import '../components/home/home.css'
 import '../components/government/government-home.css'
 import '../components/government/dashboard/dashboard-page.css'
+import '../components/government/index-page.css'
 
 function parseId(raw: string | null): number | null {
   if (!raw) return null
@@ -155,6 +158,11 @@ export function GovernmentDashboardPage() {
                     shareUrl={shareUrl}
                   />
                   <DashboardEraAverages item={item} averages={averages} mode={mode} />
+                  {hasIndexPage(item.index.name) ? (
+                    <Link href={indexPageHref(item.index.id)} className="ix-dash-link">
+                      לעמוד המלא של המדד
+                    </Link>
+                  ) : null}
                 </div>
               </div>
             </>

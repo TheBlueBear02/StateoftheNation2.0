@@ -6,6 +6,8 @@ import { prefetchOfficePage } from '@/lib/queries/prefetch'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { createServerSupabaseClient } from '@/lib/supabaseServer'
 import { getSiteUrl } from '@/lib/runtimeEnv'
+import { officeDescription } from '@/lib/indexPageMeta'
+import { officeIndexNames } from '@/lib/queries/indexPage'
 import { GovernmentOfficePage } from '@/views/GovernmentOfficePage'
 
 /** Rebuilt in the background at most every 5 minutes; visitors get the cached page. */
@@ -43,10 +45,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { officeId: raw } = await params
   const officeId = parseOfficeId(raw)
   const name = officeId ? await loadOfficeName(officeId) : null
+  const indexNames = officeId && name ? await officeIndexNames(officeId, name).catch(() => []) : []
   const title = name ?? 'משרד'
-  const description = name
-    ? `${name}: שרים, סגני שרים ותקציב בממשלת ישראל.`
-    : 'עמוד משרד בממשלת ישראל.'
+  const description = name ? officeDescription(name, indexNames) : 'עמוד משרד בממשלת ישראל.'
 
   return {
     title,

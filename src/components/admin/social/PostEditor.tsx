@@ -32,6 +32,7 @@ const ACTION_LABELS: Record<PostAction, string> = {
   unschedule: "ביטול תזמון",
   reject: "דחייה",
   restore: "החזרה לטיוטות",
+  mark_published: "סימון כפורסם",
 };
 
 type Props = {
@@ -98,6 +99,7 @@ export function PostEditor({
     post ? israelLocalInput(post.scheduled_at) : initialWhen,
   );
   const [notes, setNotes] = useState(post?.notes ?? "");
+  const [postUrl, setPostUrl] = useState("");
   const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
@@ -167,6 +169,11 @@ export function PostEditor({
 
           {post?.status === "failed" && post.error ? (
             <p className="ad-alert sc-gap">הפרסום נכשל: {post.error}</p>
+          ) : null}
+          {post?.status === "published" && post.published_at ? (
+            <p className="sc-note">
+              פורסם ב{israelLocalInput(post.published_at).replace("T", " בשעה ")}
+            </p>
           ) : null}
           {post?.status === "published" && post.external_url ? (
             <p className="sc-gap">
@@ -252,7 +259,7 @@ export function PostEditor({
                   ))
                 ) : hasCard && post?.visual ? (
                   <div style={{ width: "100%" }}>
-                    <CardPreview visual={post.visual} />
+                    <CardPreview visual={post.visual} platform={platform} />
                     <p>
                       {imageBusy
                         ? "שומר את התמונה…"
@@ -373,6 +380,21 @@ export function PostEditor({
                 </details>
               ) : null}
 
+              {actions.includes("mark_published") ? (
+                <div className="sc-form">
+                  <label>
+                    <span>קישור לפוסט שפורסם (לא חובה)</span>
+                    <input
+                      type="url"
+                      dir="ltr"
+                      placeholder="https://"
+                      value={postUrl}
+                      onChange={(e) => setPostUrl(e.target.value)}
+                    />
+                  </label>
+                </div>
+              ) : null}
+
               {error ? (
                 <p className="ad-alert sc-gap" role="alert">
                   {error}
@@ -416,9 +438,17 @@ export function PostEditor({
                           ? "תקנו את הדגלים האדומים קודם"
                           : undefined
                       }
-                      onClick={() =>
-                        onAction(action, action === "restore" ? {} : edit())
-                      }
+                      onClick={() => {
+                        if (action !== "mark_published") {
+                          onAction(action, action === "restore" ? {} : edit());
+                        } else if (
+                          window.confirm(
+                            "לסמן שהפוסט כבר פורסם? הסימון רק נרשם כאן, שום דבר לא נשלח. אחרי הסימון אי אפשר לערוך את הפוסט.",
+                          )
+                        ) {
+                          onAction(action, { ...edit(), external_url: postUrl });
+                        }
+                      }}
                     >
                       {ACTION_LABELS[action]}
                     </button>
@@ -458,7 +488,7 @@ export function PostEditor({
                 {savedImage ? (
                   <img src={savedImage} alt="תמונת הפוסט" />
                 ) : post.visual ? (
-                  <CardPreview visual={post.visual} />
+                  <CardPreview visual={post.visual} platform={platform} />
                 ) : null}
               </div>
             </div>,

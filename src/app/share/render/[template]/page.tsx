@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { ShareCard } from '@/components/share/ShareCard'
+import { PortraitShareCard } from '@/components/share/PortraitShareCard'
+import { PORTRAIT_CARD_SIZE, toPortraitCard } from '@/components/share/portraitCardModel'
 import { SHARE_CARD_SIZE, buildShareCardModel } from '@/components/share/shareCardModel'
 import { siteSeries } from '@/components/share/siteSeries'
 import { buildErasCardModel, eraSummaries } from '@/components/share/shareErasModel'
@@ -13,6 +15,7 @@ import { fetchOfficeDashboardData } from '@/lib/queries/officeDashboard'
  *   /share/render/chart?index=42            whole series, the office's ministers
  *   /share/render/chart?index=42&from=2016  from 2016 on
  *   /share/render/chart?index=42&eras=pm    prime ministers under the chart
+ *   /share/render/chart?index=42&format=portrait  4:5, for Instagram and Facebook
  *   /share/render/eras?index=42             average per minister (the eras comparison post)
  */
 export const metadata: Metadata = {
@@ -50,13 +53,16 @@ export default async function ShareRenderPage({ params, searchParams }: PageProp
       ? buildErasCardModel(series, eras, eraSummaries(series, eras))
       : buildShareCardModel(series, eras, { start })
 
+  const portrait = one(query.format) === 'portrait'
+  const size = portrait ? PORTRAIT_CARD_SIZE : SHARE_CARD_SIZE
+
   return (
     <main
       data-share-card={template}
       data-ready="true"
-      style={{ width: SHARE_CARD_SIZE.width, height: SHARE_CARD_SIZE.height, margin: 0, overflow: 'hidden' }}
+      style={{ width: size.width, height: size.height, margin: 0, overflow: 'hidden' }}
     >
-      <ShareCard model={model} />
+      {portrait ? <PortraitShareCard model={toPortraitCard(model)} /> : <ShareCard model={model} />}
     </main>
   )
 }

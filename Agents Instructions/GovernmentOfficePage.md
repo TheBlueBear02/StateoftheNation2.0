@@ -85,6 +85,10 @@ With no budget for the government's years, the people take the place of the figu
 - A finished government shows the last value known by the end of its term. An index with no value inside that term is left out.
 - `indexes` has no unit column, so `UNIT_BY_INDEX` in the hook holds the units that appear only in the description text. Add new percent or currency indexes there.
 
+## Search description
+
+The description names up to three of the office's indexes (`officeDescription`, `officeIndexNames`).
+
 ## Cards
 
 Each office card on `/government` links to `/government/{officeId}` when the group has an office id.

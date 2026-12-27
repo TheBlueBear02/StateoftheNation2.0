@@ -1,0 +1,8 @@
+/* "עודכן לפני ..." line under a page title. */
+.data-fresh {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ink2);
+  font-variant-numeric: tabular-nums;
+}

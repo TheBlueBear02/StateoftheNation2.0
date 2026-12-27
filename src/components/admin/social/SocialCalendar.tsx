@@ -22,8 +22,9 @@ import {
 } from './calendarMath'
 import { PostEditor } from './PostEditor'
 import { SocialGate } from './SocialGate'
-import { useShareChartImage } from '@/components/share/useShareChartImage'
-import type { PostCardModel } from '@/components/share/useShareChartImage'
+import { cardForPlatform, useShareChartImage } from '@/components/share/useShareChartImage'
+import type { CommitteeCardModel } from '@/components/share/committeeCardModel'
+import type { ShareCardModel } from '@/components/share/shareCardModel'
 import {
   createPost,
   deleteAllDrafts,
@@ -137,11 +138,11 @@ function Calendar() {
 
   /** Draws the card stored with the post, saves it as the post's image; null when it worked. */
   async function makeImage(post: SocialPost): Promise<string | null> {
-    const model = post.visual?.card as PostCardModel | undefined
-    if (!model) return 'אין לפוסט נתוני כרטיס'
+    const stored = post.visual?.card as ShareCardModel | CommitteeCardModel | undefined
+    if (!stored) return 'אין לפוסט נתוני כרטיס'
     setImageBusy(post.id)
     try {
-      const png = await render(model)
+      const png = await render(cardForPlatform(stored, post.platform))
       const result = await uploadPostImage(post.id, png)
       if (!result.ok) return result.error
       // Only the image changes, so an open editor keeps what is being typed.
@@ -276,8 +277,15 @@ function Calendar() {
       setActionError(result.error)
       return false
     }
+    const before = posts.find((p) => p.id === id)
     replace(result.data)
     if (closeOnDone) setSelection(null)
+    // Each platform has its own image size, so a saved image is drawn again for the new one.
+    const saved = result.data
+    if (before && before.platform !== saved.platform && saved.status !== 'published' && saved.visual?.card && saved.image_paths.length) {
+      const error = await makeImage(saved)
+      if (error) setActionError(`הפוסט נשמר, אבל התמונה לא נוצרה מחדש: ${error}`)
+    }
     return true
   }
 

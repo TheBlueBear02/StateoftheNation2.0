@@ -27,6 +27,8 @@ Route: `/knesset`
 └─────────────────────────────────────────────────────────┘
 ```
 
+`DataFreshness` (`src/components/DataFreshness.tsx`) under the title shows when the pipeline last finished a successful sync (`pipeline_runs`, action `sync*`), for the current Knesset only. The server sends the date; the browser turns it into "עודכן לפני 5 שעות".
+
 ## Files
 
 | File | Role |

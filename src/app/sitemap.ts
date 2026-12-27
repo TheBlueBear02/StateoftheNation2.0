@@ -1,6 +1,8 @@
 import type { MetadataRoute } from 'next'
 import { getSiteUrl } from '@/lib/runtimeEnv'
 import { createServerSupabaseClient } from '@/lib/supabaseServer'
+import { indexPageHref } from '@/lib/indexPageMeta'
+import { listIndexPages } from '@/lib/queries/indexPage'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = getSiteUrl()
@@ -88,6 +90,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         url: `${siteUrl}/elections/${party.id}`,
         lastModified: now,
         changeFrequency: 'weekly',
+        priority: 0.7,
+      })
+    }
+
+    const indexPages = await listIndexPages().catch((e) => {
+      console.error('[sitemap] could not list the index pages', e)
+      return []
+    })
+    for (const { id } of indexPages) {
+      entries.push({
+        url: `${siteUrl}${indexPageHref(id)}`,
+        lastModified: now,
+        changeFrequency: 'monthly',
         priority: 0.7,
       })
     }

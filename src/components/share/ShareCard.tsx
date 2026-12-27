@@ -10,14 +10,14 @@ import { SHARE_CARD_SIZE, SHARE_CHART, type ShareCardModel, type ShareLabel, typ
  * and in the render page the social-post automation screenshots.
  */
 
-const BLUE = '#4890fd'
-const BLUE_INK = '#2f6fd6'
+export const BLUE = '#4890fd'
+export const BLUE_INK = '#2f6fd6'
 const BAR = '#6ca5fd'
-const INK = '#14171c'
+export const INK = '#14171c'
 const INK2 = '#4a4f58'
-const INK3 = '#6b707a'
+export const INK3 = '#6b707a'
 const RULE = '#e2e4e8'
-const FONT = 'var(--font-heebo), Heebo, sans-serif'
+export const FONT = 'var(--font-heebo), Heebo, sans-serif'
 
 /** Site logo (public/header-logo 3.svg). */
 export const SHARE_LOGO_SRC = '/header-logo%203.svg'
@@ -27,14 +27,14 @@ export const SHARE_LOGO_SRC = '/header-logo%203.svg'
  */
 const LOGO_WIDTH = 250
 const LOGO_HEIGHT = Math.round((LOGO_WIDTH * 40) / 122)
-const SITE_HOST = 'stateofthenation.co.il'
+export const SITE_HOST = 'stateofthenation.co.il'
 /** The change line beside the big number: its height and its distance from the header's foot. */
 const CHANGE_LINE = 34
 const CHANGE_FOOT = 14
 
 const halo: CSSProperties = { paintOrder: 'stroke', stroke: '#fff', strokeWidth: 5, strokeLinejoin: 'round' }
 
-function TrendIcon({ trend }: { trend: ShareTrend }) {
+export function TrendIcon({ trend }: { trend: ShareTrend }) {
   // Drawn left to right, as time runs on the chart. Blue for both: a rise is not judged good or bad.
   const d =
     trend === 'down' ? 'M3 7l6 6 4-4 8 8M15 17h6v-6' : trend === 'up' ? 'M3 17l6-6 4 4 8-8M15 7h6v6' : 'M3 12h18M15 6l6 6-6 6'
@@ -45,7 +45,7 @@ function TrendIcon({ trend }: { trend: ShareTrend }) {
   )
 }
 
-function ChartLabel({ label }: { label: ShareLabel }) {
+function ChartLabel({ label, size }: { label: ShareLabel; size: number }) {
   const note = label.tone === 'note'
   return (
     <text
@@ -53,7 +53,7 @@ function ChartLabel({ label }: { label: ShareLabel }) {
       y={label.y}
       direction="rtl"
       textAnchor={label.anchor}
-      fontSize={note ? SHARE_CHART.labelSize - 2 : SHARE_CHART.labelSize + 2}
+      fontSize={note ? size - 2 : size + 2}
       fontWeight={note ? 500 : 700}
       fill={note ? INK3 : INK2}
       fontFamily={FONT}
@@ -64,9 +64,8 @@ function ChartLabel({ label }: { label: ShareLabel }) {
   )
 }
 
-function Chart({ chart }: { chart: ShareCardModel['chart'] }) {
+export function Chart({ chart, labelSize: size = SHARE_CHART.labelSize }: { chart: ShareCardModel['chart']; labelSize?: number }) {
   const { width, height, plotLeft, plotRight } = chart
-  const size = SHARE_CHART.labelSize
   return (
     <svg
       width={width}
@@ -116,7 +115,7 @@ function Chart({ chart }: { chart: ShareCardModel['chart'] }) {
         ),
       )}
       {chart.labels.map((l) => (
-        <ChartLabel key={`${l.x}-${l.y}-${l.text}`} label={l} />
+        <ChartLabel key={`${l.x}-${l.y}-${l.text}`} label={l} size={size} />
       ))}
       {/* The x axis line goes last, over the bars and the fill. */}
       <line x1={plotLeft} x2={plotRight + 10} y1={chart.baseline} y2={chart.baseline} stroke={INK} strokeWidth="1.5" />
@@ -124,10 +123,20 @@ function Chart({ chart }: { chart: ShareCardModel['chart'] }) {
   )
 }
 
-function Ministers({ columns }: { columns: ShareCardModel['ministers'] }) {
+export function Ministers({
+  columns,
+  left = SHARE_CHART.left,
+  width = SHARE_CHART.width,
+  nameSize = 14,
+}: {
+  columns: ShareCardModel['ministers']
+  left?: number
+  width?: number
+  nameSize?: number
+}) {
   if (columns.length === 0) return null
   return (
-    <div style={{ display: 'flex', direction: 'ltr', paddingLeft: SHARE_CHART.left, width: SHARE_CHART.width, boxSizing: 'border-box' }}>
+    <div style={{ display: 'flex', direction: 'ltr', paddingLeft: left, width, boxSizing: 'border-box' }}>
       {columns.map((c) =>
         c.gap ? (
           <div key={c.key} style={{ width: c.width, flex: 'none' }} />
@@ -180,7 +189,7 @@ function Ministers({ columns }: { columns: ShareCardModel['ministers'] }) {
             {c.showName ? (
               <span
                 dir="rtl"
-                style={{ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 14, fontWeight: 600, color: INK2 }}
+                style={{ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: nameSize, fontWeight: 600, color: INK2 }}
               >
                 {c.name}
               </span>

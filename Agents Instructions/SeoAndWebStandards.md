@@ -48,6 +48,7 @@ Set `robots: { index: false, follow: false }` on:
 - Home: `WebSite` + nested `Organization` publisher, plus `FAQPage` from the homepage Q&A (`src/lib/homeFaq.ts`).
 - Elections index: `WebPage` + `BreadcrumbList` + `ItemList` of confirmed parties.
 - Polls: `WebPage` + `BreadcrumbList` + `ItemList` of last-N seat averages (links to party URLs).
+- Index pages: `WebPage` + `BreadcrumbList`, and a `Dataset` with its source and years.
 - Party pages: `WebPage` with `about: PoliticalParty`, `BreadcrumbList`, and candidate `ItemList` when loaded.
 
 When adding a content page, prefer matching `BreadcrumbList` JSON-LD to the visible `PageBreadcrumb`.
@@ -70,4 +71,4 @@ When adding a content page, prefer matching `BreadcrumbList` JSON-LD to the visi
 3. Do **not** list password-gated tools in the sitemap.
 4. Update the matching Agents Instructions doc and [ProjectOverview.md](./ProjectOverview.md) route table.
 
-Public routes currently include `/government/dashboard` (office KPI dashboard) and `/government/[officeId]` (one ministry). The sitemap lists office ids that have ministerial appointments.
+Public routes currently include `/government/dashboard` (office KPI dashboard) and `/government/[officeId]` (one ministry). The sitemap lists office ids that have ministerial appointments. `/government/indexes/[indexId]` has a page per index ([IndexPage.md](./IndexPage.md)): the sitemap lists them, and each has its own preview picture from `opengraph-image.tsx`.

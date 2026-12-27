@@ -12,6 +12,7 @@ import type { GovernmentOption, KnessetOption } from '../dbTypes'
 import { resolveOfficeBudget } from '../governmentOfficeBudget'
 import { compositionSnapshotDate, nextGovernmentStart } from '../governmentSnapshot'
 import type { DehydratedQuery } from '../queryCache'
+import { dataFreshnessKey, fetchLastSync } from './dataFreshness'
 import { fetchGovernmentHistory, governmentHistoryKey } from './governmentHistory'
 import { fetchGovernmentMinisters, governmentMinistersKey } from './governmentMinisters'
 import { fetchGovernmentOffice, governmentOfficeKey } from './governmentOffice'
@@ -87,6 +88,7 @@ export async function prefetchKnessetPage(): Promise<DehydratedQuery[]> {
   const knesset = knessets.find((term) => term.isActive) ?? knessets[0] ?? null
   const government = findActive(governments)
   await Promise.all([
+    p.run(dataFreshnessKey('knesset'), () => fetchLastSync('knesset')),
     knesset && p.run(knessetMembersKey(knesset), () => fetchKnessetMembers(knesset)),
     knesset?.isActive &&
       government &&
@@ -110,6 +112,13 @@ export async function prefetchGovernmentPage(): Promise<DehydratedQuery[]> {
       fetchGovernmentMinisters(government, nextStart),
     )
   }
+  return p.queries
+}
+
+/** Only what the header needs, for pages that get their own data as props. */
+export async function prefetchTerms(): Promise<DehydratedQuery[]> {
+  const p = new Prefetcher()
+  await p.terms()
   return p.queries
 }
 

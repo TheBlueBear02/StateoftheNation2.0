@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { HomeHeader } from '../components/home/HomeHeader'
 import { SiteFooter } from '../components/SiteFooter'
+import { DataFreshness } from '../components/DataFreshness'
 import { CommitteeChatPicker } from '../components/knesset/CommitteeChatPicker'
 import { CommitteeKnessetTitlePicker } from '../components/knesset/CommitteeKnessetTitlePicker'
 import { CommitteeTable } from '../components/knesset/CommitteeTable'
@@ -654,6 +655,7 @@ export function KnessetCommitteesPage() {
                   disabled={knessetsLoading}
                 />
               </div>
+              {selectedKnesset?.isCurrent ? <DataFreshness pipeline="knesset-committees" /> : null}
             </header>
           </div>
         </section>

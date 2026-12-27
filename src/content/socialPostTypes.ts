@@ -70,8 +70,8 @@ export const OFFICE_INDEX_ERAS: SocialPostType = {
 /** Made by hand only (for now): the site's AI summary of a session, with a room photo card. */
 export const KNESSET_COMMITTEE_SUMMARY: SocialPostType = {
   key: 'knesset_committee_summary',
-  label: 'סיכום דיון ועדת כנסת',
-  description: 'סיכום הדיון מהאתר (AI), עם כותרת על תמונת חדר הוועדה',
+  label: 'ציטוט מהועדה',
+  description: 'ציטוט מהדיון על תמונת חדר הוועדה, עם סיכום הדיון מהאתר (AI)',
   trigger: { kind: 'manual' },
   input: 'session',
   platforms: ['x'],

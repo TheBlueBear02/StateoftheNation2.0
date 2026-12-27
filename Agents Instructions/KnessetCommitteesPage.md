@@ -26,6 +26,8 @@ Desktop: title + empty table left + chat/list right always; seats appear when a 
 Mobile: compact title, then chat/list right under it (no gap), above the table; chat is full-bleed (no side padding) and `70dvh` tall. Compact blue chat header (tighter padding, single-line title/subtitle with ellipsis). Table section is full width with auto height (hidden until a session is selected; scroll below chat when open). Committee names wrap fully (last-session date moves under the title).
 ```
 
+`DataFreshness` (`src/components/DataFreshness.tsx`) under the title shows when the pipeline last finished a successful sync (`pipeline_runs`, action `sync*`), for the current Knesset only. The server sends the date; the browser turns it into "עודכן לפני 5 שעות".
+
 ## Files
 
 | File | Role |

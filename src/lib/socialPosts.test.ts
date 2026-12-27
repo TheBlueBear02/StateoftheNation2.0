@@ -51,6 +51,27 @@ test('published and in-flight posts are frozen', () => {
   assert.equal(result.ok, false)
 })
 
+test('a post published by hand is recorded, with its address when given', () => {
+  const plan = planPostUpdate(draft, 'mark_published', { external_url: ' https://x.com/a/status/1 ' }, NOW)
+  assert.ok(plan.ok)
+  assert.equal(plan.update.status, 'published')
+  assert.equal(plan.update.published_at, NOW.toISOString())
+  assert.equal(plan.update.scheduled_at, NOW.toISOString())
+  assert.equal(plan.update.external_url, 'https://x.com/a/status/1')
+
+  const past = { ...draft, status: 'scheduled' as const, scheduled_at: '2026-12-25T07:00:00.000Z' }
+  const kept = planPostUpdate(past, 'mark_published', { external_url: '' }, NOW)
+  assert.ok(kept.ok && kept.update.scheduled_at === past.scheduled_at && kept.update.external_url === null)
+
+  assert.equal(planPostUpdate(draft, 'mark_published', { external_url: 'javascript:alert(1)' }, NOW).ok, false)
+  assert.equal(planPostUpdate(draft, 'mark_published', { body: ' ' }, NOW).ok, false)
+  for (const status of ['published', 'publishing', 'rejected'] as const) {
+    assert.equal(planPostUpdate({ ...draft, status }, 'mark_published', {}, NOW).ok, false)
+  }
+  const saved = planPostUpdate(draft, 'save', { external_url: 'https://x.com/a' }, NOW)
+  assert.ok(saved.ok && !('external_url' in saved.update))
+})
+
 test('reject and restore move between rejected and draft', () => {
   const rejected = planPostUpdate(draft, 'reject', {}, NOW)
   assert.ok(rejected.ok && rejected.update.status === 'rejected')

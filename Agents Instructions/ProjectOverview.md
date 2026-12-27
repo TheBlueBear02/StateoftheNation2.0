@@ -85,6 +85,7 @@ StateoftheNation2.0/
 | `/government` | `src/app/government/page.tsx` |
 | `/government/[officeId]` | `src/app/government/[officeId]/page.tsx` |
 | `/government/dashboard` | `src/app/government/dashboard/page.tsx` |
+| `/government/indexes/[indexId]` | `src/app/government/indexes/[indexId]/page.tsx` |
 | `/knesset` | `src/app/knesset/page.tsx` |
 | `/knesset/edit` | `src/app/knesset/edit/page.tsx` |
 | `/piplines` | `src/app/piplines/page.tsx` |
@@ -206,6 +207,7 @@ npm run check       # typecheck + lint + tests
 | [GovernmentPage.md](./GovernmentPage.md) | `/government` |
 | [GovernmentOfficePage.md](./GovernmentOfficePage.md) | `/government/[officeId]` |
 | [GovernmentDashboardPage.md](./GovernmentDashboardPage.md) | `/government/dashboard` |
+| [IndexPage.md](./IndexPage.md) | `/government/indexes/[indexId]` |
 | [HomePage.md](./HomePage.md) | `/` |
 | [LegalPages.md](./LegalPages.md) | `/about`, `/terms` (footer only) |
 | [KnessetPage.md](./KnessetPage.md) | `/knesset` + `/knesset/edit` |
