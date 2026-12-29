@@ -446,3 +446,240 @@ def appointment_payload(
     if is_new:
         payload["is_acting"] = False
     return payload
+
+
+def odata_appointment_identity(row: dict) -> tuple | None:
+    """Same person, government, office, dates, and duty — one appointment."""
+    person_id = _as_int(row.get("PersonID"))
+    government = _as_int(row.get("GovernmentNum"))
+    office = _as_int(row.get("GovMinistryID"))
+    if person_id is None or government is None or office is None:
+        return None
+    return (
+        person_id,
+        government,
+        office,
+        _as_date(row.get("StartDate")) or "",
+        _text(row.get("DutyDesc")) or "",
+        _as_date(row.get("FinishDate")) or "",
+    )
+
+
+def stored_appointment_identity(row: dict) -> tuple | None:
+    person_id = _as_int(row.get("person_id"))
+    government_id = _as_int(row.get("government_id"))
+    office_id = _as_int(row.get("office_id"))
+    if person_id is None or government_id is None or office_id is None:
+        return None
+    return (
+        person_id,
+        government_id,
+        office_id,
+        _as_date(row.get("start_date")) or "",
+        _text(row.get("duty_desc")) or "",
+        _as_date(row.get("end_date")) or "",
+    )
+
+
+def _odata_appointment_rank(row: dict) -> tuple:
+    """Prefer a row that already has PositionID, then the later update, then id."""
+    position_type = _as_int(row.get("PositionID"))
+    updated = str(row.get("LastUpdatedDate") or "")
+    position_id = _as_int(row.get("PersonToPositionID")) or 0
+    return (1 if position_type is not None else 0, updated, position_id)
+
+
+def collapse_identical_ministerial_positions(rows: list[dict]) -> list[dict]:
+    """Keep one OData row when the Knesset reissued the same appointment.
+
+    Distinct offices, start dates, duties, or end dates stay separate.
+    """
+    chosen: dict[tuple, dict] = {}
+    order: list[tuple] = []
+    passthrough: list[dict] = []
+    for row in rows:
+        if not is_ministerial_position(row):
+            passthrough.append(row)
+            continue
+        key = odata_appointment_identity(row)
+        if key is None:
+            passthrough.append(row)
+            continue
+        current = chosen.get(key)
+        if current is None:
+            chosen[key] = row
+            order.append(key)
+            continue
+        if _odata_appointment_rank(row) > _odata_appointment_rank(current):
+            chosen[key] = row
+    return passthrough + [chosen[key] for key in order]
+
+
+def _stored_appointment_rank(
+    row: dict,
+    live_position_ids: set[int],
+    *,
+    prefer_live: bool,
+) -> tuple:
+    position_id = _as_int(row.get("knesset_position_id")) or 0
+    position_type = _as_int(row.get("position_type_id"))
+    row_id = _as_int(row.get("id")) or 0
+    live = 1 if prefer_live and position_id in live_position_ids else 0
+    return (
+        live,
+        1 if position_type is not None else 0,
+        position_id,
+        row_id,
+    )
+
+
+@dataclass(frozen=True)
+class AppointmentSyncPlan:
+    """Writes for minister_appointments after identical OData rows are collapsed."""
+
+    inserts: list[dict]
+    updates: list[dict]
+    retargets: list[tuple[int, dict]]
+    delete_ids: list[int]
+
+
+def plan_appointment_sync(
+    odata_rows: list[dict],
+    existing_rows: list[dict],
+    *,
+    people_map: dict,
+    gov_map: dict,
+    office_map: dict,
+    has_position_type_col: bool = True,
+    complete_feed: bool = False,
+) -> AppointmentSyncPlan:
+    """Insert, update, or retarget appointments; drop identical leftovers.
+
+    A new PersonToPositionID for the same open appointment updates the stored
+    row instead of inserting a second current copy. Genuine distinct
+    appointments (other office, start, duty, or end) are kept. Duplicate
+    stored rows keep the live OData id on a full feed; an incremental batch
+    does not treat a missing id as gone.
+    """
+    collapsed = collapse_identical_ministerial_positions(odata_rows)
+    live_ids = {
+        position_id
+        for position_id in (
+            _as_int(row.get("PersonToPositionID")) for row in collapsed
+        )
+        if position_id is not None
+    }
+    existing_by_kpid: dict[int, dict] = {}
+    existing_by_identity: dict[tuple, list[dict]] = {}
+    for row in existing_rows:
+        kpid = _as_int(row.get("knesset_position_id"))
+        if kpid is not None:
+            existing_by_kpid[kpid] = row
+        identity = stored_appointment_identity(row)
+        if identity is not None:
+            existing_by_identity.setdefault(identity, []).append(row)
+
+    inserts: list[dict] = []
+    updates: list[dict] = []
+    retargets: list[tuple[int, dict]] = []
+    claimed_ids: set[int] = set()
+
+    for row in collapsed:
+        if not is_ministerial_position(row):
+            continue
+        person_id = people_map.get(row.get("PersonID"))
+        if person_id is None:
+            person_id = people_map.get(_as_int(row.get("PersonID")))
+        government_id = gov_map.get(row.get("GovernmentNum"))
+        if government_id is None:
+            government_id = gov_map.get(_as_int(row.get("GovernmentNum")))
+        office_id = office_map.get(row.get("GovMinistryID"))
+        if office_id is None:
+            office_id = office_map.get(_as_int(row.get("GovMinistryID")))
+        position_id = _as_int(row.get("PersonToPositionID"))
+        if not person_id or not government_id or not office_id or position_id is None:
+            continue
+        existing = existing_by_kpid.get(position_id)
+        if existing is not None:
+            payload = appointment_payload(
+                row,
+                person_id=int(person_id),
+                government_id=int(government_id),
+                office_id=int(office_id),
+                is_new=False,
+                has_position_type_col=has_position_type_col,
+            )
+            updates.append(payload)
+            claimed_ids.add(int(existing["id"]))
+            continue
+        identity = (
+            int(person_id),
+            int(government_id),
+            int(office_id),
+            _as_date(row.get("StartDate")) or "",
+            _text(row.get("DutyDesc")) or "",
+            _as_date(row.get("FinishDate")) or "",
+        )
+        twins = [
+            candidate
+            for candidate in existing_by_identity.get(identity, [])
+            if int(candidate["id"]) not in claimed_ids
+        ]
+        if twins:
+            keeper = max(
+                twins,
+                key=lambda candidate: _stored_appointment_rank(
+                    candidate, live_ids, prefer_live=complete_feed
+                ),
+            )
+            payload = appointment_payload(
+                row,
+                person_id=int(person_id),
+                government_id=int(government_id),
+                office_id=int(office_id),
+                is_new=False,
+                has_position_type_col=has_position_type_col,
+            )
+            retargets.append((int(keeper["id"]), payload))
+            claimed_ids.add(int(keeper["id"]))
+            continue
+        inserts.append(
+            appointment_payload(
+                row,
+                person_id=int(person_id),
+                government_id=int(government_id),
+                office_id=int(office_id),
+                is_new=True,
+                has_position_type_col=has_position_type_col,
+            )
+        )
+
+    delete_ids: list[int] = []
+    for identity, group in existing_by_identity.items():
+        if len(group) < 2:
+            continue
+        ranked = sorted(
+            group,
+            key=lambda candidate: _stored_appointment_rank(
+                candidate, live_ids, prefer_live=complete_feed
+            ),
+            reverse=True,
+        )
+        keeper_id = int(ranked[0]["id"])
+        for extra in ranked[1:]:
+            extra_id = int(extra["id"])
+            extra_kpid = _as_int(extra.get("knesset_position_id"))
+            # On an incremental batch, keep a stored id that this batch still
+            # published. A full feed can drop an id the Knesset replaced.
+            if not complete_feed and extra_kpid in live_ids:
+                continue
+            if extra_id == keeper_id:
+                continue
+            delete_ids.append(extra_id)
+
+    return AppointmentSyncPlan(
+        inserts=inserts,
+        updates=updates,
+        retargets=retargets,
+        delete_ids=sorted(set(delete_ids)),
+    )

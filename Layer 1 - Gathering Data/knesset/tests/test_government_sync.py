@@ -12,7 +12,9 @@ from government_sync import (  # noqa: E402
     GovernmentExisting,
     aggregate_governments,
     appointment_payload,
+    collapse_identical_ministerial_positions,
     current_government_numbers,
+    plan_appointment_sync,
     plan_government_sync,
     plan_office_writes,
     prepare_office_writes,
@@ -355,6 +357,159 @@ class OfficeAndAppointmentTests(unittest.TestCase):
             "position_type_id",
             appointment_payload(row, **ids, has_position_type_col=False),
         )
+
+
+def _deputy(**overrides: object) -> dict:
+    row = {
+        "PersonToPositionID": 34611,
+        "PersonID": 30990,
+        "PositionID": 285080,
+        "GovernmentNum": 38,
+        "GovMinistryID": 1487,
+        "KnessetNum": 26,
+        "StartDate": "2026-12-10",
+        "FinishDate": None,
+        "IsCurrent": True,
+        "DutyDesc": "סגנית שרה במשרד האוצר",
+        "LastUpdatedDate": "2026-12-16T15:14:57.097",
+    }
+    row.update(overrides)
+    return row
+
+
+class AppointmentDedupTests(unittest.TestCase):
+    maps = {
+        "people_map": {30990: 6230},
+        "gov_map": {38: 77},
+        "office_map": {1487: 2002},
+    }
+
+    def test_reissued_position_id_is_collapsed_to_the_row_with_position_type(self) -> None:
+        kept = collapse_identical_ministerial_positions(
+            [
+                _deputy(
+                    PersonToPositionID=34586,
+                    PositionID=None,
+                    LastUpdatedDate="2026-12-14T00:00:00",
+                ),
+                _deputy(),
+            ]
+        )
+        ministerial = [row for row in kept if row.get("GovMinistryID")]
+        self.assertEqual(len(ministerial), 1)
+        self.assertEqual(ministerial[0]["PersonToPositionID"], 34611)
+
+    def test_distinct_office_or_start_date_is_kept(self) -> None:
+        rows = collapse_identical_ministerial_positions(
+            [
+                _deputy(),
+                _deputy(PersonToPositionID=34612, GovMinistryID=1500),
+                _deputy(PersonToPositionID=34613, StartDate="2027-01-01"),
+            ]
+        )
+        ids = {row["PersonToPositionID"] for row in rows}
+        self.assertEqual(ids, {34611, 34612, 34613})
+
+    def test_existing_duplicate_is_deleted_and_live_id_is_kept(self) -> None:
+        existing = [
+            {
+                "id": 5143,
+                "knesset_position_id": 34586,
+                "person_id": 6230,
+                "government_id": 77,
+                "office_id": 2002,
+                "start_date": "2026-12-10",
+                "end_date": None,
+                "duty_desc": "סגנית שרה במשרד האוצר",
+                "position_type_id": None,
+            },
+            {
+                "id": 5147,
+                "knesset_position_id": 34611,
+                "person_id": 6230,
+                "government_id": 77,
+                "office_id": 2002,
+                "start_date": "2026-12-10",
+                "end_date": None,
+                "duty_desc": "סגנית שרה במשרד האוצר",
+                "position_type_id": 285080,
+            },
+        ]
+        plan = plan_appointment_sync(
+            [_deputy()],
+            existing,
+            complete_feed=True,
+            **self.maps,
+        )
+        self.assertEqual(plan.delete_ids, [5143])
+        self.assertEqual(plan.inserts, [])
+        self.assertEqual(plan.updates[0]["knesset_position_id"], 34611)
+        self.assertEqual(plan.retargets, [])
+
+    def test_new_position_id_retargets_the_stored_appointment(self) -> None:
+        existing = [
+            {
+                "id": 5143,
+                "knesset_position_id": 34586,
+                "person_id": 6230,
+                "government_id": 77,
+                "office_id": 2002,
+                "start_date": "2026-12-10",
+                "end_date": None,
+                "duty_desc": "סגנית שרה במשרד האוצר",
+                "position_type_id": None,
+            }
+        ]
+        plan = plan_appointment_sync(
+            [_deputy()],
+            existing,
+            complete_feed=True,
+            **self.maps,
+        )
+        self.assertEqual(plan.inserts, [])
+        self.assertEqual(plan.delete_ids, [])
+        self.assertEqual(plan.retargets[0][0], 5143)
+        self.assertEqual(plan.retargets[0][1]["knesset_position_id"], 34611)
+        self.assertEqual(plan.retargets[0][1]["position_type_id"], 285080)
+
+    def test_open_appointment_remains_after_duplicate_cleanup(self) -> None:
+        existing = [
+            {
+                "id": 5143,
+                "knesset_position_id": 34586,
+                "person_id": 6230,
+                "government_id": 77,
+                "office_id": 2002,
+                "start_date": "2026-12-10",
+                "end_date": None,
+                "duty_desc": "סגנית שרה במשרד האוצר",
+                "position_type_id": None,
+            },
+            {
+                "id": 5147,
+                "knesset_position_id": 34611,
+                "person_id": 6230,
+                "government_id": 77,
+                "office_id": 2002,
+                "start_date": "2026-12-10",
+                "end_date": None,
+                "duty_desc": "סגנית שרה במשרד האוצר",
+                "position_type_id": 285080,
+            },
+        ]
+        plan = plan_appointment_sync(
+            [_deputy()],
+            existing,
+            complete_feed=True,
+            **self.maps,
+        )
+        remaining_open = [
+            row
+            for row in existing
+            if row["id"] not in plan.delete_ids and row["end_date"] is None
+        ]
+        self.assertEqual(len(remaining_open), 1)
+        self.assertEqual(remaining_open[0]["id"], 5147)
 
 
 if __name__ == "__main__":

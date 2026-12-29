@@ -328,6 +328,105 @@ def bridge_member_people(
 
 
 @dataclass(frozen=True)
+class IncomingPerson:
+    knesset_person_id: int
+    full_name: str | None = None
+    gender: str | None = None
+    birth_date: str | None = None
+
+
+@dataclass(frozen=True)
+class StoredPerson:
+    person_id: int
+    full_name: str | None = None
+    knesset_person_id: int | None = None
+    gender: str | None = None
+    birth_date: str | None = None
+    is_election_candidate: bool = False
+
+
+def _calendar_day(value: str | None) -> str | None:
+    if not value:
+        return None
+    text = str(value).strip()
+    if len(text) >= 10 and text[4] == "-" and text[7] == "-":
+        return text[:10]
+    return text or None
+
+
+def _optional_equal(left: str | None, right: str | None) -> bool:
+    if not left or not right:
+        return True
+    return left == right
+
+
+def plan_candidate_person_links(
+    incoming: list[IncomingPerson],
+    stored: list[StoredPerson],
+) -> dict[int, int]:
+    """Attach a new OData PersonID to one existing election-candidate row.
+
+    People sync used to insert whenever `knesset_person_id` was missing, even
+    when the 2026 list already had that person under the same name. A link is
+    made only when the normalized name is unique across every stored people
+    row, unique among new OData people, the stored row has no Knesset id, and
+    it is an election candidate. Token / middle-name matches are not enough.
+    Two different Knesset ids are never treated as the same person (אלי כהן).
+    Gender or birth date, when both sides have a value, must agree.
+    """
+    stored_by_kpid = {
+        person.knesset_person_id: person
+        for person in stored
+        if person.knesset_person_id is not None
+    }
+    names: dict[str, list[StoredPerson]] = {}
+    for person in stored:
+        key = person_name_key(person.full_name)
+        if key:
+            names.setdefault(key, []).append(person)
+
+    new_incoming = [
+        person
+        for person in incoming
+        if person.knesset_person_id not in stored_by_kpid
+    ]
+    incoming_by_name: dict[str, list[IncomingPerson]] = {}
+    for person in new_incoming:
+        key = person_name_key(person.full_name)
+        if key:
+            incoming_by_name.setdefault(key, []).append(person)
+
+    links: dict[int, int] = {}
+    claimed: dict[int, int] = {}
+    for person in new_incoming:
+        key = person_name_key(person.full_name)
+        if not key:
+            continue
+        if len(incoming_by_name.get(key, [])) != 1:
+            continue
+        hits = names.get(key, [])
+        if len(hits) != 1:
+            continue
+        candidate = hits[0]
+        if candidate.knesset_person_id is not None:
+            continue
+        if not candidate.is_election_candidate:
+            continue
+        if not _optional_equal(person.gender, candidate.gender):
+            continue
+        if not _optional_equal(
+            _calendar_day(person.birth_date),
+            _calendar_day(candidate.birth_date),
+        ):
+            continue
+        if candidate.person_id in claimed:
+            continue
+        links[person.knesset_person_id] = candidate.person_id
+        claimed[candidate.person_id] = person.knesset_person_id
+    return links
+
+
+@dataclass(frozen=True)
 class FactionRef:
     id: int
     name: str | None = None

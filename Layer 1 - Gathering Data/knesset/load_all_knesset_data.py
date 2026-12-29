@@ -63,13 +63,16 @@ from record_pipeline_run import record_pipeline_run  # noqa: E402
 
 from current_knesset import database_active_knesset_number  # noqa: E402
 from knesset_term import (  # noqa: E402
+    IncomingPerson,
     MembershipFactionState,
+    StoredPerson,
     active_flags_for_knesset_rows,
     current_knesset_numbers,
     knesset_numbers_to_deactivate,
     official_conflicts,
     official_faction_by_person_knesset,
     official_factions_for_existing_memberships,
+    plan_candidate_person_links,
     plan_official_faction_writes,
     resolve_mk_odata_faction_ids,
     select_current_knesset_number,
@@ -93,6 +96,7 @@ from government_sync import (  # noqa: E402
     POSITION_TYPE_COLUMN,
     appointment_payload,
     current_government_numbers,
+    plan_appointment_sync,
     plan_government_sync,
     plan_office_writes,
     prepare_office_writes,
@@ -413,6 +417,26 @@ def upsert(
     }
 
 
+def _paginate(sb: Client, table: str, columns: str) -> list[dict]:
+    rows: list[dict] = []
+    page_size = 1000
+    offset = 0
+    while True:
+        batch = (
+            sb.table(table)
+            .select(columns)
+            .range(offset, offset + page_size - 1)
+            .execute()
+            .data
+            or []
+        )
+        rows.extend(batch)
+        if len(batch) < page_size:
+            break
+        offset += page_size
+    return rows
+
+
 def load_id_map(sb: Client, table: str, key_col: str) -> dict:
     """
     Return {key_col_value → supabase id} for every row in the table.
@@ -526,6 +550,10 @@ def sync_people(sb: Client, rows: list[dict] | None = None) -> dict[int, int]:
 
     Pass `rows` for an incremental batch. Omitting it pulls the full entity
     (UI stages). People absent from a batch are not marked inactive.
+
+    A PersonID that is not stored yet is written onto an existing election
+    candidate row when the normalized name is unique in `people`. Ambiguous
+    names insert a new row. A missing BirthDate does not clear a stored date.
     """
     log.info("── syncing people ──")
     raw = fetch_odata("KNS_Person") if rows is None else rows
@@ -551,7 +579,67 @@ def sync_people(sb: Client, rows: list[dict] | None = None) -> dict[int, int]:
         )
 
     existing_keys = set(load_id_map(sb, "people", "knesset_person_id").keys())
+    stored_people = _paginate(
+        sb, "people", "id, full_name, knesset_person_id, gender, birth_date"
+    )
+    candidate_ids = {
+        int(row["person_id"])
+        for row in _paginate(sb, "election_candidates", "person_id")
+        if row.get("person_id") is not None
+    }
+    links = plan_candidate_person_links(
+        [
+            IncomingPerson(
+                knesset_person_id=int(row["knesset_person_id"]),
+                full_name=row.get("full_name"),
+                gender=row.get("gender"),
+                birth_date=row.get("birth_date"),
+            )
+            for row in rows
+        ],
+        [
+            StoredPerson(
+                person_id=int(person["id"]),
+                full_name=person.get("full_name"),
+                knesset_person_id=(
+                    int(person["knesset_person_id"])
+                    if person.get("knesset_person_id") is not None
+                    else None
+                ),
+                gender=person.get("gender"),
+                birth_date=person.get("birth_date"),
+                is_election_candidate=int(person["id"]) in candidate_ids,
+            )
+            for person in stored_people
+            if person.get("id") is not None
+        ],
+    )
+    linked = 0
+    payload_by_kpid = {int(row["knesset_person_id"]): row for row in rows}
+    for kpid, person_id in links.items():
+        payload = dict(payload_by_kpid[kpid])
+        if payload.get("birth_date") is None:
+            payload.pop("birth_date", None)
+        sb.table("people").update(payload).eq("id", person_id).execute()
+        existing_keys.add(kpid)
+        linked += 1
+        log.info(
+            "  linked OData PersonID %s to existing candidate people.id %s (%s)",
+            kpid,
+            person_id,
+            payload.get("full_name"),
+        )
+    if linked:
+        log.info("  people: linked %d new Knesset ids onto candidate rows", linked)
+
+    # KNS_Person currently publishes no BirthDate. Writing null would erase a
+    # date already stored on the candidate row after a link, or on any MK.
+    for row in rows:
+        if row.get("birth_date") is None:
+            row.pop("birth_date", None)
+
     stats = upsert(sb, "people", rows, "knesset_person_id", existing_keys)
+    stats["linked_candidates"] = linked
     return load_id_map(sb, "people", "knesset_person_id"), stats
 
 
@@ -857,7 +945,9 @@ def sync_positions(
     """
     Writes KNS_PersonToPosition to both:
       - knesset_memberships  (rows where PositionID in MK_POSITION_IDS)
-      - minister_appointments (rows where GovernmentNum and GovMinistryID are set)
+      - minister_appointments (rows where GovernmentNum and GovMinistryID are set).
+        Identical appointments reissued under a new PersonToPositionID are kept
+        as one row.
 
     Verified fields: PersonToPositionID · PersonID · PositionID · KnessetNum
                      StartDate · FinishDate · GovMinistryID · FactionID
@@ -1117,13 +1207,23 @@ def sync_positions(
     min_positions = [r for r in positions if r.get("GovernmentNum") is not None and r.get("GovMinistryID") is not None]
     log.info("  ministerial positions: %d", len(min_positions))
 
-    appointment_existing = set(
-        load_id_map(sb, "minister_appointments", "knesset_position_id").keys()
+    appointment_columns = (
+        "id, knesset_position_id, person_id, government_id, office_id, "
+        "start_date, end_date, duty_desc, is_current"
     )
     has_position_type_col = manual_column_ready(
         sb, "minister_appointments", POSITION_TYPE_COLUMN
     )
-    appointment_rows, skipped = [], 0
+    if has_position_type_col:
+        appointment_columns += ", position_type_id"
+    existing_appointments = _paginate(sb, "minister_appointments", appointment_columns)
+    appointment_existing = {
+        row["knesset_position_id"]
+        for row in existing_appointments
+        if row.get("knesset_position_id") is not None
+    }
+    skipped = 0
+    mapped_positions = []
     for r in min_positions:
         person_id = people_map.get(r.get("PersonID"))
         gov_id    = gov_map.get(r.get("GovernmentNum"))  # ← GovernmentNum, NOT GovNum
@@ -1131,26 +1231,49 @@ def sync_positions(
         if not person_id or not gov_id or not office_id:
             skipped += 1
             continue
-        position_id = r.get("PersonToPositionID")
-        appointment_rows.append(
-            appointment_payload(
-                r,
-                person_id=person_id,
-                government_id=gov_id,
-                office_id=office_id,
-                is_new=position_id not in appointment_existing,
-                has_position_type_col=has_position_type_col,
-            )
-        )
+        mapped_positions.append(r)
     if skipped:
         log.warning("  minister_appointments: skipped %d unmapped rows", skipped)
+    appointment_plan = plan_appointment_sync(
+        mapped_positions,
+        existing_appointments,
+        people_map=people_map,
+        gov_map=gov_map,
+        office_map=office_map,
+        has_position_type_col=has_position_type_col,
+        complete_feed=expect_members,
+    )
     appointment_stats = upsert(
         sb,
         "minister_appointments",
-        appointment_rows,
+        appointment_plan.inserts + appointment_plan.updates,
         "knesset_position_id",
         appointment_existing,
     )
+    retargeted = 0
+    for appointment_id, payload in appointment_plan.retargets:
+        write = {key: value for key, value in payload.items()}
+        sb.table("minister_appointments").update(write).eq("id", appointment_id).execute()
+        retargeted += 1
+        log.info(
+            "  minister_appointments: retargeted id %s to PersonToPositionID %s",
+            appointment_id,
+            payload.get("knesset_position_id"),
+        )
+    deleted = 0
+    for appointment_id in appointment_plan.delete_ids:
+        sb.table("minister_appointments").delete().eq("id", appointment_id).execute()
+        deleted += 1
+        log.info(
+            "  minister_appointments: removed identical duplicate id %s",
+            appointment_id,
+        )
+    appointment_stats["retargeted"] = retargeted
+    appointment_stats["deleted_duplicates"] = deleted
+    if retargeted or deleted:
+        appointment_stats["upserted"] = (
+            appointment_stats.get("upserted", 0) + retargeted
+        )
 
     return {
         "knesset_memberships": membership_stats,

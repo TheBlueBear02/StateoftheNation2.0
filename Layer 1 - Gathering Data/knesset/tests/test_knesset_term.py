@@ -16,9 +16,12 @@ from knesset_term import (  # noqa: E402
     FactionRef,
     MembershipFactionState,
     PartyRef,
+    IncomingPerson,
     PersonName,
+    StoredPerson,
     active_flags_for_knesset_rows,
     bridge_member_people,
+    plan_candidate_person_links,
     current_knesset_numbers,
     evaluate_consistency,
     knesset_image_folder_candidates,
@@ -142,6 +145,48 @@ class NameMatchTests(unittest.TestCase):
         self.assertEqual(bridge.member_to_candidate, {1: 10})
         self.assertEqual(bridge.kpid_conflicts, 1)
         self.assertGreaterEqual(bridge.ambiguous, 1)
+
+    def test_new_mk_links_only_an_unambiguous_candidate_row(self) -> None:
+        stored = [
+            StoredPerson(5983, "רון ברקאי", None, "זכר", "1943-10-31", True),
+            StoredPerson(5995, "אמיר סטרוגו", None, "זכר", None, True),
+            StoredPerson(2505, "אלי כהן", 755, "זכר", None, True),
+            StoredPerson(3348, "אלי כהן", None, "זכר", None, True),
+        ]
+        links = plan_candidate_person_links(
+            [
+                IncomingPerson(31004, "רון ברקאי", "זכר", None),
+                IncomingPerson(31005, "אמיר סטרוגו", "זכר", None),
+                IncomingPerson(39999, "אלי כהן", "זכר", None),
+            ],
+            stored,
+        )
+        self.assertEqual(links, {31004: 5983, 31005: 5995})
+
+    def test_candidate_link_skips_token_match_and_birth_date_conflict(self) -> None:
+        stored = [
+            StoredPerson(1, "דבורה שריפיאן בכר", None, "נקבה", None, True),
+            StoredPerson(2, "רון ברקאי", None, "זכר", "1943-10-31", True),
+        ]
+        links = plan_candidate_person_links(
+            [
+                IncomingPerson(10, "דבורה בכר", "נקבה", None),
+                IncomingPerson(11, "רון ברקאי", "זכר", "1950-01-01"),
+            ],
+            stored,
+        )
+        self.assertEqual(links, {})
+
+    def test_two_new_people_with_the_same_name_are_not_linked(self) -> None:
+        stored = [StoredPerson(7, "דוד פטר", None, "זכר", None, True)]
+        links = plan_candidate_person_links(
+            [
+                IncomingPerson(20, "דוד פטר", "זכר", None),
+                IncomingPerson(21, "דוד פטר", "זכר", None),
+            ],
+            stored,
+        )
+        self.assertEqual(links, {})
 
     def test_linked_current_faction_wins_over_name(self) -> None:
         factions = [
