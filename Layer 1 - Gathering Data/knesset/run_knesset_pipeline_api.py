@@ -325,7 +325,8 @@ def run_stage(sb, stage: int) -> tuple[str, str, dict, dict | None]:
         return STAGE_LABELS[stage], "סנכרון ממשלות הושלם", summary, None
 
     if stage == 6:
-        positions = sync.fetch_odata("KNS_PersonToPosition")
+        fetch_meta: dict = {}
+        positions = sync.fetch_odata("KNS_PersonToPosition", fetch_meta=fetch_meta)
         gov_map, gov_stats = sync.sync_governments(sb, positions, knesset_map)
         before = snapshot_knesset_positions(sb)
         position_stats = sync.sync_positions(
@@ -336,6 +337,7 @@ def run_stage(sb, stage: int) -> tuple[str, str, dict, dict | None]:
             gov_map,
             office_map,
             positions,
+            complete_feed=(fetch_meta.get("source") or "odata") == "odata",
         )
         after = snapshot_knesset_positions(sb)
         changes = diff_knesset_positions(before, after)

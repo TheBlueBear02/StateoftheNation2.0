@@ -72,6 +72,7 @@ from knesset_term import (  # noqa: E402
     official_conflicts,
     official_faction_by_person_knesset,
     official_factions_for_existing_memberships,
+    person_sync_payload,
     plan_candidate_person_links,
     plan_official_faction_writes,
     resolve_mk_odata_faction_ids,
@@ -318,6 +319,7 @@ def load_existing_rows(
         rows = (
             sb.table(table)
             .select(select_cols)
+            .order("id")
             .range(offset, offset + page_size - 1)
             .execute()
             .data
@@ -425,6 +427,7 @@ def _paginate(sb: Client, table: str, columns: str) -> list[dict]:
         batch = (
             sb.table(table)
             .select(columns)
+            .order("id")
             .range(offset, offset + page_size - 1)
             .execute()
             .data
@@ -554,6 +557,8 @@ def sync_people(sb: Client, rows: list[dict] | None = None) -> dict[int, int]:
     A PersonID that is not stored yet is written onto an existing election
     candidate row when the normalized name is unique in `people`. Ambiguous
     names insert a new row. A missing BirthDate does not clear a stored date.
+    Null OData fields are omitted so a candidate photo or other stored value
+    is not overwritten.
     """
     log.info("── syncing people ──")
     raw = fetch_odata("KNS_Person") if rows is None else rows
@@ -617,9 +622,7 @@ def sync_people(sb: Client, rows: list[dict] | None = None) -> dict[int, int]:
     linked = 0
     payload_by_kpid = {int(row["knesset_person_id"]): row for row in rows}
     for kpid, person_id in links.items():
-        payload = dict(payload_by_kpid[kpid])
-        if payload.get("birth_date") is None:
-            payload.pop("birth_date", None)
+        payload = person_sync_payload(payload_by_kpid[kpid])
         sb.table("people").update(payload).eq("id", person_id).execute()
         existing_keys.add(kpid)
         linked += 1
@@ -634,9 +637,8 @@ def sync_people(sb: Client, rows: list[dict] | None = None) -> dict[int, int]:
 
     # KNS_Person currently publishes no BirthDate. Writing null would erase a
     # date already stored on the candidate row after a link, or on any MK.
-    for row in rows:
-        if row.get("birth_date") is None:
-            row.pop("birth_date", None)
+    # The same rule applies to gender, email, and any other null OData field.
+    rows = [person_sync_payload(row) for row in rows]
 
     stats = upsert(sb, "people", rows, "knesset_person_id", existing_keys)
     stats["linked_candidates"] = linked
@@ -940,14 +942,15 @@ def sync_positions(
     positions: list[dict] | None = None,
     *,
     expect_members: bool = True,
+    complete_feed: bool | None = None,
     faction_lookup_positions: list[dict] | None = None,
 ) -> dict:
     """
     Writes KNS_PersonToPosition to both:
       - knesset_memberships  (rows where PositionID in MK_POSITION_IDS)
       - minister_appointments (rows where GovernmentNum and GovMinistryID are set).
-        Identical appointments reissued under a new PersonToPositionID are kept
-        as one row.
+        A leftover appointment is removed only on a complete OData feed, and
+        only when its PersonToPositionID is gone and a live replacement exists.
 
     Verified fields: PersonToPositionID · PersonID · PositionID · KnessetNum
                      StartDate · FinishDate · GovMinistryID · FactionID
@@ -965,9 +968,14 @@ def sync_positions(
     should pass the IsCurrent-merged feed so faction-member updates still land
     when the MK seat row is absent from the watermark batch.
     """
+    fetched_source = "odata"
     if positions is None:
         log.info("── fetching KNS_PersonToPosition (shared for memberships + appointments) ──")
-        positions = fetch_odata("KNS_PersonToPosition")
+        fetch_meta: dict = {}
+        positions = fetch_odata("KNS_PersonToPosition", fetch_meta=fetch_meta)
+        fetched_source = str(fetch_meta.get("source") or "odata")
+    if complete_feed is None:
+        complete_feed = expect_members and fetched_source == "odata"
     if faction_lookup_positions is None:
         faction_lookup_positions = positions
     log.info("  total positions: %d", len(positions))
@@ -1241,7 +1249,7 @@ def sync_positions(
         gov_map=gov_map,
         office_map=office_map,
         has_position_type_col=has_position_type_col,
-        complete_feed=expect_members,
+        complete_feed=complete_feed,
     )
     appointment_stats = upsert(
         sb,
@@ -1265,7 +1273,7 @@ def sync_positions(
         sb.table("minister_appointments").delete().eq("id", appointment_id).execute()
         deleted += 1
         log.info(
-            "  minister_appointments: removed identical duplicate id %s",
+            "  minister_appointments: removed leftover id %s whose PersonToPositionID is gone",
             appointment_id,
         )
     appointment_stats["retargeted"] = retargeted
@@ -1399,6 +1407,20 @@ def pull_entity(entity: str, run: SyncRun) -> tuple[list[dict], FetchPlan]:
     run.records.append(_FetchRecord(plan, source, len(rows), nxt))
     log.info("  %s: %d rows via %s (%s)", entity, len(rows), source, plan.mode)
     return rows, plan
+
+
+def positions_complete_feed(run: SyncRun, plan: FetchPlan) -> bool:
+    """True only for a full official OData position fetch.
+
+    Incremental batches and Hasadna fallbacks are not evidence that a stored
+    PersonToPositionID is gone from the Knesset API.
+    """
+    if plan.mode != "full":
+        return False
+    for rec in reversed(run.records):
+        if rec.plan.entity == "KNS_PersonToPosition":
+            return rec.source == "odata"
+    return False
 
 
 def positions_government_feed(rows: list[dict], plan: FetchPlan) -> GovernmentFeed:
@@ -1538,6 +1560,7 @@ def sync_all(sb: Client, run: SyncRun) -> dict:
         office_map,
         positions,
         expect_members=pos_plan.mode == "full",
+        complete_feed=positions_complete_feed(run, pos_plan),
         faction_lookup_positions=feed.rows,
     )
     run.commit(pos_plan.resource)
@@ -1662,6 +1685,7 @@ def main():
                     office_map,
                     positions,
                     expect_members=pos_plan.mode == "full",
+                    complete_feed=positions_complete_feed(run, pos_plan),
                     faction_lookup_positions=feed.rows,
                 )
                 run.commit(office_plan.resource)

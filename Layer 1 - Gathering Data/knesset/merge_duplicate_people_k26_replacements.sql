@@ -3,9 +3,13 @@
 --
 -- Run in the Supabase SQL editor (postgres role). Do not run as the anon key.
 --
--- The file is one transaction that ends in ROLLBACK. The first run is a preview:
--- read every result grid, then change the final ROLLBACK to COMMIT and run it
--- again. A second COMMIT is a no-op once the candidate rows are gone.
+-- The file is one transaction that ends in ROLLBACK. The first run is a preview.
+-- The Supabase SQL editor shows one result grid: the last statement that
+-- returned rows. ROLLBACK returns no rows, so that preview SELECT stays
+-- visible. Earlier statements in this file do not appear as extra grids.
+-- Run the whole file, read that one grid, then change the final ROLLBACK to
+-- COMMIT and run it again. A second COMMIT is a no-op once the candidate
+-- rows are gone. A guard exception shows an error and no grid.
 --
 -- Pairs (keep the MK row, copy enrichment off the candidate, then delete the
 -- candidate row):
@@ -123,9 +127,9 @@ BEGIN
 END;
 $$;
 
--- Preview 1. Pairs that will be merged, and fields copied onto the MK row.
-SELECT 'merge' AS action,
-       pair.mk_person_id,
+-- Capture the preview before writes. The editor will show only the final SELECT.
+CREATE TEMP TABLE preview_pairs AS
+SELECT pair.mk_person_id,
        mk.full_name AS mk_name,
        mk.knesset_person_id,
        pair.candidate_person_id,
@@ -140,25 +144,20 @@ SELECT 'merge' AS action,
          CASE WHEN mk.wikipedia_url IS NULL AND cand.wikipedia_url IS NOT NULL THEN 'wikipedia_url' END,
          CASE WHEN mk.wikidata_id IS NULL AND cand.wikidata_id IS NOT NULL THEN 'wikidata_id' END
        ) AS copy_onto_mk,
+       mk.image_url AS mk_image_url,
+       cand.image_url AS candidate_image_url,
        mk.birth_date AS mk_birth_date,
        cand.birth_date AS candidate_birth_date,
        mk.wikidata_id AS mk_wikidata_id,
-       cand.wikidata_id AS candidate_wikidata_id,
-       mk.wikipedia_url AS mk_wikipedia_url,
-       cand.wikipedia_url AS candidate_wikipedia_url
+       cand.wikidata_id AS candidate_wikidata_id
 FROM merge_pairs pair
 JOIN public.people mk ON mk.id = pair.mk_person_id
 JOIN public.people cand ON cand.id = pair.candidate_person_id
 WHERE NOT EXISTS (
   SELECT 1 FROM already_merged done WHERE done.mk_person_id = pair.mk_person_id
-)
-ORDER BY pair.mk_person_id;
+);
 
-SELECT 'already_merged' AS action, mk_person_id, candidate_person_id, expected_name
-FROM already_merged
-ORDER BY mk_person_id;
-
--- Preview 2. Foreign-key rows that will move from the candidate id to the MK id.
+CREATE TEMP TABLE preview_fks AS
 SELECT pair.candidate_person_id,
        pair.mk_person_id,
        (SELECT count(*) FROM public.knesset_memberships WHERE person_id = pair.candidate_person_id) AS memberships,
@@ -171,8 +170,7 @@ SELECT pair.candidate_person_id,
 FROM merge_pairs pair
 WHERE NOT EXISTS (
   SELECT 1 FROM already_merged done WHERE done.mk_person_id = pair.mk_person_id
-)
-ORDER BY pair.mk_person_id;
+);
 
 -- Stop before any delete if production has a people foreign key this script
 -- does not repoint. Composite keys are unexpected and also stop the script.
@@ -323,10 +321,43 @@ BEGIN
 END;
 $$;
 
--- What COMMIT would leave behind. Still rolled back until the last line changes.
+-- One grid for the SQL editor. COMMIT would leave the remaining counts below.
+-- The following ROLLBACK does not hide this result.
 SELECT
-  (SELECT count(*) FROM merge_pairs) AS pairs_in_this_run,
+  (SELECT count(*) FROM preview_pairs) AS pairs_to_merge,
   (SELECT count(*) FROM already_merged) AS already_merged,
+  (
+    SELECT string_agg(
+             format(
+               '%s %s→%s copy [%s] image mk=%s cand=%s',
+               mk_name,
+               candidate_person_id,
+               mk_person_id,
+               coalesce(nullif(copy_onto_mk, ''), 'none'),
+               coalesce(mk_image_url, 'null'),
+               coalesce(candidate_image_url, 'null')
+             ),
+             '; ' ORDER BY mk_person_id
+           )
+    FROM preview_pairs
+  ) AS pair_details,
+  (
+    SELECT string_agg(
+             format(
+               'cand %s memberships=%s appointments=%s list=%s committees=%s transcripts=%s attendance=%s dream=%s',
+               candidate_person_id,
+               memberships,
+               appointments,
+               election_candidates,
+               committee_memberships,
+               transcript_parts,
+               attendance,
+               dream_cabinet_picks
+             ),
+             '; ' ORDER BY mk_person_id
+           )
+    FROM preview_fks
+  ) AS fk_counts,
   (
     SELECT count(*)
     FROM public.people
@@ -344,5 +375,5 @@ SELECT
     WHERE listed.person_id IN (6360, 6361)
   ) AS list_rows_on_mk_ids;
 
--- Preview run. Change ROLLBACK to COMMIT after the grids look right.
+-- Preview run. Change ROLLBACK to COMMIT after the grid looks right.
 ROLLBACK;

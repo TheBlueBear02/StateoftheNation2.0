@@ -35,6 +35,7 @@ from knesset_term import (  # noqa: E402
     official_factions_for_existing_memberships,
     person_names_match,
     person_party_map,
+    person_sync_payload,
     pick_faction_id_from_member_rows,
     plan_official_faction_writes,
     resolve_mk_odata_faction_ids,
@@ -466,6 +467,28 @@ class FactionPlanTests(unittest.TestCase):
         self.assertEqual(locked["knesset_person_id"], 10)
         self.assertEqual(locked["gender"], "זכר")
         self.assertTrue(locked["is_current"])
+
+    def test_person_sync_payload_omits_nulls_and_keeps_identity(self) -> None:
+        payload = person_sync_payload(
+            {
+                "knesset_person_id": 31004,
+                "full_name": "רון ברקאי",
+                "gender": None,
+                "birth_date": None,
+                "email": None,
+                "is_current": True,
+            }
+        )
+        self.assertEqual(
+            payload,
+            {
+                "knesset_person_id": 31004,
+                "full_name": "רון ברקאי",
+                "is_current": True,
+            },
+        )
+        self.assertNotIn("image_url", payload)
+        self.assertNotIn("manual_fields", payload)
 
     def test_person_on_two_lists_is_ambiguous(self) -> None:
         chosen, ambiguous = person_party_map([(1, 10, 1), (1, 11, 4), (2, 10, 2)])

@@ -2,9 +2,13 @@
 --
 -- Run in the Supabase SQL editor (postgres role). Do not run as the anon key.
 --
--- The file is one transaction that ends in ROLLBACK. The first run is a preview:
--- read the result grids, then change the final ROLLBACK to COMMIT and run again.
--- A second COMMIT is a no-op once id 5143 is gone.
+-- The file is one transaction that ends in ROLLBACK. The first run is a preview.
+-- The Supabase SQL editor shows one result grid: the last statement that
+-- returned rows. ROLLBACK returns no rows, so that preview SELECT stays
+-- visible. Earlier statements in this file do not appear as extra grids.
+-- Run the whole file, read that one grid, then change the final ROLLBACK to
+-- COMMIT and run again. A second COMMIT is a no-op once id 5143 is gone.
+-- A guard exception shows an error and no grid.
 --
 -- Cause: on 14 Dec 2026 the pipeline stored KNS_PersonToPosition 34586 as
 -- minister_appointments.id 5143 (position_type_id null). On 16 Dec the Knesset
@@ -105,19 +109,15 @@ BEGIN
 END;
 $$;
 
-SELECT 'keep' AS action, appointment.*
+CREATE TEMP TABLE preview_keep AS
+SELECT appointment.*
 FROM public.minister_appointments appointment
 JOIN duplicate_appointment spec ON spec.keep_id = appointment.id;
 
-SELECT 'drop' AS action, appointment.*
-FROM public.minister_appointments appointment
-JOIN duplicate_appointment spec ON spec.drop_id = appointment.id;
-
+CREATE TEMP TABLE preview_drop AS
 SELECT appointment.*
 FROM public.minister_appointments appointment
-JOIN duplicate_appointment spec ON spec.person_id = appointment.person_id
-WHERE appointment.government_id = spec.government_id
-ORDER BY appointment.id;
+JOIN duplicate_appointment spec ON spec.drop_id = appointment.id;
 
 DELETE FROM public.minister_appointments appointment
 USING duplicate_appointment spec
@@ -131,7 +131,16 @@ WHERE appointment.id = spec.drop_id
       AND keep_row.end_date IS NULL
   );
 
+-- One grid for the SQL editor. COMMIT would leave the remaining counts below.
+-- The following ROLLBACK does not hide this result.
 SELECT
+  (SELECT id FROM preview_keep) AS keep_id,
+  (SELECT knesset_position_id FROM preview_keep) AS keep_position_id,
+  (SELECT position_type_id FROM preview_keep) AS keep_position_type_id,
+  (SELECT duty_desc FROM preview_keep) AS keep_duty_desc,
+  (SELECT id FROM preview_drop) AS drop_id,
+  (SELECT knesset_position_id FROM preview_drop) AS drop_position_id,
+  (SELECT position_type_id FROM preview_drop) AS drop_position_type_id,
   (SELECT count(*) FROM public.minister_appointments WHERE id = 5143) AS drop_row_remaining,
   (SELECT count(*) FROM public.minister_appointments WHERE id = 5147 AND end_date IS NULL) AS keep_row_open,
   (
@@ -145,5 +154,5 @@ SELECT
       AND end_date IS NULL
   ) AS identical_open_rows_after;
 
--- Preview run. Change ROLLBACK to COMMIT after the grids look right.
+-- Preview run. Change ROLLBACK to COMMIT after the grid looks right.
 ROLLBACK;

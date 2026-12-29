@@ -488,6 +488,25 @@ def strip_locked_person_fields(row: dict, locked: set[str]) -> dict:
     return {key: value for key, value in row.items() if key not in blocked}
 
 
+def person_sync_payload(row: dict) -> dict:
+    """OData person fields that are safe to write onto an existing people row.
+
+    Null values are omitted so a stored photo, manual field, gender, email,
+    name, or birth date is not cleared. `knesset_person_id` and `is_current`
+    stay even when other fields are missing. The person sync does not send
+    `image_url`, `manual_fields`, or the enrichment columns.
+    """
+    kept: dict = {}
+    for key, value in row.items():
+        if key in {"knesset_person_id", "is_current"}:
+            kept[key] = value
+            continue
+        if value is None:
+            continue
+        kept[key] = value
+    return kept
+
+
 def person_image_is_manual(manual_fields: object) -> bool:
     if isinstance(manual_fields, (list, tuple, set)):
         return "image_url" in manual_fields
