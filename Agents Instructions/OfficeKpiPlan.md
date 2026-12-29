@@ -74,8 +74,8 @@ nightly cron → planner (what's due tonight?) → group by source
 - [ ] 1–2 weeks of nightly runs in `--dry-run`; review the plans and diffs
 
 ### 7. Production
-- [ ] Go live: set repo variable `OFFICE_KPI_LIVE=true` (scheduled runs are dry-run until then), API sources only
+- [ ] Go live: set repo variable `OFFICE_KPI_LIVE=true` (scheduled runs are dry-run until then)
 - [ ] Watch the nightly issue and run log for 2 weeks
-- [ ] Enable document sources (`OFFICE_KPI_DOCUMENTS=true`); review all PDF values
+- [x] Document sources run in the Action (`OFFICE_KPI_DOCUMENTS: 'true'` in the workflow); review PDF values
 - [ ] Tune release windows from run history
 - [x] Update `Database.md`, `PiplinesPage.md`

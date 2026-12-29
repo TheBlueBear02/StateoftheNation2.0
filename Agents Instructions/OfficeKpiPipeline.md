@@ -348,6 +348,8 @@ This replaces the `last_checked_at` / `next_expected_at` columns proposed on `in
 
 #### Workflow
 
+The live file is `.github/workflows/office-kpi-pipeline.yml`. GitHub rejects a workflow whose `env` block repeats a key, so each name is written once. `OFFICE_KPI_DOCUMENTS: 'true'` turns on every source in `documents.yaml`. Writes stay off until the repo variable `OFFICE_KPI_LIVE` is `true`; otherwise the run step adds `--dry-run`. Merging a fix to `main` does not start a run: the workflow triggers on the nightly cron (`0 23 * * *`, 23:00 UTC) and on **Run workflow**.
+
 ```yaml
 name: office-kpi-pipeline
 on:
@@ -355,9 +357,10 @@ on:
     - cron: '0 23 * * *'      # 02:00 Israel (summer) — after most gov sites publish, before morning traffic
   workflow_dispatch:
     inputs:
-      index:   { description: 'Only this index_id (ignores windows)', required: false }
-      force:   { description: 'Check all indexes regardless of windows', type: boolean, default: false }
-      dry_run: { description: 'Plan + extract, write nothing', type: boolean, default: false }
+      index:   { description: 'Only this registry key (ignores release windows)', required: false }
+      force:   { description: 'Check every index that has an adapter', type: boolean, default: false }
+      dry_run: { description: 'Plan + fetch + validate, write nothing', type: boolean, default: false }
+      date:    { description: 'Pretend today is YYYY-MM-DD (use with dry run)', required: false }
 concurrency: { group: office-kpi-pipeline, cancel-in-progress: false }
 jobs:
   run:
@@ -366,21 +369,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: { python-version: '3.13', cache: pip }
-      - run: pip install -r requirements.txt && python -m playwright install --with-deps chromium
+        with: { python-version: '3.13' }
+      - run: pip install -r requirements.txt
         working-directory: 'Layer 1 - Gathering Data/Offices'
-      - run: >
-          python run_office_kpi_pipeline.py
-          ${{ inputs.index && format('--index {0}', inputs.index) || '' }}
-          ${{ inputs.force && '--force' || '' }}
-          ${{ inputs.dry_run && '--dry-run' || '' }}
+      - run: python -m playwright install --with-deps chromium   # continue-on-error
+        working-directory: 'Layer 1 - Gathering Data/Offices'
+      - run: python -m pytest -q tests
+        working-directory: 'Layer 1 - Gathering Data/Offices'
+      - run: python run_office_kpi_pipeline.py …
         working-directory: 'Layer 1 - Gathering Data/Offices'
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OFFICE_KPI_DOCUMENTS: 'true'
           PIPELINE_RUN_SOURCE: github-actions
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # for the single "needs attention" issue
 ```
 
 For debugging, the same command runs locally: `python run_office_kpi_pipeline.py --plan-only` prints tonight's plan with the reason for each index, and `--date 2026-10-15` simulates the planner on another day.
