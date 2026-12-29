@@ -13,9 +13,11 @@ from government_sync import (  # noqa: E402
     aggregate_governments,
     appointment_payload,
     current_government_numbers,
+    plan_appointment_sync,
     plan_government_sync,
     plan_office_writes,
     prepare_office_writes,
+    position_types_compatible,
     select_current_government_number,
 )
 
@@ -355,6 +357,433 @@ class OfficeAndAppointmentTests(unittest.TestCase):
             "position_type_id",
             appointment_payload(row, **ids, has_position_type_col=False),
         )
+
+
+def _deputy(**overrides: object) -> dict:
+    row = {
+        "PersonToPositionID": 34611,
+        "PersonID": 30990,
+        "PositionID": 285080,
+        "GovernmentNum": 38,
+        "GovMinistryID": 1487,
+        "KnessetNum": 26,
+        "StartDate": "2026-12-10",
+        "FinishDate": None,
+        "IsCurrent": True,
+        "DutyDesc": "סגנית שרה במשרד האוצר",
+        "LastUpdatedDate": "2026-12-16T15:14:57.097",
+    }
+    row.update(overrides)
+    return row
+
+
+def _stored_appointment(**overrides: object) -> dict:
+    row = {
+        "id": 1,
+        "knesset_position_id": 1,
+        "person_id": 1,
+        "government_id": 1,
+        "office_id": 1,
+        "start_date": "2026-12-10",
+        "end_date": None,
+        "duty_desc": "סגנית שרה במשרד האוצר",
+        "position_type_id": None,
+    }
+    row.update(overrides)
+    return row
+
+
+def _pm_position(**overrides: object) -> dict:
+    row = {
+        "PersonToPositionID": 30679,
+        "PersonID": 965,
+        "PositionID": 45,
+        "GovernmentNum": 37,
+        "GovMinistryID": 568,
+        "KnessetNum": 25,
+        "StartDate": "2022-12-29",
+        "FinishDate": "2026-11-10",
+        "IsCurrent": False,
+        "DutyDesc": "ראש הממשלה",
+    }
+    row.update(overrides)
+    return row
+
+
+class AppointmentDedupTests(unittest.TestCase):
+    naim_maps = {
+        "people_map": {30990: 6230},
+        "gov_map": {38: 77},
+        "office_map": {1487: 2002},
+    }
+    pm_maps = {
+        "people_map": {965: 100},
+        "gov_map": {37: 200},
+        "office_map": {568: 300},
+    }
+    labour_maps = {
+        "people_map": {2179: 110},
+        "gov_map": {18: 210},
+        "office_map": {814: 310},
+    }
+
+    def test_live_odata_rows_are_not_collapsed(self) -> None:
+        plan = plan_appointment_sync(
+            [
+                _pm_position(),
+                _pm_position(PersonToPositionID=33485, PositionID=39),
+            ],
+            [],
+            complete_feed=True,
+            **self.pm_maps,
+        )
+        inserted = {row["knesset_position_id"] for row in plan.inserts}
+        self.assertEqual(inserted, {30679, 33485})
+        self.assertEqual(plan.delete_ids, [])
+        self.assertEqual(plan.retargets, [])
+
+    def test_known_position_ids_that_differ_are_not_compatible(self) -> None:
+        self.assertFalse(position_types_compatible(45, 39))
+        self.assertTrue(position_types_compatible(None, 285080))
+        self.assertTrue(position_types_compatible(39, 39))
+
+    def test_live_pm_pair_2403_2497_is_kept_on_full_and_incremental(self) -> None:
+        existing = [
+            _stored_appointment(
+                id=2403,
+                knesset_position_id=30679,
+                person_id=100,
+                government_id=200,
+                office_id=300,
+                start_date="2022-12-29",
+                end_date="2026-11-10",
+                duty_desc="ראש הממשלה",
+                position_type_id=45,
+            ),
+            _stored_appointment(
+                id=2497,
+                knesset_position_id=33485,
+                person_id=100,
+                government_id=200,
+                office_id=300,
+                start_date="2022-12-29",
+                end_date="2026-11-10",
+                duty_desc="ראש הממשלה",
+                position_type_id=39,
+            ),
+        ]
+        feed = [
+            _pm_position(),
+            _pm_position(PersonToPositionID=33485, PositionID=39),
+        ]
+        for complete in (True, False):
+            plan = plan_appointment_sync(
+                feed, existing, complete_feed=complete, **self.pm_maps
+            )
+            self.assertEqual(plan.delete_ids, [])
+            self.assertEqual(plan.inserts, [])
+            self.assertEqual(plan.retargets, [])
+            self.assertEqual(
+                {row["knesset_position_id"] for row in plan.updates},
+                {30679, 33485},
+            )
+
+    def test_live_pm_pair_5003_5032_is_kept(self) -> None:
+        existing = [
+            _stored_appointment(
+                id=5003,
+                knesset_position_id=34101,
+                person_id=100,
+                government_id=200,
+                office_id=300,
+                start_date="2026-11-10",
+                end_date="2026-12-10",
+                duty_desc="ראש הממשלה",
+                position_type_id=39,
+            ),
+            _stored_appointment(
+                id=5032,
+                knesset_position_id=34132,
+                person_id=100,
+                government_id=200,
+                office_id=300,
+                start_date="2026-11-10",
+                end_date="2026-12-10",
+                duty_desc="ראש הממשלה",
+                position_type_id=45,
+            ),
+        ]
+        feed = [
+            _pm_position(
+                PersonToPositionID=34101,
+                PositionID=39,
+                StartDate="2026-11-10",
+                FinishDate="2026-12-10",
+                KnessetNum=26,
+            ),
+            _pm_position(
+                PersonToPositionID=34132,
+                PositionID=45,
+                StartDate="2026-11-10",
+                FinishDate="2026-12-10",
+                KnessetNum=26,
+            ),
+        ]
+        plan = plan_appointment_sync(
+            feed, existing, complete_feed=True, **self.pm_maps
+        )
+        self.assertEqual(plan.delete_ids, [])
+        self.assertEqual(plan.retargets, [])
+        self.assertEqual(
+            {row["knesset_position_id"] for row in plan.updates},
+            {34101, 34132},
+        )
+
+    def test_live_1977_pair_1170_1849_is_kept_even_with_the_same_position_id(self) -> None:
+        existing = [
+            _stored_appointment(
+                id=1170,
+                knesset_position_id=4562,
+                person_id=110,
+                government_id=210,
+                office_id=310,
+                start_date="1977-06-20",
+                end_date="1977-10-24",
+                duty_desc="שר העבודה והרווחה",
+                position_type_id=39,
+            ),
+            _stored_appointment(
+                id=1849,
+                knesset_position_id=22751,
+                person_id=110,
+                government_id=210,
+                office_id=310,
+                start_date="1977-06-20",
+                end_date="1977-10-24",
+                duty_desc="שר העבודה והרווחה",
+                position_type_id=39,
+            ),
+        ]
+        feed = [
+            {
+                "PersonToPositionID": 4562,
+                "PersonID": 2179,
+                "PositionID": 39,
+                "GovernmentNum": 18,
+                "GovMinistryID": 814,
+                "StartDate": "1977-06-20",
+                "FinishDate": "1977-10-24",
+                "IsCurrent": False,
+                "DutyDesc": "שר העבודה והרווחה",
+            },
+            {
+                "PersonToPositionID": 22751,
+                "PersonID": 2179,
+                "PositionID": 39,
+                "GovernmentNum": 18,
+                "GovMinistryID": 814,
+                "StartDate": "1977-06-20",
+                "FinishDate": "1977-10-24",
+                "IsCurrent": False,
+                "DutyDesc": "שר העבודה והרווחה",
+            },
+        ]
+        plan = plan_appointment_sync(
+            feed, existing, complete_feed=True, **self.labour_maps
+        )
+        self.assertEqual(plan.delete_ids, [])
+        self.assertEqual(plan.inserts, [])
+        self.assertEqual(
+            {row["knesset_position_id"] for row in plan.updates},
+            {4562, 22751},
+        )
+
+    def test_differing_position_ids_are_not_merged_when_one_id_is_gone(self) -> None:
+        existing = [
+            _stored_appointment(
+                id=2403,
+                knesset_position_id=30679,
+                person_id=100,
+                government_id=200,
+                office_id=300,
+                start_date="2022-12-29",
+                end_date="2026-11-10",
+                duty_desc="ראש הממשלה",
+                position_type_id=45,
+            )
+        ]
+        plan = plan_appointment_sync(
+            [_pm_position(PersonToPositionID=33485, PositionID=39)],
+            existing,
+            complete_feed=True,
+            **self.pm_maps,
+        )
+        self.assertEqual(plan.retargets, [])
+        self.assertEqual(plan.delete_ids, [])
+        self.assertEqual(plan.inserts[0]["knesset_position_id"], 33485)
+
+    def test_gone_id_is_deleted_only_on_a_complete_feed(self) -> None:
+        existing = [
+            _stored_appointment(
+                id=5143,
+                knesset_position_id=34586,
+                person_id=6230,
+                government_id=77,
+                office_id=2002,
+                position_type_id=None,
+            ),
+            _stored_appointment(
+                id=5147,
+                knesset_position_id=34611,
+                person_id=6230,
+                government_id=77,
+                office_id=2002,
+                position_type_id=285080,
+            ),
+        ]
+        plan = plan_appointment_sync(
+            [_deputy()],
+            existing,
+            complete_feed=True,
+            **self.naim_maps,
+        )
+        self.assertEqual(plan.delete_ids, [5143])
+        self.assertEqual(plan.inserts, [])
+        self.assertEqual(plan.updates[0]["knesset_position_id"], 34611)
+        self.assertEqual(plan.retargets, [])
+
+    def test_incremental_run_does_not_infer_that_an_absent_id_is_gone(self) -> None:
+        existing = [
+            _stored_appointment(
+                id=5143,
+                knesset_position_id=34586,
+                person_id=6230,
+                government_id=77,
+                office_id=2002,
+                position_type_id=None,
+            ),
+            _stored_appointment(
+                id=5147,
+                knesset_position_id=34611,
+                person_id=6230,
+                government_id=77,
+                office_id=2002,
+                position_type_id=285080,
+            ),
+        ]
+        plan = plan_appointment_sync(
+            [_deputy()],
+            existing,
+            complete_feed=False,
+            **self.naim_maps,
+        )
+        self.assertEqual(plan.delete_ids, [])
+        self.assertEqual(plan.retargets, [])
+        self.assertEqual(plan.updates[0]["knesset_position_id"], 34611)
+
+    def test_incremental_new_id_is_inserted_instead_of_retargeted(self) -> None:
+        existing = [
+            _stored_appointment(
+                id=5143,
+                knesset_position_id=34586,
+                person_id=6230,
+                government_id=77,
+                office_id=2002,
+                position_type_id=None,
+            )
+        ]
+        plan = plan_appointment_sync(
+            [_deputy()],
+            existing,
+            complete_feed=False,
+            **self.naim_maps,
+        )
+        self.assertEqual(plan.retargets, [])
+        self.assertEqual(plan.delete_ids, [])
+        self.assertEqual(plan.inserts[0]["knesset_position_id"], 34611)
+
+    def test_complete_feed_retargets_when_the_old_id_is_gone(self) -> None:
+        existing = [
+            _stored_appointment(
+                id=5143,
+                knesset_position_id=34586,
+                person_id=6230,
+                government_id=77,
+                office_id=2002,
+                position_type_id=None,
+            )
+        ]
+        plan = plan_appointment_sync(
+            [_deputy()],
+            existing,
+            complete_feed=True,
+            **self.naim_maps,
+        )
+        self.assertEqual(plan.inserts, [])
+        self.assertEqual(plan.delete_ids, [])
+        self.assertEqual(plan.retargets[0][0], 5143)
+        self.assertEqual(plan.retargets[0][1]["knesset_position_id"], 34611)
+        self.assertEqual(plan.retargets[0][1]["position_type_id"], 285080)
+
+    def test_empty_complete_feed_does_not_delete_stored_rows(self) -> None:
+        existing = [
+            _stored_appointment(
+                id=5143,
+                knesset_position_id=34586,
+                person_id=6230,
+                government_id=77,
+                office_id=2002,
+            ),
+            _stored_appointment(
+                id=5147,
+                knesset_position_id=34611,
+                person_id=6230,
+                government_id=77,
+                office_id=2002,
+                position_type_id=285080,
+            ),
+        ]
+        plan = plan_appointment_sync(
+            [],
+            existing,
+            complete_feed=True,
+            **self.naim_maps,
+        )
+        self.assertEqual(plan.delete_ids, [])
+        self.assertEqual(plan.retargets, [])
+
+    def test_open_appointment_remains_after_gone_id_cleanup(self) -> None:
+        existing = [
+            _stored_appointment(
+                id=5143,
+                knesset_position_id=34586,
+                person_id=6230,
+                government_id=77,
+                office_id=2002,
+                position_type_id=None,
+            ),
+            _stored_appointment(
+                id=5147,
+                knesset_position_id=34611,
+                person_id=6230,
+                government_id=77,
+                office_id=2002,
+                position_type_id=285080,
+            ),
+        ]
+        plan = plan_appointment_sync(
+            [_deputy()],
+            existing,
+            complete_feed=True,
+            **self.naim_maps,
+        )
+        remaining_open = [
+            row
+            for row in existing
+            if row["id"] not in plan.delete_ids and row["end_date"] is None
+        ]
+        self.assertEqual(len(remaining_open), 1)
+        self.assertEqual(remaining_open[0]["id"], 5147)
 
 
 if __name__ == "__main__":

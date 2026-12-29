@@ -446,3 +446,258 @@ def appointment_payload(
     if is_new:
         payload["is_acting"] = False
     return payload
+
+
+def odata_appointment_identity(row: dict) -> tuple | None:
+    """Same person, government, office, dates, and duty — one appointment."""
+    person_id = _as_int(row.get("PersonID"))
+    government = _as_int(row.get("GovernmentNum"))
+    office = _as_int(row.get("GovMinistryID"))
+    if person_id is None or government is None or office is None:
+        return None
+    return (
+        person_id,
+        government,
+        office,
+        _as_date(row.get("StartDate")) or "",
+        _text(row.get("DutyDesc")) or "",
+        _as_date(row.get("FinishDate")) or "",
+    )
+
+
+def stored_appointment_identity(row: dict) -> tuple | None:
+    person_id = _as_int(row.get("person_id"))
+    government_id = _as_int(row.get("government_id"))
+    office_id = _as_int(row.get("office_id"))
+    if person_id is None or government_id is None or office_id is None:
+        return None
+    return (
+        person_id,
+        government_id,
+        office_id,
+        _as_date(row.get("start_date")) or "",
+        _text(row.get("duty_desc")) or "",
+        _as_date(row.get("end_date")) or "",
+    )
+
+
+def position_types_compatible(left: object, right: object) -> bool:
+    """Known PositionIDs must match. A missing value can stand in for either."""
+    left_id = _as_int(left)
+    right_id = _as_int(right)
+    if left_id is None or right_id is None:
+        return True
+    return left_id == right_id
+
+
+def _mapped_appointment_ids(
+    row: dict,
+    *,
+    people_map: dict,
+    gov_map: dict,
+    office_map: dict,
+) -> tuple[int, int, int, int] | None:
+    person_id = people_map.get(row.get("PersonID"))
+    if person_id is None:
+        person_id = people_map.get(_as_int(row.get("PersonID")))
+    government_id = gov_map.get(row.get("GovernmentNum"))
+    if government_id is None:
+        government_id = gov_map.get(_as_int(row.get("GovernmentNum")))
+    office_id = office_map.get(row.get("GovMinistryID"))
+    if office_id is None:
+        office_id = office_map.get(_as_int(row.get("GovMinistryID")))
+    position_id = _as_int(row.get("PersonToPositionID"))
+    if not person_id or not government_id or not office_id or position_id is None:
+        return None
+    return int(person_id), int(government_id), int(office_id), position_id
+
+
+@dataclass(frozen=True)
+class AppointmentSyncPlan:
+    """Writes for minister_appointments. Live side-by-side OData rows stay."""
+
+    inserts: list[dict]
+    updates: list[dict]
+    retargets: list[tuple[int, dict]]
+    delete_ids: list[int]
+
+
+def plan_appointment_sync(
+    odata_rows: list[dict],
+    existing_rows: list[dict],
+    *,
+    people_map: dict,
+    gov_map: dict,
+    office_map: dict,
+    has_position_type_col: bool = True,
+    complete_feed: bool = False,
+) -> AppointmentSyncPlan:
+    """Insert or update appointments; drop a leftover only with a gone id.
+
+    Rows the Knesset still publishes side by side are kept, even when person,
+    government, office, dates, and duty match. Known PositionIDs that differ
+    are never merged. A stored row is retargeted or deleted only on a complete
+    OData feed, and only when that row's PersonToPositionID is absent from the
+    feed and a live replacement with a compatible PositionID is present.
+    An incremental batch never treats a missing id as gone.
+    """
+    live_ids = {
+        position_id
+        for position_id in (
+            _as_int(row.get("PersonToPositionID"))
+            for row in odata_rows
+            if is_ministerial_position(row)
+        )
+        if position_id is not None
+    }
+    # An empty complete feed is not evidence that every stored id is gone.
+    can_infer_gone = complete_feed and bool(live_ids)
+
+    existing_by_kpid: dict[int, dict] = {}
+    existing_by_identity: dict[tuple, list[dict]] = {}
+    for row in existing_rows:
+        kpid = _as_int(row.get("knesset_position_id"))
+        if kpid is not None:
+            existing_by_kpid[kpid] = row
+        identity = stored_appointment_identity(row)
+        if identity is not None:
+            existing_by_identity.setdefault(identity, []).append(row)
+
+    inserts: list[dict] = []
+    updates: list[dict] = []
+    retargets: list[tuple[int, dict]] = []
+    claimed_ids: set[int] = set()
+    retargeted_ids: set[int] = set()
+
+    for row in odata_rows:
+        if not is_ministerial_position(row):
+            continue
+        mapped = _mapped_appointment_ids(
+            row, people_map=people_map, gov_map=gov_map, office_map=office_map
+        )
+        if mapped is None:
+            continue
+        person_id, government_id, office_id, position_id = mapped
+        existing = existing_by_kpid.get(position_id)
+        if existing is not None:
+            payload = appointment_payload(
+                row,
+                person_id=person_id,
+                government_id=government_id,
+                office_id=office_id,
+                is_new=False,
+                has_position_type_col=has_position_type_col,
+            )
+            updates.append(payload)
+            claimed_ids.add(int(existing["id"]))
+            continue
+        identity = (
+            person_id,
+            government_id,
+            office_id,
+            _as_date(row.get("StartDate")) or "",
+            _text(row.get("DutyDesc")) or "",
+            _as_date(row.get("FinishDate")) or "",
+        )
+        gone_twins: list[dict] = []
+        if can_infer_gone:
+            gone_twins = [
+                candidate
+                for candidate in existing_by_identity.get(identity, [])
+                if int(candidate["id"]) not in claimed_ids
+                and _as_int(candidate.get("knesset_position_id")) not in live_ids
+                and position_types_compatible(
+                    candidate.get("position_type_id"), row.get("PositionID")
+                )
+            ]
+        if gone_twins:
+            keeper = min(
+                gone_twins,
+                key=lambda candidate: (
+                    0 if _as_int(candidate.get("position_type_id")) is None else 1,
+                    int(candidate["id"]),
+                ),
+            )
+            payload = appointment_payload(
+                row,
+                person_id=person_id,
+                government_id=government_id,
+                office_id=office_id,
+                is_new=False,
+                has_position_type_col=has_position_type_col,
+            )
+            keeper_id = int(keeper["id"])
+            retargets.append((keeper_id, payload))
+            claimed_ids.add(keeper_id)
+            retargeted_ids.add(keeper_id)
+            continue
+        inserts.append(
+            appointment_payload(
+                row,
+                person_id=person_id,
+                government_id=government_id,
+                office_id=office_id,
+                is_new=True,
+                has_position_type_col=has_position_type_col,
+            )
+        )
+
+    delete_ids: list[int] = []
+    if can_infer_gone:
+        planned_live: list[tuple[tuple, int | None, int | None]] = []
+        retarget_payload = {appointment_id: payload for appointment_id, payload in retargets}
+        for stored in existing_rows:
+            stored_id = _as_int(stored.get("id"))
+            if stored_id is None:
+                continue
+            identity = stored_appointment_identity(stored)
+            if identity is None:
+                continue
+            if stored_id in retarget_payload:
+                payload = retarget_payload[stored_id]
+                planned_live.append(
+                    (
+                        identity,
+                        stored_id,
+                        _as_int(payload.get(POSITION_TYPE_COLUMN)),
+                    )
+                )
+                continue
+            kpid = _as_int(stored.get("knesset_position_id"))
+            if kpid in live_ids:
+                planned_live.append(
+                    (identity, stored_id, _as_int(stored.get("position_type_id")))
+                )
+        for payload in inserts:
+            identity = stored_appointment_identity(payload)
+            if identity is None:
+                continue
+            planned_live.append(
+                (identity, None, _as_int(payload.get(POSITION_TYPE_COLUMN)))
+            )
+
+        for stored in existing_rows:
+            stored_id = _as_int(stored.get("id"))
+            kpid = _as_int(stored.get("knesset_position_id"))
+            identity = stored_appointment_identity(stored)
+            if stored_id is None or identity is None or kpid is None:
+                continue
+            if stored_id in retargeted_ids or kpid in live_ids:
+                continue
+            replacement = any(
+                live_identity == identity
+                and live_id != stored_id
+                and position_types_compatible(
+                    stored.get("position_type_id"), live_type
+                )
+                for live_identity, live_id, live_type in planned_live
+            )
+            if replacement:
+                delete_ids.append(stored_id)
+
+    return AppointmentSyncPlan(
+        inserts=inserts,
+        updates=updates,
+        retargets=retargets,
+        delete_ids=sorted(set(delete_ids)),
+    )

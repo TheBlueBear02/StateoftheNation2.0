@@ -79,10 +79,10 @@ The central person record. Every MK, minister, and election candidate across all
 | `manual_fields` | text[] | Columns edited on `/knesset/edit`. The person sync leaves those columns unchanged. `image_url` in the list is also skipped by the static KM Images matcher. Migration: `knesset/schema_knesset_member_edits.sql`. |
 | `created_at` | timestamptz | Row creation timestamp |
 
-**Data source:** `load_all_knesset_data.py` → Knesset OData `KNS_Person`. Enriched by `enrich_wikidata.py` for election candidates (including `wikidata_id`). Upserted on `knesset_person_id`.
+**Data source:** `load_all_knesset_data.py` → Knesset OData `KNS_Person`. Enriched by `enrich_wikidata.py` for election candidates (including `wikidata_id`). Upserted on `knesset_person_id`. A new OData `PersonID` is attached to an existing election-candidate row when the normalized name is unique across `people`, that row has no `knesset_person_id`, and gender/birth date do not conflict. Token / middle-name matches are not auto-linked. Two different `knesset_person_id` values are never treated as the same person. The link update and the later upsert omit null OData fields, so a stored `image_url`, `manual_fields` value, `birth_date`, `gender`, `email`, or `full_name` is not cleared. The person sync does not send `image_url` or `manual_fields`.
 
 **Notes:**
-- `knesset_person_id` is null for persons created by the election pipeline (new candidates never in a Knesset). These rows are created by `resolve_candidates.py` with only `full_name` set.
+- `knesset_person_id` is null for persons created by the election pipeline (new candidates never in a Knesset). These rows are created by `resolve_candidates.py` with only `full_name` set. Replacement MKs who were already on the 2026 list are linked onto that row instead of inserting a second `people` row. Existing duplicate pairs are merged by reviewed SQL (`merge_duplicate_people_k26.sql`, `merge_duplicate_people_k26_replacements.sql`); the loader does not delete `people` rows.
 - `wikidata_id` is the stable external person key when no Knesset ID exists; format CHECK `^Q[0-9]+$`.
 - `gender` uses Hebrew labels directly — never mapped from a numeric ID. The Knesset API's `GenderID` values (250, 251, 252) are not meaningful; use `GenderDesc`.
 
@@ -404,6 +404,7 @@ Records each person's ministerial appointment in a specific government.
 **Notes:**
 - `end_date` comes from `FinishDate` (not `EndDate`) in the OData API.
 - `GovernmentNum` (not `GovNum`) is the correct OData field name for the government number.
+- The Knesset sometimes reissues the same appointment under a new `PersonToPositionID`. A stored row is retargeted or deleted only on a complete official OData feed, and only when that row's `knesset_position_id` is absent from the feed and a live replacement exists with the same person, government, office, start date, duty, and end date. A missing `position_type_id` can match a known `PositionID`; two known `PositionID` values that differ are never merged. Rows the Knesset still publishes side by side stay, including 2403/2497 (`PersonToPositionID` 30679 `PositionID` 45 and 33485 `PositionID` 39), 5003/5032 (34101 / 39 and 34132 / 45), and 1170/1849 (4562 and 22751, both `PositionID` 39). An incremental batch never treats a missing id as gone. A Hasadna fallback is not treated as a complete feed. Cleanup SQL for the gone 34586 leftover: `cleanup_duplicate_minister_appointment_naim.sql`.
 
 ---
 
@@ -834,7 +835,7 @@ Descriptive pollster bias vs cross-pollster average. Display only — not applie
 | `run_polls_pipeline.py` | `polls` · `poll_results` · `poll_aggregates` · `raw_poll_rows` | Daily midnight Israel (GitHub Actions) |
 | `link_factions.py` | `election_parties.knesset_faction_id` | Post-election — once per election |
 
-All Knesset OData sync writes insert new keys and update only when synced fields changed (unchanged rows are skipped). No sync script deletes Knesset rows. The only delete path among sync scripts is `insert_raw_list.py`, which removes `processed=false` rows for a party when re-inserting an updated list.
+All Knesset OData sync writes insert new keys and update only when synced fields changed (unchanged rows are skipped). The people sync does not delete `people` rows. The appointment sync may delete a stored `minister_appointments` row only on a complete official OData feed, and only when that row's `PersonToPositionID` is gone from the API and a live replacement exists with a compatible `PositionID`. Rows the Knesset still publishes side by side are kept. An incremental run does not delete or retarget from absence. The only other delete path among sync scripts is `insert_raw_list.py`, which removes `processed=false` rows for a party when re-inserting an updated list.
 
 ---
 
