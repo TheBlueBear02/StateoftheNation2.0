@@ -87,8 +87,11 @@ export function buildYScale(values: number[], maxTicks: number, zero: boolean): 
 
 /** Decimal places needed to print a tick step without noise. */
 export function tickDecimals(step: number): number {
-  if (step >= 1) return 0
-  return Math.min(4, Math.ceil(-Math.log10(step) - 1e-9))
+  if (!(step > 0) || !Number.isFinite(step)) return 0
+  // As many as the step itself has (2.5 → 1, 0.25 → 2), so ticks like 12.5 are not rounded to 13.
+  let d = 0
+  while (d < 4 && Math.abs(step * 10 ** d - Math.round(step * 10 ** d)) > 1e-9 * 10 ** d) d++
+  return d
 }
 
 export type ChartWindow = { start: number; end: number }

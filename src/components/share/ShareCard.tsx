@@ -328,7 +328,7 @@ export function ShareCard({
         </div>
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', gap: 4 }}>
           <Chart chart={model.chart} />
-          <Ministers columns={model.ministers} />
+          <Ministers columns={model.ministers} left={model.chart.plotLeft} />
         </div>
       </div>
     </div>

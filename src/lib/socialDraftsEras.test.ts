@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { HomeSeries } from '../components/home/homeIndexes'
 import type { OfficeDashboardMinisterEra } from './fetchOfficeDashboard'
-import { buildErasCardModel, eraSummaries } from '../components/share/shareErasModel.ts'
+import { averageDecimals, buildErasCardModel, eraSummaries } from '../components/share/shareErasModel.ts'
 import { buildShareCardModel } from '../components/share/shareCardModel.ts'
 import { officeIndexErasDraft } from './socialDraftsEras.ts'
 import { platformLength } from './socialRedFlags.ts'
@@ -43,7 +43,7 @@ test('era averages follow the dashboard: a year counts for whoever served most o
   assert.deepEqual(
     s.map((e) => [e.name, e.years, e.averageText]),
     [
-      ['גלעד ארדן', '2015 עד 2020', '71.2'], // 2015 to 2019
+      ['גלעד ארדן', '2015 עד 2020', '71'], // 2015 to 2019, 71.2 shown whole
       ['אמיר אוחנה', '2020 עד 2021', '114'], // 2020
       ['עמר בר לב', '2021 עד 2022', '122'], // 2021, 2022
       ['איתמר בן גביר', 'מ2022', '242'], // 2023 to 2025
@@ -58,12 +58,23 @@ test('eras post: plain sentences, latest minister first, change over the term, s
   assert.equal(
     draft.body,
     [
-      'מספר מקרי הרצח בחברה הערבית עמד בממוצע על 242 בתקופת איתמר בן גביר, לעומת 122 בתקופת עמר בר לב, 114 בתקופת אמיר אוחנה ו71.2 בתקופת גלעד ארדן.',
+      'מספר מקרי הרצח בחברה הערבית עמד בממוצע על 242 בתקופת איתמר בן גביר, לעומת 122 בתקופת עמר בר לב, 114 בתקופת אמיר אוחנה ו71 בתקופת גלעד ארדן.',
       'מקור: יוזמות אברהם\nלעוד מידע ומדדים נוספים: stateofthenation.co.il',
     ].join('\n\n'),
   )
   assert.ok(platformLength(draft.body, 'x') <= 280)
   assert.equal(draft.red_flags.issues.length, 0, JSON.stringify(draft.red_flags.issues))
+})
+
+test('averages: whole for plain counts of 10 or more; money, %, scaled and small values keep a decimal', () => {
+  const with_ = (display: HomeSeries['display']) => ({ ...murder, display })
+  assert.equal(averageDecimals(with_({ unit: 'מקרי רצח', divisor: 1, decimals: 0 }), 71.2), 0)
+  assert.equal(averageDecimals(with_({ unit: '', divisor: 1, decimals: 1 }), 588.84), 0)
+  assert.equal(averageDecimals(with_({ unit: '', divisor: 1, decimals: 0 }), 3.5), 1)
+  assert.equal(averageDecimals(with_({ unit: 'מיליארד ₪', divisor: 1e9, decimals: 1 }), 71.2), 1)
+  assert.equal(averageDecimals(with_({ unit: '₪', divisor: 1, decimals: 0 }), 12345.6), 1)
+  assert.equal(averageDecimals(with_({ unit: '%', divisor: 1, decimals: 1 }), 13.74), 1)
+  assert.equal(averageDecimals(with_({ unit: 'מיליון', divisor: 1e6, decimals: 1 }), 71.2), 1)
 })
 
 test('no eras draft with fewer than two ministers', () => {

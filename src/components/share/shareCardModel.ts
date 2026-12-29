@@ -244,8 +244,15 @@ export function titleLayout(title: string): { size: number; lines: number; extra
   return { size: 28, lines, extra: Math.max(0, Math.ceil(lines * 28 * 1.15 - oneLine)) }
 }
 
+/** Rough width of an axis tick in Heebo at `size` px: digits ~0.56em, % ~0.8em, . and , ~0.28em. */
+export function tickWidth(text: string, size: number): number {
+  let em = 0
+  for (const ch of text) em += ch === '%' ? 0.8 : ch === '.' || ch === ',' ? 0.28 : 0.56
+  return em * size
+}
+
 function buildChart(series: HomeSeries, start: number, h: number): ShareChartModel {
-  const { width: w, left: padL, right: padR, top: padT, labelSize } = SHARE_CHART
+  const { width: w, left: minPadL, right: padR, top: padT, labelSize } = SHARE_CHART
   const padB = labelSize + 16
   const values = series.values.slice(start)
   const labels = series.labels.slice(start)
@@ -261,15 +268,19 @@ function buildChart(series: HomeSeries, start: number, h: number): ShareChartMod
   const step = niceStep((max - lo) / 4 || Math.abs(max) || 1)
   const top = Math.ceil(max / step) * step || step
   const bottom = Math.floor(lo / step) * step
-  const iw = w - padL - padR
   const ih = h - padT - padB
   const y = (v: number) => padT + ih - ((v - bottom) / (top - bottom || 1)) * ih
   const baseline = padT + ih
   const tickDec = tickDecimals(step)
+  // A percentage carries its % on the axis ticks and on the value labels.
+  const unitSuffix = isPercentIndex(series) ? '%' : ''
   const yTicks: ShareChartModel['yTicks'] = []
-  for (let t = bottom; t <= top + step / 1e6; t += step) yTicks.push({ y: round(y(t)), text: formatNumber(t, tickDec) })
+  for (let t = bottom; t <= top + step / 1e6; t += step) yTicks.push({ y: round(y(t)), text: `${formatNumber(t, tickDec)}${unitSuffix}` })
+  // Room for the longest tick (drawn 12px left of the plot, +1px): wider only when a tick would be cut.
+  const padL = Math.max(minPadL, Math.ceil(Math.max(0, ...yTicks.map((t) => tickWidth(t.text, labelSize)))) + 13)
+  const iw = w - padL - padR
 
-  const fmt = (v: number) => formatNumber(v, decimals)
+  const fmt = (v: number) => `${formatNumber(v, decimals)}${unitSuffix}`
   const peak = values.indexOf(max)
   const times = dates.map((d) => toTime(d))
   const years = labels.map((l) => Number(yearOf(l)))
@@ -421,6 +432,8 @@ export function ministerColumns(
   labels: string[],
   dates: string[],
   now = Date.now(),
+  /** The chart's plot width, so the columns sit under it (wider axis labels narrow it). */
+  plot = SHARE_CHART.width - SHARE_CHART.left - SHARE_CHART.right,
 ): ShareMinisterColumn[] {
   const domain = chartDomain(kind, labels, dates)
   if (!domain || eras.length === 0) return []
@@ -449,7 +462,6 @@ export function ministerColumns(
   addGap(Math.min(d1, now))
   const total = segs.reduce((sum, s) => sum + s.days, 0)
   if (total <= 0 || !segs.some((s) => s.era)) return []
-  const plot = SHARE_CHART.width - SHARE_CHART.left - SHARE_CHART.right
   return segs.map((s, i) => {
     const width = round((s.days / total) * plot)
     if (!s.era) {
@@ -508,6 +520,6 @@ export function buildShareCardModel(
     change,
     source: sourceName(series.source),
     chart,
-    ministers: ministerColumns(eras, chart.kind, series.labels.slice(from), series.dates.slice(from), now),
+    ministers: ministerColumns(eras, chart.kind, series.labels.slice(from), series.dates.slice(from), now, chart.plotRight - chart.plotLeft),
   }
 }

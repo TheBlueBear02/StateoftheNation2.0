@@ -7,10 +7,21 @@ import {
   percentChange,
   periodLabel,
   thinLabels,
+  tickDecimals,
   windowFor,
 } from './chartMath.ts'
 
 describe('chartMath', () => {
+  it('tickDecimals keeps the decimals of the step', () => {
+    assert.equal(tickDecimals(100), 0)
+    assert.equal(tickDecimals(25), 0)
+    assert.equal(tickDecimals(2.5), 1)
+    assert.equal(tickDecimals(0.5), 1)
+    assert.equal(tickDecimals(0.25), 2)
+    assert.equal(tickDecimals(0.1), 1)
+    assert.equal(tickDecimals(0.02), 2)
+  })
+
   it('niceStep rounds up to 1/2/2.5/5/10', () => {
     assert.equal(niceStep(84), 100)
     assert.equal(niceStep(0.3), 0.5)

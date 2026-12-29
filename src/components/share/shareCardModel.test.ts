@@ -2,7 +2,16 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { HomeSeries } from '../home/homeIndexes'
 import type { OfficeDashboardMinisterEra } from '../../lib/fetchOfficeDashboard'
-import { buildShareCardModel, cardChange, ministerColumns, sourceName, titleLayout, titleWithPeriod } from './shareCardModel.ts'
+import {
+  buildShareCardModel,
+  cardChange,
+  ministerColumns,
+  SHARE_CHART,
+  sourceName,
+  tickWidth,
+  titleLayout,
+  titleWithPeriod,
+} from './shareCardModel.ts'
 
 const NOW = Date.UTC(2026, 11, 25)
 
@@ -193,6 +202,36 @@ test('a percentage index: % in the big number, change in percentage points', () 
   assert.equal(m.value, '71.0%')
   assert.equal(m.unitLine, '')
   assert.deepEqual(m.change, { text: 'עלייה של 0.1 נקודות אחוז לעומת 2023', trend: 'up' })
+  // The chart's value labels and axis ticks carry the % too.
+  const values = m.chart.labels.filter((l) => l.tone === 'value').map((l) => l.text)
+  assert.ok(values.length > 0)
+  assert.ok(values.every((t) => t.endsWith('%')), JSON.stringify(values))
+  assert.ok(m.chart.yTicks.length > 0)
+  assert.ok(m.chart.yTicks.every((t) => t.text.endsWith('%')), JSON.stringify(m.chart.yTicks))
+})
+
+test('a count index: chart value labels and axis ticks without %, usual left edge', () => {
+  const m = buildShareCardModel(series(murder), [], { now: NOW })
+  assert.ok(m.chart.labels.filter((l) => l.tone === 'value').every((l) => !l.text.includes('%')))
+  assert.ok(m.chart.yTicks.every((t) => !t.text.includes('%')))
+  assert.equal(m.chart.plotLeft, SHARE_CHART.left)
+})
+
+test('wide % ticks move the plot right, and the minister band stays under it', () => {
+  const rate = series({
+    kind: 'line',
+    display: { unit: '%', divisor: 1, decimals: 1 },
+    values: [10.2, 12.9, 15.4, 19.1],
+    labels: ['2020', '2021', '2022', '2023'],
+    dates: ['2020-01-01', '2021-01-01', '2022-01-01', '2023-01-01'],
+  })
+  const m = buildShareCardModel(rate, [era(1, 'א ב', '2019-01-01', null)], { now: NOW })
+  assert.ok(m.chart.yTicks.some((t) => t.text === '12.5%'), JSON.stringify(m.chart.yTicks))
+  assert.ok(m.chart.plotLeft > SHARE_CHART.left)
+  const widest = Math.max(...m.chart.yTicks.map((t) => tickWidth(t.text, SHARE_CHART.labelSize)))
+  assert.ok(m.chart.plotLeft - 12 >= widest, `${m.chart.plotLeft} vs ${widest}: ${JSON.stringify(m.chart.yTicks)}`)
+  const band = m.ministers.reduce((sum, c) => sum + c.width, 0)
+  assert.ok(Math.abs(band - (m.chart.plotRight - m.chart.plotLeft)) <= m.ministers.length)
 })
 
 test('title with period: after the first sentence of a long title, monthly periods in words', () => {

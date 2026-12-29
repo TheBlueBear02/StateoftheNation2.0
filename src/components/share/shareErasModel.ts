@@ -31,6 +31,18 @@ export type EraSummary = {
 
 const yearOf = (iso: string | null) => (iso ? Number(iso.slice(0, 4)) || null : null)
 
+/**
+ * Decimals for a minister's average. A plain count (no ₪, no %, not scaled to מיליון etc.) of 10 or
+ * more is shown whole (242, not 241.7). Money, percentages, scaled and small values keep one more
+ * decimal than the index.
+ */
+export function averageDecimals(series: HomeSeries, average: number): number {
+  const { unit, divisor, decimals } = series.display
+  const plainCount = !unit.includes('₪') && !isPercentIndex(series) && divisor === 1
+  if (plainCount && Math.abs(average) >= 10) return 0
+  return Math.max(decimals, 1)
+}
+
 /** The averages of the latest ministers, oldest first, as the card and the post text show them. */
 export function eraSummaries(
   series: HomeSeries,
@@ -38,9 +50,9 @@ export function eraSummaries(
   { now = Date.now(), max = ERAS_MAX }: { now?: number; max?: number } = {},
 ): EraSummary[] {
   const all: EraAverage[] = eraAverages(eras, series.values, series.labels, series.dates, series.monthly, now)
-  const decimals = Math.max(series.display.decimals, 1)
   const percent = isPercentIndex(series)
   return all.slice(-max).map((e) => {
+    const decimals = averageDecimals(series, e.average)
     const startYear = yearOf(e.startDate)
     const endYear = yearOf(e.endDate)
     const serving = e.endDate == null
@@ -59,7 +71,7 @@ export function eraSummaries(
       serving,
       years,
       average: Number(e.average.toFixed(decimals)),
-      // An average carries one more decimal than the index, without a trailing zero (242, not 242.0).
+      // Without a trailing zero (242, not 242.0).
       averageText: `${formatNumber(e.average, decimals).replace(/\.0+$/, '')}${percent ? '%' : ''}`,
       count: e.count,
       firstIndex: e.firstIndex,
