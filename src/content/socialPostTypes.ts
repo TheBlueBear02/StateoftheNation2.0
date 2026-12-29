@@ -19,7 +19,7 @@ export type SocialPostType = {
   /** One line for the admin's type picker. */
   description: string
   platforms: SocialPlatform[]
-  visual: { template: 'chart' | 'eras' | 'committee' | 'none'; formats: Array<'x'> }
+  visual: { template: 'chart' | 'eras' | 'era_ends' | 'committee' | 'none'; formats: Array<'x'> }
   /** template: built from the data; ai: the site's AI summary (committee sessions). */
   text: { mode: 'template' | 'ai' }
   /** The type's page in the Notion "Post Types" database: text template, tone and approved example. */
@@ -67,6 +67,22 @@ export const OFFICE_INDEX_ERAS: SocialPostType = {
   limits: { perRun: 1, lookbackDays: 0 },
 }
 
+/** Not in Notion yet: made by hand only, from the admin. For stock figures such as the debt. */
+export const OFFICE_INDEX_ERA_ENDS: SocialPostType = {
+  key: 'office_index_era_ends',
+  label: 'השוואת סוף תקופות שרים',
+  description: 'ערך המדד בסוף התקופה של כל אחד מהשרים האחרונים, למדדים כמו החוב שבהם חשוב הערך בסוף התקופה ולא הממוצע',
+  trigger: { kind: 'manual' },
+  input: 'index',
+  platforms: ['x'],
+  visual: { template: 'era_ends', formats: ['x'] },
+  text: { mode: 'template' },
+  notion: '',
+  automated: false,
+  available: true,
+  limits: { perRun: 1, lookbackDays: 0 },
+}
+
 /** Made by hand only (for now): the site's AI summary of a session, with a room photo card. */
 export const KNESSET_COMMITTEE_SUMMARY: SocialPostType = {
   key: 'knesset_committee_summary',
@@ -83,7 +99,7 @@ export const KNESSET_COMMITTEE_SUMMARY: SocialPostType = {
   limits: { perRun: 3, lookbackDays: 7 },
 }
 
-export const SOCIAL_POST_TYPES: SocialPostType[] = [OFFICE_INDEX_UPDATE, OFFICE_INDEX_ERAS, KNESSET_COMMITTEE_SUMMARY]
+export const SOCIAL_POST_TYPES: SocialPostType[] = [OFFICE_INDEX_UPDATE, OFFICE_INDEX_ERAS, OFFICE_INDEX_ERA_ENDS, KNESSET_COMMITTEE_SUMMARY]
 
 /**
  * What the admin's "פוסט חדש" offers, step by step: a category, a type in it, then the draft.
@@ -102,7 +118,7 @@ export const SOCIAL_POST_CATEGORIES: SocialPostCategory[] = [
     key: 'index',
     label: 'פוסט מדד',
     description: 'פוסט על מדד מדשבורד הממשלה, עם תמונת גרף',
-    types: [OFFICE_INDEX_UPDATE, OFFICE_INDEX_ERAS],
+    types: [OFFICE_INDEX_UPDATE, OFFICE_INDEX_ERAS, OFFICE_INDEX_ERA_ENDS],
   },
   {
     key: 'knesset',

@@ -24,8 +24,12 @@ export type EraSummary = {
   years: string
   average: number
   averageText: string
+  /** The value at the last point of the term (the latest value for the serving minister). */
+  endValue: number
+  endValueText: string
   count: number
   firstIndex: number
+  /** The term's last point in the series. */
   lastIndex: number
 }
 
@@ -73,6 +77,9 @@ export function eraSummaries(
       average: Number(e.average.toFixed(decimals)),
       // Without a trailing zero (242, not 242.0).
       averageText: `${formatNumber(e.average, decimals).replace(/\.0+$/, '')}${percent ? '%' : ''}`,
+      // As the chart shows the point: the index's own decimals.
+      endValue: series.values[e.lastIndex]!,
+      endValueText: `${formatNumber(series.values[e.lastIndex]!, series.display.decimals)}${percent ? '%' : ''}`,
       count: e.count,
       firstIndex: e.firstIndex,
       lastIndex: e.lastIndex,
@@ -113,4 +120,45 @@ export function buildErasCardModel(
     unitLine: current ? `ממוצע בתקופת ${current.name}` : base.unitLine,
     change: current ? change : base.change,
   }
+}
+
+/**
+ * The term ends to compare, oldest first: one per minister, and when two ministers' terms end on the
+ * same point (a short term next to a long one), only the later minister keeps it.
+ */
+export function eraEnds(summaries: EraSummary[]): EraSummary[] {
+  return summaries.filter((s, i) => summaries[i + 1]?.lastIndex !== s.lastIndex)
+}
+
+/**
+ * The end-of-term card: the regular chart and minister band, with the value at the end of each
+ * term labelled on the chart. The big number is the latest value, with the change from the end of
+ * the term before.
+ */
+export function buildEraEndsCardModel(
+  series: HomeSeries,
+  eras: OfficeDashboardMinisterEra[],
+  summaries: EraSummary[],
+  { now }: { now?: number } = {},
+): ShareCardModel {
+  const ends = eraEnds(summaries)
+  const base = buildShareCardModel(series, eras, { start: 0, now, marks: ends.map((e) => e.lastIndex) })
+  // The minister before the one whose term holds the latest point.
+  const last = series.values.length - 1
+  const latest = series.values[last]!
+  const previous = [...ends].reverse().find((e) => e.lastIndex < last)
+  let change: ShareCardModel['change'] = null
+  if (previous) {
+    const points = isPercentIndex(series)
+    const raw = points ? latest - previous.endValue : percentChange(previous.endValue, latest)
+    if (raw != null && Number.isFinite(raw)) {
+      const size = Math.abs(raw)
+      const by = points ? `${formatNumber(size, 1)} נקודות אחוז` : `${formatNumber(size, size >= 10 ? 0 : 1)}%`
+      change =
+        size < 0.05
+          ? { text: `ללא שינוי מסוף תקופת ${previous.name}`, trend: 'flat' }
+          : { text: `${raw > 0 ? 'גבוה' : 'נמוך'} ב${by} מסוף תקופת ${previous.name}`, trend: raw > 0 ? 'up' : 'down' }
+    }
+  }
+  return { ...base, change: previous ? change : base.change }
 }

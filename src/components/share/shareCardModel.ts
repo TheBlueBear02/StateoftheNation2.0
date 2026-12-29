@@ -251,7 +251,26 @@ export function tickWidth(text: string, size: number): number {
   return em * size
 }
 
-function buildChart(series: HomeSeries, start: number, h: number): ShareChartModel {
+/** Labelled points closer than this (px) would overlap: the older one is left out. */
+const MARK_GAP = 64
+
+/**
+ * The marked points to label, newest first kept: the latest point always, then each mark that is
+ * not too close to one already kept. Local indexes (from the chart's first point).
+ */
+function spacedMarks(marks: number[], last: number, xOf: (i: number) => number): Set<number> {
+  const kept: number[] = [last]
+  for (const i of [...new Set(marks)].filter((m) => m >= 0 && m < last).sort((a, b) => b - a)) {
+    if (kept.every((k) => Math.abs(xOf(k) - xOf(i)) >= MARK_GAP)) kept.push(i)
+  }
+  return new Set(kept)
+}
+
+/**
+ * @param marks Series indexes to label instead of the usual ones (every few years and the peak):
+ *   the end of each minister's term on the end-of-term card. The latest point is always labelled.
+ */
+function buildChart(series: HomeSeries, start: number, h: number, marks?: number[]): ShareChartModel {
   const { width: w, left: minPadL, right: padR, top: padT, labelSize } = SHARE_CHART
   const padB = labelSize + 16
   const values = series.values.slice(start)
@@ -288,6 +307,7 @@ function buildChart(series: HomeSeries, start: number, h: number): ShareChartMod
   const lastYear = years[last] ?? firstYear
   const spanYears = Math.max(1, lastYear - firstYear + (kind === 'bar' ? 1 : 0))
   const every = labelEvery(spanYears)
+  const localMarks = marks?.map((m) => m - start)
 
   const chart: ShareChartModel = {
     kind,
@@ -313,6 +333,7 @@ function buildChart(series: HomeSeries, start: number, h: number): ShareChartMod
     // back from the latest month (same month), and not crowding the latest or the peak.
     const ystep = yearStep(spanYears)
     const crowds = (i: number) => (Math.abs(i - last) < 9 && i !== last) || (Math.abs(i - peak) < 9 && i !== peak)
+    const marked = localMarks ? spacedMarks(localMarks, last, (i) => padL + i * slot + slot / 2) : null
     values.forEach((v, i) => {
       const x = padL + i * slot + (slot - bw) / 2
       const yy = y(v)
@@ -332,9 +353,11 @@ function buildChart(series: HomeSeries, start: number, h: number): ShareChartMod
         chart.xLabels.push({ x: cx, text: labels[i]!, latest: i === last })
       }
       // The latest, every few years back from it, and the peak.
-      const labelled = series.monthly
-        ? i === last || i === peak || ((last - i) % (every * 12) === 0 && !crowds(i))
-        : (last - i) % every === 0 || i === peak
+      const labelled = marked
+        ? marked.has(i)
+        : series.monthly
+          ? i === last || i === peak || ((last - i) % (every * 12) === 0 && !crowds(i))
+          : (last - i) % every === 0 || i === peak
       if (labelled) {
         chart.labels.push({ x: cx, y: round(Math.min(yy, zero) - 12), text: fmt(v), anchor: 'middle', tone: 'value' })
       }
@@ -358,6 +381,28 @@ function buildChart(series: HomeSeries, start: number, h: number): ShareChartMod
     if (yr % ystep !== 0 || x(i) <= padL + 24) return
     chart.xLabels.push({ x: round(x(i)), text: String(yr), latest: false })
   })
+
+  // Marked points: a dot and its value at each mark, and the latest point; no peak.
+  if (localMarks) {
+    const marked = spacedMarks(localMarks, last, x)
+    for (const i of [...marked].sort((a, b) => a - b)) {
+      const v = values[i]!
+      chart.dots.push({ x: round(x(i)), y: round(y(v)), tone: i === last ? 'last' : 'mid' })
+      if (i === last) {
+        chart.labels.push({ x: round(x(i) + 6), y: round(y(v) - 16), text: fmt(v), anchor: 'start', tone: 'value' })
+        continue
+      }
+      const atEdge = x(i) < padL + 70
+      chart.labels.push({
+        x: round(atEdge ? x(i) - 6 : x(i) + 6),
+        y: round(y(v) - 14),
+        text: fmt(v),
+        anchor: atEdge ? 'end' : 'start',
+        tone: 'value',
+      })
+    }
+    return chart
+  }
 
   const tLast = times[last]
   const tPeak = times[peak]
@@ -492,7 +537,15 @@ export function buildShareCardModel(
     start = 0,
     now,
     titlePeriod = true,
-  }: { start?: number; now?: number; /** False on the eras card, which is about many periods. */ titlePeriod?: boolean } = {},
+    marks,
+  }: {
+    start?: number
+    now?: number
+    /** False on the eras card, which is about many periods. */
+    titlePeriod?: boolean
+    /** Series indexes to label on the chart instead of the usual ones (see buildChart). */
+    marks?: number[]
+  } = {},
 ): ShareCardModel {
   const n = series.values.length
   const from = Math.max(0, Math.min(start, n - 2))
@@ -501,7 +554,7 @@ export function buildShareCardModel(
   const title = titlePeriod ? titleWithPeriod(plain, period(series, last)) : plain
   const layout = titleLayout(title)
   // A title on more lines takes its room from the chart, so the card keeps its size.
-  const chart = buildChart(series, from, SHARE_CHART.height - layout.extra)
+  const chart = buildChart(series, from, SHARE_CHART.height - layout.extra, marks)
   const unit = series.display.unit
   // A percentage carries its % in the big number; other units go on the line under it.
   const percent = isPercentIndex(series)

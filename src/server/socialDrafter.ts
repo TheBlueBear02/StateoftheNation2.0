@@ -1,8 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { SOCIAL_POST_COLUMNS, type SocialPost } from '@/lib/socialPosts'
 import { siteSeries } from '@/components/share/siteSeries'
-import { OFFICE_INDEX_ERAS, OFFICE_INDEX_UPDATE } from '@/content/socialPostTypes'
-import { officeIndexErasDraft } from '@/lib/socialDraftsEras'
+import { OFFICE_INDEX_ERA_ENDS, OFFICE_INDEX_ERAS, OFFICE_INDEX_UPDATE } from '@/content/socialPostTypes'
+import { officeIndexEraEndsDraft, officeIndexErasDraft } from '@/lib/socialDraftsEras'
 import { fetchOfficeDashboard } from '@/lib/fetchOfficeDashboard'
 import { supabase } from '@/lib/supabase'
 import {
@@ -213,13 +213,13 @@ export async function listDraftableIndexes(officeId: number): Promise<DraftableI
 }
 
 /** Index post types the admin can make by hand. */
-export const INDEX_DRAFT_TYPES = [OFFICE_INDEX_UPDATE.key, OFFICE_INDEX_ERAS.key] as const
+export const INDEX_DRAFT_TYPES = [OFFICE_INDEX_UPDATE.key, OFFICE_INDEX_ERAS.key, OFFICE_INDEX_ERA_ENDS.key] as const
 export type IndexDraftType = (typeof INDEX_DRAFT_TYPES)[number]
 
 /**
  * A draft for one index, on demand, of the chosen index post type: the latest update (the same
- * text and card as the drafter, whether or not there was a new data point) or the minister eras
- * comparison. Lands on today in the calendar.
+ * text and card as the drafter, whether or not there was a new data point), the minister eras
+ * comparison (averages) or the end-of-term comparison. Lands on today in the calendar.
  */
 export async function draftForIndex(
   client: SupabaseClient,
@@ -235,7 +235,12 @@ export async function draftForIndex(
   if (!entry) return { ok: false, status: 404, error: 'המדד לא נמצא או שאין לו נתונים' }
   const series = siteSeries(entry.office, entry.index)
   const options = { eras: entry.office.ministerHistory, now }
-  const draft = type === OFFICE_INDEX_ERAS.key ? officeIndexErasDraft(series, options) : officeIndexDraft(series, null, options)
+  const draft =
+    type === OFFICE_INDEX_ERAS.key
+      ? officeIndexErasDraft(series, options)
+      : type === OFFICE_INDEX_ERA_ENDS.key
+        ? officeIndexEraEndsDraft(series, options)
+        : officeIndexDraft(series, null, options)
   if (!draft) {
     return { ok: false, status: 422, error: 'למדד הזה אין נתונים בתקופות של לפחות שני שרים, ולכן אין מה להשוות' }
   }

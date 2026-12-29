@@ -5,7 +5,7 @@ import { PortraitShareCard } from '@/components/share/PortraitShareCard'
 import { PORTRAIT_CARD_SIZE, toPortraitCard } from '@/components/share/portraitCardModel'
 import { SHARE_CARD_SIZE, buildShareCardModel } from '@/components/share/shareCardModel'
 import { siteSeries } from '@/components/share/siteSeries'
-import { buildErasCardModel, eraSummaries } from '@/components/share/shareErasModel'
+import { buildEraEndsCardModel, buildErasCardModel, eraSummaries } from '@/components/share/shareErasModel'
 import { fetchOfficeDashboardData } from '@/lib/queries/officeDashboard'
 
 /**
@@ -17,6 +17,7 @@ import { fetchOfficeDashboardData } from '@/lib/queries/officeDashboard'
  *   /share/render/chart?index=42&eras=pm    prime ministers under the chart
  *   /share/render/chart?index=42&format=portrait  4:5, for Instagram and Facebook
  *   /share/render/eras?index=42             average per minister (the eras comparison post)
+ *   /share/render/era_ends?index=42         value at the end of each minister's term
  */
 export const metadata: Metadata = {
   title: 'כרטיס שיתוף',
@@ -32,7 +33,7 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
 
 export default async function ShareRenderPage({ params, searchParams }: PageProps) {
   const { template } = await params
-  if (template !== 'chart' && template !== 'eras') notFound()
+  if (template !== 'chart' && template !== 'eras' && template !== 'era_ends') notFound()
   const query = await searchParams
   const indexId = Number(one(query.index))
   if (!Number.isInteger(indexId)) notFound()
@@ -51,7 +52,9 @@ export default async function ShareRenderPage({ params, searchParams }: PageProp
   const model =
     template === 'eras'
       ? buildErasCardModel(series, eras, eraSummaries(series, eras))
-      : buildShareCardModel(series, eras, { start })
+      : template === 'era_ends'
+        ? buildEraEndsCardModel(series, eras, eraSummaries(series, eras))
+        : buildShareCardModel(series, eras, { start })
 
   const portrait = one(query.format) === 'portrait'
   const size = portrait ? PORTRAIT_CARD_SIZE : SHARE_CARD_SIZE

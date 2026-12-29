@@ -117,7 +117,7 @@ export function PostEditor({
   // A committee draft's AI text and checks (image headline, quote check).
   const aiFacts = (post?.facts as { ai?: { headline?: string; quotes?: QuoteCheck[] } } | null | undefined)?.ai;
   // A draft with a card to draw its image from (chart, eras or committee card).
-  const hasCard = ["chart", "eras", "committee"].includes(String(post?.visual?.template ?? ""));
+  const hasCard = ["chart", "eras", "era_ends", "committee"].includes(String(post?.visual?.template ?? ""));
   const canExpand = Boolean(
     savedImage || hasCard,
   );

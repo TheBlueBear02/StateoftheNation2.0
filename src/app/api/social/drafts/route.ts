@@ -41,7 +41,8 @@ export async function GET(request: Request) {
 /**
  * POST → runs the drafter once: new office index values from recent site updates become drafts.
  * POST { indexId, type, officeId? } → one draft for that index, made by hand: type office_index_update
- * (latest value, the default) or office_index_eras (minister eras comparison).
+ * (latest value, the default), office_index_eras (minister eras comparison, averages) or
+ * office_index_era_ends (the value at the end of each minister's term).
  * POST { sessionId, type: knesset_committee_summary } → one committee summary draft for that session.
  * Same password as the rest of /api/social (header X-Social-Admin-Secret). Never publishes.
  */

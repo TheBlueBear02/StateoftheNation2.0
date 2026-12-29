@@ -26,8 +26,8 @@ export function CardPreview({ visual, platform }: { visual: Record<string, unkno
 
   const stored = visual.card as ShareCardModel | CommitteeCardModel | undefined
   const index = Number(visual.index)
-  const template = visual.template === 'eras' ? 'eras' : 'chart'
-  if (!['chart', 'eras', 'committee'].includes(String(visual.template)) || (!stored && !Number.isInteger(index))) return null
+  const template = visual.template === 'eras' || visual.template === 'era_ends' ? visual.template : 'chart'
+  if (!['chart', 'eras', 'era_ends', 'committee'].includes(String(visual.template)) || (!stored && !Number.isInteger(index))) return null
   const params = new URLSearchParams({ index: String(index) })
   if (typeof visual.from === 'number') params.set('from', String(visual.from))
   const src = `/share/render/${template}?${params}`
