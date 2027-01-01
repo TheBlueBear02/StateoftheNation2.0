@@ -20,39 +20,8 @@ export function getSupabaseAnonKey(): string | undefined {
   )
 }
 
-function getLegacyElectionsEditSecret(): string | undefined {
-  return (
-    process.env.NEXT_PUBLIC_ELECTIONS_EDIT_SECRET ||
-    process.env.ELECTIONS_EDIT_SECRET ||
-    process.env.VITE_ELECTIONS_EDIT_SECRET ||
-    undefined
-  )
-}
-
-function getLegacyKnessetEditSecret(): string | undefined {
-  return (
-    process.env.NEXT_PUBLIC_KNESSET_EDIT_SECRET ||
-    process.env.KNESSET_EDIT_SECRET ||
-    process.env.VITE_KNESSET_EDIT_SECRET ||
-    undefined
-  )
-}
-
-/** Shared unlock secret for /piplines dashboard and all pipeline /edit pages. */
-export function getPipelineEditSecret(): string | undefined {
-  return (
-    process.env.NEXT_PUBLIC_PIPELINE_EDIT_SECRET ||
-    process.env.PIPELINE_EDIT_SECRET ||
-    getLegacyElectionsEditSecret() ||
-    getLegacyKnessetEditSecret() ||
-    undefined
-  )
-}
-
-/** @deprecated Prefer getPipelineEditSecret — kept as alias for existing callers. */
-export function getElectionsEditSecret(): string | undefined {
-  return getPipelineEditSecret()
-}
+// Edit passwords are not read here: this file is bundled for the browser.
+// The server checks them in src/server/pipelineSession.ts and knessetEditAuth.ts.
 
 /** Ensure an absolute origin URL (bare domains get https://). */
 function normalizeSiteUrl(raw: string): string {

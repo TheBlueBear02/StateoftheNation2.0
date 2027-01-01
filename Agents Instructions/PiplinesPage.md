@@ -16,12 +16,12 @@ Docs pages are `noindex` but **not** password-gated. The dashboard and all `/edi
 
 ## Shared password
 
-- Env: `NEXT_PUBLIC_PIPELINE_EDIT_SECRET` / `PIPELINE_EDIT_SECRET`
-- Fallbacks for the shared client gate: existing `ELECTIONS_EDIT_SECRET` / `KNESSET_EDIT_SECRET` (and `VITE_` / `NEXT_PUBLIC_` variants) when that code path still runs in the browser
-- Session key: `pipeline-unlocked` (shared across dashboard + `/elections/edit`, `/elections/polls/edit`)
-- `/knesset/edit` does not use this client gate. It checks `KNESSET_EDIT_SECRET` on the server (see [KnessetPage.md](./KnessetPage.md)) and stores the typed password under `knesset-edit-secret`
-- Helpers: `src/lib/pipelineAuth.ts`, `src/components/pipelines/PipelineUnlockGate.tsx`
-- API: `requirePipelineSecret` in `src/server/apiCommon.ts` (accepts `x-pipeline-edit-secret`, `x-elections-edit-secret`, or `x-knesset-edit-secret`) for pipeline routes that still use it. Knesset data edits use `authorizeKnessetEdit` in `src/server/knessetEditAuth.ts` instead
+- Env (server-only, first non-empty wins): `PIPELINE_EDIT_SECRET`, then `ELECTIONS_EDIT_SECRET`, `VITE_ELECTIONS_EDIT_SECRET`, `KNESSET_EDIT_SECRET`, `VITE_KNESSET_EDIT_SECRET`. `NEXT_PUBLIC_*` names are ignored and `next.config.ts` maps none of them, so the password is not in the client bundle. Outside development the secret must be at least 16 characters, or logins return 503
+- Login: `/api/pipeline-session` (GET status, POST `{password}`, DELETE sign out) checks the password on the server and sets an httpOnly, SameSite=Strict cookie `sotn_pipeline_session` (Secure outside development, path `/api`, 12 hours). The cookie holds an expiry time signed with HMAC-SHA256 keyed by the secret, so changing the secret signs everyone out
+- Shared by `/admin` (`AdminGate` in `AdminShell.tsx`), `/piplines` and the pipeline `/edit` pages (`PipelineUnlockGate`)
+- `/knesset/edit` does not use this gate. It checks `KNESSET_EDIT_SECRET` on the server (see [KnessetPage.md](./KnessetPage.md)) and stores the typed password under `knesset-edit-secret`
+- Helpers: `src/server/pipelineSession.ts` (server), `src/lib/pipelineAuth.ts` + `src/lib/usePipelineSession.ts` (browser), `src/components/pipelines/PipelineUnlockGate.tsx`
+- API: `requirePipelineSecret` in `src/server/apiCommon.ts` (async) accepts only the session cookie; the old `x-*-edit-secret` headers are no longer accepted. Knesset data edits use `authorizeKnessetEdit` in `src/server/knessetEditAuth.ts` instead
 
 ## File Map
 

@@ -227,9 +227,9 @@ New item "רשתות חברתיות" in `ADMIN_NAV`.
 - **History:** published posts with link to the post on X.
 
 All reads and writes go through server route handlers (`src/app/api/social/...`) with the service role
-key and a server side password check, like `src/server/knessetEditAuth.ts`. The current admin gate checks
-a `NEXT_PUBLIC_` secret in the browser, which is fine for viewing but not for a button that publishes to
-the public account.
+key and a server side password check, like `src/server/knessetEditAuth.ts`. The /admin gate itself now also
+checks its password on the server (`/api/pipeline-session`, httpOnly cookie); /api/social keeps its own
+`SOCIAL_ADMIN_SECRET` check on top of it.
 
 ## 8. Publisher
 

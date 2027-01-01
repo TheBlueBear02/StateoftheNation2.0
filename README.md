@@ -22,13 +22,13 @@ SUPABASE_ANON_KEY=...          # or VITE_ / NEXT_PUBLIC_ equivalents
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
 ```
 
-`next.config.ts` maps legacy `VITE_SUPABASE_*` and `VITE_ELECTIONS_EDIT_SECRET` into the client bundle. The Knesset edit password is not mapped.
+`next.config.ts` maps legacy `VITE_SUPABASE_*` into the client bundle. No edit password is mapped: they are checked only on the server.
 
 For local pipeline / edit APIs also set:
 
 ```
 SUPABASE_SERVICE_KEY=...
-VITE_ELECTIONS_EDIT_SECRET=...   # or NEXT_PUBLIC_ELECTIONS_EDIT_SECRET
+PIPELINE_EDIT_SECRET=...         # server-only admin / pipeline password (16+ chars outside dev)
 KNESSET_EDIT_SECRET=...          # server-only; do not prefix with NEXT_PUBLIC_
 OPENAI_API_KEY=...               # elections enrichment
 ```

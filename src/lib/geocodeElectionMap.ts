@@ -1,4 +1,4 @@
-import { isDev, getElectionsEditSecret } from './runtimeEnv'
+import { isDev } from './runtimeEnv'
 
 export type GeocodeElectionMapResult =
   | {
@@ -21,13 +21,10 @@ export async function geocodeElectionMap(
     }
   }
 
-  const secret = getElectionsEditSecret()
-
   const response = await fetch('/api/elections/geocode-map', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      ...(secret ? { 'X-Elections-Edit-Secret': secret } : {}),
     },
     body: JSON.stringify({ partyId }),
   })

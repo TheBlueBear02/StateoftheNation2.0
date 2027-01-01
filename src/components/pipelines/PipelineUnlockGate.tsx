@@ -1,13 +1,7 @@
 'use client'
 
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import {
-  getPipelineSecretConfigured,
-  isPipelineUnlockedInSession,
-  PIPELINE_SECRET_MISSING_MESSAGE,
-  setPipelineUnlockedInSession,
-  verifyPipelinePassword,
-} from '../../lib/pipelineAuth'
+import { useState, type FormEvent, type ReactNode } from 'react'
+import { usePipelineSession } from '../../lib/usePipelineSession'
 
 type PipelineUnlockGateProps = {
   children: ReactNode
@@ -24,45 +18,32 @@ export function PipelineUnlockGate({
   gateClassName = 'election-edit-page__gate party-detail-card',
   onUnlock,
 }: PipelineUnlockGateProps) {
-  const secretConfigured = getPipelineSecretConfigured()
-  const [unlocked, setUnlocked] = useState(false)
-  const [sessionChecked, setSessionChecked] = useState(false)
+  const { phase, configError, error, setError, pending, login } = usePipelineSession()
   const [password, setPassword] = useState('')
-  const [passwordError, setPasswordError] = useState<string | null>(null)
 
-  useEffect(() => {
-    setUnlocked(isPipelineUnlockedInSession())
-    setSessionChecked(true)
-  }, [])
-
-  function handleUnlock(event: FormEvent) {
+  async function handleUnlock(event: FormEvent) {
     event.preventDefault()
-    if (!secretConfigured) {
-      setPasswordError(PIPELINE_SECRET_MISSING_MESSAGE)
-      return
+    if (pending) return
+    if (await login(password)) {
+      setPassword('')
+      onUnlock?.()
     }
-    if (!verifyPipelinePassword(password)) {
-      setPasswordError('סיסמה שגויה')
-      return
-    }
-    setPipelineUnlockedInSession()
-    setUnlocked(true)
-    setSessionChecked(true)
-    setPasswordError(null)
-    setPassword('')
-    onUnlock?.()
   }
 
-  if (!secretConfigured) {
+  if (phase === 'missing') {
     return (
       <p className={panelClassName} role="alert">
-        {PIPELINE_SECRET_MISSING_MESSAGE} — הוסיפו את המשתנה והפעילו מחדש את
-        שרת הפיתוח.
+        {configError ?? 'חסר PIPELINE_EDIT_SECRET בשרת'} — הוסיפו את המשתנה
+        והפעילו מחדש את השרת.
       </p>
     )
   }
 
-  if (!sessionChecked || !unlocked) {
+  if (phase === 'checking') {
+    return <p className={panelClassName}>בודק גישה…</p>
+  }
+
+  if (phase !== 'unlocked') {
     return (
       <form className={gateClassName} onSubmit={handleUnlock}>
         <div className="party-detail-card__header">
@@ -76,22 +57,22 @@ export function PipelineUnlockGate({
             value={password}
             onChange={(event) => {
               setPassword(event.target.value)
-              setPasswordError(null)
+              setError(null)
             }}
             autoComplete="current-password"
             required
           />
         </label>
-        {passwordError ? (
+        {error ? (
           <p
             className="candidate-edit-card__status candidate-edit-card__status--error"
             role="alert"
           >
-            {passwordError}
+            {error}
           </p>
         ) : null}
-        <button type="submit" className="candidate-edit-card__save">
-          כניסה
+        <button type="submit" className="candidate-edit-card__save" disabled={pending}>
+          {pending ? 'בודק…' : 'כניסה'}
         </button>
       </form>
     )

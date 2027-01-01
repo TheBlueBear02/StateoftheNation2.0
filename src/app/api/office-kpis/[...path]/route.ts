@@ -1209,7 +1209,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
   const gated = assertPipelineEnabled()
   if (gated) return gated
 
-  const auth = requirePipelineSecret(request)
+  const auth = await requirePipelineSecret(request)
   if (auth.error) return auth.error
 
   const client = getAdminClient()
@@ -1238,7 +1238,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
   const gated = assertPipelineEnabled()
   if (gated) return gated
 
-  const auth = requirePipelineSecret(request)
+  const auth = await requirePipelineSecret(request)
   if (auth.error) return auth.error
 
   const client = getAdminClient()
