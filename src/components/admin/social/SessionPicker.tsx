@@ -51,7 +51,7 @@ export function SessionPicker({ busy, onPick }: { busy: boolean; onPick: (sessio
 
   if (!committees) {
     return loadError ? (
-      <p className="ad-alert sc-gap" role="alert">
+      <p className="adm-alert sc-gap" role="alert">
         {loadError}
       </p>
     ) : (
@@ -89,7 +89,7 @@ export function SessionPicker({ busy, onPick }: { busy: boolean; onPick: (sessio
         </label>
       ) : null}
       {loadError ? (
-        <p className="ad-alert" role="alert">
+        <p className="adm-alert" role="alert">
           {loadError}
         </p>
       ) : null}
@@ -103,7 +103,7 @@ export function SessionPicker({ busy, onPick }: { busy: boolean; onPick: (sessio
       <div className="sc-actions">
         <button
           type="button"
-          className="ad-btn ad-btn--blue"
+          className="adm-btn adm-btn--blue"
           disabled={busy || sessionId == null}
           onClick={() => sessionId != null && onPick(sessionId)}
         >

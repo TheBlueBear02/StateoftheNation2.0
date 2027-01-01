@@ -61,7 +61,7 @@ export function IndexPicker({
 
   if (!offices) {
     return loadError ? (
-      <p className="ad-alert sc-gap" role="alert">
+      <p className="adm-alert sc-gap" role="alert">
         {loadError}
       </p>
     ) : (
@@ -99,7 +99,7 @@ export function IndexPicker({
         </label>
       ) : null}
       {loadError ? (
-        <p className="ad-alert" role="alert">
+        <p className="adm-alert" role="alert">
           {loadError}
         </p>
       ) : null}
@@ -113,7 +113,7 @@ export function IndexPicker({
       <div className="sc-actions">
         <button
           type="button"
-          className="ad-btn ad-btn--blue"
+          className="adm-btn adm-btn--blue"
           disabled={busy || indexId == null || officeId == null}
           onClick={() => indexId != null && officeId != null && onPick(indexId, officeId)}
         >

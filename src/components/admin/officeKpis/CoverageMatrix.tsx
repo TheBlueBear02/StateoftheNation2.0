@@ -89,7 +89,7 @@ export function CoverageMatrix({ rows, years, selected, onSelect, saving, onTogg
   }
 
   if (rows.length === 0) {
-    return <p className="ad-empty">אין מדדים שמתאימים לסינון.</p>
+    return <p className="adm-empty">אין מדדים שמתאימים לסינון.</p>
   }
 
   const headYears = yearsFor(hovered)
@@ -104,22 +104,22 @@ export function CoverageMatrix({ rows, years, selected, onSelect, saving, onTogg
     })
 
   return (
-    <div className="ad-matrix">
-      <table className="ad-mx" ref={tableRef} onMouseLeave={() => setHovered(null)}>
+    <div className="adm-matrix">
+      <table className="adm-mx" ref={tableRef} onMouseLeave={() => setHovered(null)}>
         <thead>
           <tr>
             <th scope="col">מדד</th>
-            <th scope="col" className="ad-mx__auto">
+            <th scope="col" className="adm-mx__auto">
               עדכון
             </th>
-            <th scope="col" className="ad-mx__show">
+            <th scope="col" className="adm-mx__show">
               מוצג באתר
             </th>
-            <th scope="col" className="ad-mx__last">
+            <th scope="col" className="adm-mx__last">
               נקודה אחרונה
             </th>
             {[...headYears].reverse().map((y) => (
-              <th key={y} scope="col" className={headShifted ? 'ad-mx__yr is-shifted' : 'ad-mx__yr'}>
+              <th key={y} scope="col" className={headShifted ? 'adm-mx__yr is-shifted' : 'adm-mx__yr'}>
                 {y}
               </th>
             ))}
@@ -130,15 +130,15 @@ export function CoverageMatrix({ rows, years, selected, onSelect, saving, onTogg
           const open = !collapsed.has(group.officeId)
           return (
             <tbody key={group.officeId}>
-              <tr className="ad-mx__office">
+              <tr className="adm-mx__office">
                 <th colSpan={years.length + 4} scope="colgroup">
                   <button
                     type="button"
-                    className="ad-mx__toggle"
+                    className="adm-mx__toggle"
                     aria-expanded={open}
                     onClick={() => toggle(group.officeId)}
                   >
-                    <span className="ad-mx__chev" aria-hidden="true" />
+                    <span className="adm-mx__chev" aria-hidden="true" />
                     {group.officeName}
                     <small>
                       {group.rows.length} מדדים{attention > 0 ? ` · ${attention} דורשים טיפול` : ''}
@@ -154,7 +154,7 @@ export function CoverageMatrix({ rows, years, selected, onSelect, saving, onTogg
                     const rowYears = yearsFor(id)
                     const automation = automationOf(row.index.registry)
                     const shifted = (shift[id] ?? 0) > 0
-                    const cls = ['ad-mx__row', selected === id ? 'is-on' : '', shifted ? 'is-shifted' : '', row.index.shown ? '' : 'is-hidden']
+                    const cls = ['adm-mx__row', selected === id ? 'is-on' : '', shifted ? 'is-shifted' : '', row.index.shown ? '' : 'is-hidden']
                       .filter(Boolean)
                       .join(' ')
                     return (
@@ -165,27 +165,27 @@ export function CoverageMatrix({ rows, years, selected, onSelect, saving, onTogg
                         onClick={() => onSelect(id)}
                         onMouseEnter={() => setHovered(id)}
                       >
-                        <td className="ad-mx__name">
+                        <td className="adm-mx__name">
                           <button type="button" onClick={(e) => (e.stopPropagation(), onSelect(id))}>
-                            <span className={`ad-dot ad-dot--${row.health}`} title={HEALTH_HE[row.health]} />
-                            <span className="ad-sr">{HEALTH_HE[row.health]}: </span>
+                            <span className={`adm-dot adm-dot--${row.health}`} title={HEALTH_HE[row.health]} />
+                            <span className="adm-sr">{HEALTH_HE[row.health]}: </span>
                             <span>
                               <b>{row.index.name}</b>
                               <small>{metaLine(row)}</small>
                             </span>
                           </button>
                         </td>
-                        <td className="ad-mx__auto">
-                          <span className={`ad-auto ad-auto--${automation}`} title={AUTOMATION_HINT_HE[automation]}>
+                        <td className="adm-mx__auto">
+                          <span className={`adm-auto adm-auto--${automation}`} title={AUTOMATION_HINT_HE[automation]}>
                             {AUTOMATION_ROW_HE[automation]}
-                            {automation === 'review' ? <span className="ad-sr">, באישור</span> : null}
+                            {automation === 'review' ? <span className="adm-sr">, באישור</span> : null}
                           </span>
                         </td>
-                        <td className="ad-mx__show" onClick={(e) => e.stopPropagation()}>
+                        <td className="adm-mx__show" onClick={(e) => e.stopPropagation()}>
                           <button
                             type="button"
                             role="switch"
-                            className="ad-switch"
+                            className="adm-switch"
                             aria-checked={row.index.shown}
                             aria-label={`הצגת ${row.index.name} באתר`}
                             title={row.index.shown ? 'מוצג באתר. לחיצה תסתיר אותו' : 'מוסתר מהאתר. לחיצה תציג אותו'}
@@ -193,10 +193,10 @@ export function CoverageMatrix({ rows, years, selected, onSelect, saving, onTogg
                             onClick={() => onToggleShown(id, !row.index.shown)}
                           />
                         </td>
-                        <td className="ad-mx__last">
-                          <b className="ad-num">{row.latest ? periodWords(row.latest.d, freq) : '—'}</b>
+                        <td className="adm-mx__last">
+                          <b className="adm-num">{row.latest ? periodWords(row.latest.d, freq) : '—'}</b>
                           {shifted ? (
-                            <span className="ad-mx__shift ad-num">
+                            <span className="adm-mx__shift adm-num">
                               מציג {rowYears[0]}–{rowYears.at(-1)}
                             </span>
                           ) : row.index.check?.lastCheckedAt ? (
@@ -206,15 +206,15 @@ export function CoverageMatrix({ rows, years, selected, onSelect, saving, onTogg
                           )}
                         </td>
                         {[...rowYears].reverse().map((year) => (
-                          <td key={year} className="ad-mx__yr">
+                          <td key={year} className="adm-mx__yr">
                             <div
-                              className={freq === 'monthly' ? 'ad-cells ad-cells--m' : 'ad-cells'}
+                              className={freq === 'monthly' ? 'adm-cells adm-cells--m' : 'adm-cells'}
                               aria-hidden="true"
                             >
                               {yearCells(row, year).map((c) => (
                                 <span
                                   key={c.key}
-                                  className={`ad-c ad-c--${c.state}${c.key === lastKey ? ' is-last' : ''}`}
+                                  className={`adm-c adm-c--${c.state}${c.key === lastKey ? ' is-last' : ''}`}
                                   title={cellTitle(c.key, c.state)}
                                 />
                               ))}
@@ -243,15 +243,15 @@ export function MatrixLegend() {
     { state: 'future', label: 'עוד לא צפוי' },
   ]
   return (
-    <div className="ad-legend" aria-label="מקרא">
+    <div className="adm-legend" aria-label="מקרא">
       {(Object.keys(AUTOMATION_HE) as Automation[]).map((k) => (
-        <span key={k} className={`ad-auto ad-auto--${k}`} title={AUTOMATION_HINT_HE[k]}>
+        <span key={k} className={`adm-auto adm-auto--${k}`} title={AUTOMATION_HINT_HE[k]}>
           {AUTOMATION_HE[k]}
         </span>
       ))}
       {items.map((i) => (
         <span key={i.state}>
-          <span className={`ad-c ad-c--${i.state}`} />
+          <span className={`adm-c adm-c--${i.state}`} />
           {i.label}
         </span>
       ))}

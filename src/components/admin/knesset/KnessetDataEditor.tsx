@@ -5,7 +5,6 @@ import { useState } from 'react'
 import { formatKnessetLabel, useKnessetList } from '../../../hooks/useKnessetList'
 import { useKnessetFactions } from '../../../hooks/useKnessetFactions'
 import { useKnessetMembershipEdits } from '../../../hooks/useKnessetMembershipEdits'
-import { KnessetServerGate } from './KnessetServerGate'
 import { MembersTab } from './MembersTab'
 import { FactionsTab } from './FactionsTab'
 import './knesset-admin.css'
@@ -14,14 +13,6 @@ type Tab = 'members' | 'factions'
 
 /** /admin/knesset: manual edits to MKs (people + membership faction) and faction metadata. */
 export function KnessetDataEditor() {
-  return (
-    <KnessetServerGate>
-      <EditorBody />
-    </KnessetServerGate>
-  )
-}
-
-function EditorBody() {
   const { knessets, loading: listLoading, error: listError } = useKnessetList()
   const [picked, setKnessetId] = useState<number | null>(null)
   const [tab, setTab] = useState<Tab>('members')
@@ -34,12 +25,12 @@ function EditorBody() {
 
   return (
     <>
-      <nav className="ad-crumbs" aria-label="פירורי לחם">
+      <nav className="adm-crumbs" aria-label="פירורי לחם">
         <Link href="/admin/pipelines">ניהול</Link>
         <span aria-hidden="true">/</span>
         <span>נתוני הכנסת</span>
       </nav>
-      <div className="ad-title">
+      <div className="adm-title">
         <div>
           <h1>עריכת נתוני הכנסת</h1>
           <p>
@@ -50,16 +41,16 @@ function EditorBody() {
       </div>
 
       {listError ? (
-        <p className="ad-alert ad-sec" role="alert">
+        <p className="adm-alert adm-sec" role="alert">
           טעינת רשימת הכנסות נכשלה: {listError}
         </p>
       ) : null}
 
-      <div className="ad-filters ad-sec">
+      <div className="adm-filters adm-sec">
         <label>
-          <span className="ad-sr">כנסת</span>
+          <span className="adm-sr">כנסת</span>
           <select
-            className="ad-select"
+            className="adm-select"
             value={knessetId ?? ''}
             disabled={listLoading || knessets.length === 0}
             onChange={(event) => setKnessetId(Number(event.target.value))}
@@ -72,7 +63,7 @@ function EditorBody() {
             ))}
           </select>
         </label>
-        <div className="ad-seg" role="group" aria-label="סוג נתונים">
+        <div className="adm-seg" role="group" aria-label="סוג נתונים">
           <button
             type="button"
             aria-pressed={tab === 'members'}

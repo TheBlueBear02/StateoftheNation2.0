@@ -14,9 +14,11 @@ const ADMIN_NAV = [
   { label: 'לאתר', href: '/' },
 ] as const
 
-/** Password gate shared with /piplines and the /edit pages. The server checks the password and sets a cookie. */
-function AdminGate({ children }: { children: ReactNode }) {
-  const { phase, configError, error, setError, pending, login } = usePipelineSession()
+type AdminSession = ReturnType<typeof usePipelineSession>
+
+/** The one login for every /admin page, /piplines and the /edit pages. The server sets a cookie. */
+function AdminLogin({ session }: { session: AdminSession }) {
+  const { phase, configError, error, setError, pending, login } = session
   const [password, setPassword] = useState('')
 
   async function submit(event: FormEvent) {
@@ -27,21 +29,20 @@ function AdminGate({ children }: { children: ReactNode }) {
 
   if (phase === 'missing') {
     return (
-      <p className="ad-alert" role="alert">
+      <p className="adm-alert" role="alert">
         {configError ?? 'חסר PIPELINE_EDIT_SECRET בשרת'}
       </p>
     )
   }
-  if (phase === 'checking') return <p className="ad-empty">טוען…</p>
-  if (phase === 'unlocked') return <>{children}</>
+  if (phase === 'checking') return <p className="adm-empty">טוען…</p>
 
   return (
-    <form className="ad-gate" onSubmit={submit}>
+    <form className="adm-gate" onSubmit={submit}>
       <h1>ניהול האתר</h1>
-      <p>הזינו את סיסמת הניהול כדי לראות את מצב צינורות הנתונים.</p>
-      <label htmlFor="ad-pass">סיסמה</label>
+      <p>הזינו את סיסמת הניהול. כניסה אחת פותחת את כל עמודי הניהול.</p>
+      <label htmlFor="adm-pass">סיסמה</label>
       <input
-        id="ad-pass"
+        id="adm-pass"
         type="password"
         value={password}
         autoComplete="current-password"
@@ -52,47 +53,51 @@ function AdminGate({ children }: { children: ReactNode }) {
         }}
       />
       {error ? (
-        <p className="ad-gate__err" role="alert">
+        <p className="adm-gate__err" role="alert">
           {error}
         </p>
       ) : null}
-      <button type="submit" className="ad-btn ad-btn--blue" disabled={pending}>
+      <button type="submit" className="adm-btn adm-btn--blue" disabled={pending}>
         {pending ? 'בודק…' : 'כניסה'}
       </button>
     </form>
   )
 }
 
-/** Frame for every /admin page: top strip, admin navbar, password gate. */
+/** Frame for every /admin page. Before login it shows only the password form, without the navbar. */
 export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? ''
+  const session = usePipelineSession()
+  const unlocked = session.phase === 'unlocked'
   return (
-    <div className="ad" dir="rtl">
-      <div className="ad-topbar" aria-hidden="true" />
-      <header className="ad-header">
-        <div className="ad-wrap ad-nav">
-          <Link className="ad-logo" href="/" aria-label="מצב האומה">
-            <img src="/header-logo%203.svg" alt="מצב האומה" width={104} height={34} />
-          </Link>
-          <ul className="ad-menu">
-            {ADMIN_NAV.map((item) => (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  aria-current={
-                    item.href !== '/' && pathname.startsWith(item.href) ? 'page' : undefined
-                  }
-                >
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <span className="ad-badge">ניהול</span>
-        </div>
-      </header>
-      <main className="ad-wrap ad-main">
-        <AdminGate>{children}</AdminGate>
+    <div className="adm" dir="rtl">
+      <div className="adm-topbar" aria-hidden="true" />
+      {unlocked ? (
+        <header className="adm-header">
+          <div className="adm-wrap adm-nav">
+            <Link className="adm-logo" href="/" aria-label="מצב האומה">
+              <img src="/header-logo%203.svg" alt="מצב האומה" width={104} height={34} />
+            </Link>
+            <ul className="adm-menu">
+              {ADMIN_NAV.map((item) => (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    aria-current={
+                      item.href !== '/' && pathname.startsWith(item.href) ? 'page' : undefined
+                    }
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <span className="adm-badge">ניהול</span>
+          </div>
+        </header>
+      ) : null}
+      <main className="adm-wrap adm-main">
+        {unlocked ? children : <AdminLogin session={session} />}
       </main>
     </div>
   )

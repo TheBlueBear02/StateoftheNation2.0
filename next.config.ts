@@ -2,9 +2,8 @@ import type { NextConfig } from 'next'
 
 /**
  * Expose existing Vite-style public env names to the client bundle.
- * No edit password is mapped here. PIPELINE_EDIT_SECRET and KNESSET_EDIT_SECRET
- * stay server-only and are checked in API routes (pipelineSession.ts,
- * knessetEditAuth.ts), so they never reach the client bundle.
+ * No edit password is mapped here. PIPELINE_EDIT_SECRET stays server-only and is
+ * checked in API routes (pipelineSession.ts), so it never reaches the client bundle.
  */
 const nextConfig: NextConfig = {
   // Allow phone / LAN access to Next.js dev HMR and assets.

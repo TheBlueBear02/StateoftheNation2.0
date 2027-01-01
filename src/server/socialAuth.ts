@@ -1,31 +1,12 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { getServiceEnv, jsonError } from './apiCommon'
-import { knessetEditSecretsMatch, readServerKnessetEditSecret } from './knessetEditAuth'
+import { authorizePipelineRequest } from './pipelineSession'
 import type { SocialPost } from '@/lib/socialPosts'
 
-/**
- * /api/social is checked on the server: scheduling a post is the command to publish it on the
- * public account, so the browser-side admin password is not enough.
- * SOCIAL_ADMIN_SECRET if set, else the server-only Knesset / pipeline edit secret.
- * None of these names is NEXT_PUBLIC_, so the value never reaches the browser bundle.
- */
-export function readSocialAdminSecret(env: NodeJS.ProcessEnv = process.env): string {
-  const own = env['SOCIAL_ADMIN_SECRET']
-  if (typeof own === 'string' && own.trim()) return own.trim()
-  return readServerKnessetEditSecret(env)
-}
-
-const FAILURE_DELAY_MS = 500
-
+/** /api/social needs the admin session cookie, like every other admin API. */
 export async function authorizeSocialAdmin(request: Request): Promise<Response | null> {
-  const expected = readSocialAdminSecret()
-  if (!expected) return jsonError('חסר SOCIAL_ADMIN_SECRET (או KNESSET_EDIT_SECRET) בשרת', 503)
-  const provided = (request.headers.get('x-social-admin-secret') ?? '').trim()
-  if (!knessetEditSecretsMatch(provided, expected)) {
-    await new Promise((resolve) => setTimeout(resolve, FAILURE_DELAY_MS))
-    return jsonError('אין הרשאה', 401)
-  }
-  return null
+  const auth = await authorizePipelineRequest(request)
+  return auth.ok ? null : jsonError(auth.error, auth.status)
 }
 
 export function socialAdminClient(): SupabaseClient | null {

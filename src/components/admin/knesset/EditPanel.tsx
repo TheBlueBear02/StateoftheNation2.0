@@ -24,15 +24,15 @@ export function EditPanel({
 
   return (
     <>
-      <div className="ad-scrim" onClick={onClose} aria-hidden="true" />
-      <aside className="ad-panel" role="dialog" aria-modal="true" aria-label={title}>
-        <div className="ad-panel__in">
-          <div className="ad-panel__top">
+      <div className="adm-scrim" onClick={onClose} aria-hidden="true" />
+      <aside className="adm-panel" role="dialog" aria-modal="true" aria-label={title}>
+        <div className="adm-panel__in">
+          <div className="adm-panel__top">
             <div>
               <small>{eyebrow}</small>
               <h2>{title}</h2>
             </div>
-            <button type="button" className="ad-x" onClick={onClose} aria-label="סגירה">
+            <button type="button" className="adm-x" onClick={onClose} aria-label="סגירה">
               ×
             </button>
           </div>

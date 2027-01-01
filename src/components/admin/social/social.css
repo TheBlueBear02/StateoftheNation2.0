@@ -1,10 +1,10 @@
-/* /admin/social — posts calendar (Layer 3). Scoped under .sc / sc-*, inside the .ad admin frame. */
+/* /admin/social — posts calendar (Layer 3). Scoped under .sc / sc-*, inside the .adm admin frame. */
 
 .sc-gap { margin-top: 14px; }
 
 .sc-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: 26px 0 14px; }
-.sc-bar .ad-seg button { border: 0; background: none; padding: 7px 16px; cursor: pointer; font-size: 14px; font-weight: 600; }
-.sc-bar .ad-seg button[aria-pressed='true'] { background: var(--ink); color: #fff; }
+.sc-bar .adm-seg button { border: 0; background: none; padding: 7px 16px; cursor: pointer; font-size: 14px; font-weight: 600; }
+.sc-bar .adm-seg button[aria-pressed='true'] { background: var(--ink); color: #fff; }
 /* Month title between two round arrow buttons (the site's triangle chevron, as in the office nav). */
 .sc-month { display: flex; align-items: center; gap: 10px; }
 .sc-heading { font-size: 22px; margin: 0; min-width: 9.5em; text-align: center; }
@@ -103,7 +103,7 @@
 .sc-facts summary { cursor: pointer; font-weight: 700; color: var(--ink2); }
 .sc-facts pre { background: var(--soft); padding: 10px; border-radius: 6px; overflow-x: auto; font-size: 12px; }
 .sc-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
-.sc-actions .ad-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.sc-actions .adm-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .sc-reject { color: var(--bad) !important; }
 .sc-note { font-size: 12.5px; color: var(--ink3); margin: 10px 0 0; }
 .sc-link { color: var(--blue-ink) !important; font-weight: 600; text-decoration: underline !important; }

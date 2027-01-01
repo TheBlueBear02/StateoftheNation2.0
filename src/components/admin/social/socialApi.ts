@@ -1,42 +1,18 @@
-/** Browser side of /api/social. The password lives in sessionStorage and is checked by the server. */
+/** Browser side of /api/social. The admin session cookie (see pipelineAuth.ts) authorizes each call. */
 
 import type { PostAction, PostEdit, SocialPost } from '@/lib/socialPosts'
 import type { SocialPlatform } from '@/lib/socialRedFlags'
 
-const STORAGE_KEY = 'social-admin-secret'
-
-export function readSocialSecret(): string {
-  try {
-    return sessionStorage.getItem(STORAGE_KEY) ?? ''
-  } catch {
-    return ''
-  }
-}
-
-export function storeSocialSecret(secret: string) {
-  sessionStorage.setItem(STORAGE_KEY, secret)
-}
-
-export function clearSocialSecret() {
-  try {
-    sessionStorage.removeItem(STORAGE_KEY)
-  } catch {
-    // ignore
-  }
-}
-
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; error: string }
 
-async function call<T>(path: string, init: RequestInit & { secret?: string } = {}): Promise<ApiResult<T>> {
-  const { secret = readSocialSecret(), ...rest } = init
+async function call<T>(path: string, init: RequestInit = {}): Promise<ApiResult<T>> {
   let response: Response
   try {
     response = await fetch(path, {
-      ...rest,
+      ...init,
       headers: {
         'Content-Type': 'application/json',
-        'X-Social-Admin-Secret': secret,
-        ...(rest.headers ?? {}),
+        ...(init.headers ?? {}),
       },
       cache: 'no-store',
     })
@@ -53,10 +29,6 @@ async function call<T>(path: string, init: RequestInit & { secret?: string } = {
     return { ok: false, status: response.status, error: body.error || `שגיאה ${response.status}` }
   }
   return { ok: true, data: body as T }
-}
-
-export function verifySocialSecret(secret: string) {
-  return call<{ ok: true }>('/api/social/verify', { method: 'POST', secret })
 }
 
 export async function fetchPosts(from: string, to: string): Promise<ApiResult<SocialPost[]>> {
@@ -107,7 +79,7 @@ export async function uploadPostImage(id: number, png: Blob): Promise<ApiResult<
   try {
     response = await fetch(`/api/social/posts/${id}/image`, {
       method: 'POST',
-      headers: { 'Content-Type': 'image/png', 'X-Social-Admin-Secret': readSocialSecret() },
+      headers: { 'Content-Type': 'image/png' },
       body: png,
       cache: 'no-store',
     })

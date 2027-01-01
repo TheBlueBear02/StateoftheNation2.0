@@ -93,17 +93,17 @@ export function MembersTab({
   const close = useCallback(() => setOpenId(null), [])
 
   return (
-    <section className="ad-sec ad-kn" aria-label="חברי כנסת">
-      <div className="ad-filters">
+    <section className="adm-sec adm-kn" aria-label="חברי כנסת">
+      <div className="adm-filters">
         <input
-          className="ad-search"
+          className="adm-search"
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="חיפוש לפי שם"
           aria-label="חיפוש לפי שם"
         />
-        <div className="ad-seg" role="group" aria-label="סינון">
+        <div className="adm-seg" role="group" aria-label="סינון">
           <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>
             הכול<small>{members.length}</small>
           </button>
@@ -122,24 +122,24 @@ export function MembersTab({
             חסרים פרטים<small>{missingCount}</small>
           </button>
         </div>
-        <span className="ad-kn__count ad-num">
+        <span className="adm-kn__count adm-num">
           {loading ? '' : `${visible.length} מתוך ${members.length}`}
         </span>
       </div>
 
       {!schemaReady ? (
-        <p className="ad-alert" role="status">
+        <p className="adm-alert" role="status">
           {MEMBER_EDIT_MIGRATION}
         </p>
       ) : null}
       {error ? (
-        <p className="ad-alert" role="alert">
+        <p className="adm-alert" role="alert">
           {error}
         </p>
       ) : null}
 
-      <div className="ad-matrix">
-        <table className="ad-ch ad-kn__table">
+      <div className="adm-matrix">
+        <table className="adm-ch adm-kn__table">
           <thead>
             <tr>
               <th>שם</th>
@@ -153,7 +153,7 @@ export function MembersTab({
               ? Array.from({ length: 6 }, (_, i) => (
                   <tr key={i}>
                     <td colSpan={4}>
-                      <span className="ad-skel" style={{ height: 18, width: `${40 + i * 7}%` }} />
+                      <span className="adm-skel" style={{ height: 18, width: `${40 + i * 7}%` }} />
                     </td>
                   </tr>
                 ))
@@ -168,7 +168,7 @@ export function MembersTab({
                       <td>
                         <button
                           type="button"
-                          className="ad-kn__who"
+                          className="adm-kn__who"
                           onClick={(event) => {
                             event.stopPropagation()
                             setOpenId(member.membershipId)
@@ -180,25 +180,25 @@ export function MembersTab({
                       </td>
                       <td>
                         {member.factionId == null ? (
-                          <span className="ad-kn__bad">ללא סיעה</span>
+                          <span className="adm-kn__bad">ללא סיעה</span>
                         ) : (
                           <>
                             {member.factionName}
                             {member.factionProvisional ? (
-                              <span className="ad-tag ad-kn__tag">זמני</span>
+                              <span className="adm-tag adm-kn__tag">זמני</span>
                             ) : null}
                             {member.factionManual ? (
-                              <span className="ad-tag ad-kn__tag">ידני</span>
+                              <span className="adm-tag adm-kn__tag">ידני</span>
                             ) : null}
                           </>
                         )}
                       </td>
-                      <td className="ad-ch__at">
+                      <td className="adm-ch__at">
                         {member.endDate ? `הסתיימה ${formatDate(member.endDate)}` : 'מכהן/ת'}
                       </td>
                       <td>
                         {missing.length ? (
-                          <small className="ad-kn__miss">{missing.join(' · ')}</small>
+                          <small className="adm-kn__miss">{missing.join(' · ')}</small>
                         ) : (
                           <small>—</small>
                         )}
@@ -209,7 +209,7 @@ export function MembersTab({
           </tbody>
         </table>
         {!loading && visible.length === 0 ? (
-          <p className="ad-empty">לא נמצאו חברי כנסת תואמים.</p>
+          <p className="adm-empty">לא נמצאו חברי כנסת תואמים.</p>
         ) : null}
       </div>
 
@@ -234,13 +234,13 @@ function Avatar({ src, name }: { src: string | null; name: string }) {
   const [broken, setBroken] = useState(false)
   if (!src || broken) {
     return (
-      <span className="ad-kn__avatar ad-kn__avatar--empty" aria-hidden="true">
+      <span className="adm-kn__avatar adm-kn__avatar--empty" aria-hidden="true">
         {name.slice(0, 1)}
       </span>
     )
   }
   return (
-    <img className="ad-kn__avatar" src={src} alt="" loading="lazy" onError={() => setBroken(true)} />
+    <img className="adm-kn__avatar" src={src} alt="" loading="lazy" onError={() => setBroken(true)} />
   )
 }
 
@@ -335,17 +335,17 @@ function MemberPanel({
 
   return (
     <EditPanel eyebrow="חבר/ת כנסת" title={member.fullName} onClose={requestClose}>
-      <div className="ad-kn__photo">
+      <div className="adm-kn__photo">
         {photoSrc ? (
           <img src={photoSrc} alt="" />
         ) : (
           <span aria-hidden="true">{member.fullName.slice(0, 1)}</span>
         )}
-        <dl className="ad-facts">
+        <dl className="adm-facts">
           <dt>מזהה אדם</dt>
-          <dd className="ad-num">{member.personId}</dd>
+          <dd className="adm-num">{member.personId}</dd>
           <dt>חברות</dt>
-          <dd className="ad-num">
+          <dd className="adm-num">
             {member.startDate ? formatDate(member.startDate) : '?'} –{' '}
             {member.endDate ? formatDate(member.endDate) : 'היום'}
           </dd>
@@ -358,13 +358,13 @@ function MemberPanel({
         </dl>
       </div>
 
-      <form className="ad-form" onSubmit={(event) => void submit(event)}>
+      <form className="adm-form" onSubmit={(event) => void submit(event)}>
         <h3>פרטים אישיים</h3>
         <label>
           <span>שם מלא</span>
           <input value={draft.fullName} onChange={(e) => set('fullName', e.target.value)} required />
         </label>
-        <div className="ad-form__row">
+        <div className="adm-form__row">
           <label>
             <span>מגדר</span>
             <select value={draft.gender} onChange={(e) => set('gender', e.target.value)}>
@@ -422,7 +422,7 @@ function MemberPanel({
             onChange={(e) => set('imageUrl', e.target.value)}
           />
         </label>
-        <label className="ad-up__file">
+        <label className="adm-up__file">
           <span>{photoFile ? photoFile.name : 'העלאת קובץ (JPG, PNG, WebP, עד 4MB)'}</span>
           <input
             type="file"
@@ -446,21 +446,21 @@ function MemberPanel({
             ))}
           </select>
         </label>
-        <p className="ad-up__note">
+        <p className="adm-up__note">
           סיעה שנבחרת כאן נשמרת עד שהכנסת מפרסמת FactionID רשמי, ואז הערך הרשמי מחליף אותה.
         </p>
 
-        <div className="ad-form__actions">
+        <div className="adm-form__actions">
           <button
             type="submit"
-            className="ad-btn ad-btn--blue"
+            className="adm-btn adm-btn--blue"
             disabled={save.status === 'saving' || !dirty}
           >
             {save.status === 'saving' ? 'שומר…' : 'שמירה'}
           </button>
           <button
             type="button"
-            className="ad-btn ad-btn--quiet"
+            className="adm-btn adm-btn--quiet"
             disabled={!dirty || save.status === 'saving'}
             onClick={() => {
               setDraft(baseline)
@@ -472,7 +472,7 @@ function MemberPanel({
           </button>
           {save.message ? (
             <span
-              className={`ad-review__msg ${save.status === 'error' ? 'is-bad' : 'is-ok'}`}
+              className={`adm-review__msg ${save.status === 'error' ? 'is-bad' : 'is-ok'}`}
               role={save.status === 'error' ? 'alert' : 'status'}
             >
               {save.message}

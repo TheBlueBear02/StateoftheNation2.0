@@ -42,7 +42,7 @@ export function HeadlineEditor({
           </p>
           <button
             type="button"
-            className="ad-btn ad-btn--quiet"
+            className="adm-btn adm-btn--quiet"
             disabled={busy}
             onClick={() => setValue(`${speakerName(closest.speaker)}: "${closest.text}"`)}
           >
@@ -57,7 +57,7 @@ export function HeadlineEditor({
       <div className="sc-actions">
         <button
           type="button"
-          className="ad-btn"
+          className="adm-btn"
           disabled={busy || !changed || !value.trim()}
           onClick={() => onSave(value.trim())}
         >

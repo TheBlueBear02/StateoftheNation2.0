@@ -227,9 +227,8 @@ New item "רשתות חברתיות" in `ADMIN_NAV`.
 - **History:** published posts with link to the post on X.
 
 All reads and writes go through server route handlers (`src/app/api/social/...`) with the service role
-key and a server side password check, like `src/server/knessetEditAuth.ts`. The /admin gate itself now also
-checks its password on the server (`/api/pipeline-session`, httpOnly cookie); /api/social keeps its own
-`SOCIAL_ADMIN_SECRET` check on top of it.
+key, and accept only the admin session cookie set by `/api/pipeline-session` after the password was checked on
+the server. One login covers every admin page; there is no separate social password.
 
 ## 8. Publisher
 

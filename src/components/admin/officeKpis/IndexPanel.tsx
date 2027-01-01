@@ -61,7 +61,7 @@ function Spark({ row }: { row: MatrixRow }) {
     .filter((c) => !pts.some((p) => p.d === c.recordedAt.slice(0, 10)))
     .map((c) => ({ d: c.recordedAt.slice(0, 10), v: c.value }))
     .sort((a, b) => a.d.localeCompare(b.d))
-  if (pts.length + extra.length < 2) return <p className="ad-empty">אין מספיק נקודות לגרף.</p>
+  if (pts.length + extra.length < 2) return <p className="adm-empty">אין מספיק נקודות לגרף.</p>
 
   const all = [...pts.map((p) => ({ d: p.d, v: p.v })), ...extra]
   const W = 460
@@ -75,8 +75,8 @@ function Spark({ row }: { row: MatrixRow }) {
   const lastI = pts.length - 1
 
   return (
-    <svg className="ad-spark" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="הסדרה האחרונה והערכים הממתינים">
-      <line className="ad-spark__grid" x1="0" x2={W} y1={H - 22} y2={H - 22} />
+    <svg className="adm-spark" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="הסדרה האחרונה והערכים הממתינים">
+      <line className="adm-spark__grid" x1="0" x2={W} y1={H - 22} y2={H - 22} />
       {extra.length > 0 && lastI >= 0 ? (
         <path
           d={`M${x(lastI)} ${y(pts[lastI]!.v)} ${extra.map((p, i) => `L${x(pts.length + i)} ${y(p.v)}`).join(' ')}`}
@@ -86,15 +86,15 @@ function Spark({ row }: { row: MatrixRow }) {
           strokeDasharray="4 4"
         />
       ) : null}
-      <path className="ad-spark__line" d={line} />
-      {lastI >= 0 ? <circle className="ad-spark__last" cx={x(lastI)} cy={y(pts[lastI]!.v)} r="3.5" /> : null}
+      <path className="adm-spark__line" d={line} />
+      {lastI >= 0 ? <circle className="adm-spark__last" cx={x(lastI)} cy={y(pts[lastI]!.v)} r="3.5" /> : null}
       {extra.map((p, i) => (
-        <circle key={`${p.d}-${i}`} className="ad-spark__new" cx={x(pts.length + i)} cy={y(p.v)} r="5" />
+        <circle key={`${p.d}-${i}`} className="adm-spark__new" cx={x(pts.length + i)} cy={y(p.v)} r="5" />
       ))}
-      <text className="ad-spark__lab" x={x(0)} y={H - 6} textAnchor="start">
+      <text className="adm-spark__lab" x={x(0)} y={H - 6} textAnchor="start">
         {periodWords(all[0]!.d, freq)}
       </text>
-      <text className="ad-spark__lab" x={x(all.length - 1)} y={H - 6} textAnchor="end">
+      <text className="adm-spark__lab" x={x(all.length - 1)} y={H - 6} textAnchor="end">
         {periodWords(all.at(-1)!.d, freq)}
       </text>
     </svg>
@@ -167,16 +167,16 @@ function CandidateReview({
   }
 
   return (
-    <div className="ad-cand">
-      <div className="ad-cand__h">
-        <span className="ad-cand__p ad-num">{periodWords(candidate.recordedAt, frequency)}</span>
-        <span className="ad-cand__m">
+    <div className="adm-cand">
+      <div className="adm-cand__h">
+        <span className="adm-cand__p adm-num">{periodWords(candidate.recordedAt, frequency)}</span>
+        <span className="adm-cand__m">
           {METHOD_HE[candidate.method] ?? candidate.method} · {CANDIDATE_KIND_HE[candidate.kind] ?? candidate.kind}
           {candidate.confidence < 1 ? ` · ביטחון ${Math.round(candidate.confidence * 100)}%` : ''} · נכנס{' '}
           {timeAgo(candidate.createdAt)}
         </span>
       </div>
-      <div className="ad-cand__vals">
+      <div className="adm-cand__vals">
         <div className="is-new">
           <span>ערך חדש</span>
           <b>{formatNumber(candidate.value)}</b>
@@ -187,14 +187,14 @@ function CandidateReview({
         </div>
       </div>
       {candidate.flags.length > 0 ? (
-        <ul className="ad-flags">
+        <ul className="adm-flags">
           {candidate.flags.map((f) => (
             <li key={f}>{FLAG_HE[f] ?? f}</li>
           ))}
         </ul>
       ) : null}
       {quote ? (
-        <blockquote className="ad-quote">
+        <blockquote className="adm-quote">
           {quote}
           <footer>
             {page != null ? `עמוד ${String(page)}` : 'ציטוט מהמקור'}
@@ -203,14 +203,14 @@ function CandidateReview({
         </blockquote>
       ) : null}
       {candidate.sourceUrl?.startsWith('upload://') ? (
-        <p className="ad-cand__m">מתוך קובץ שהועלה: {candidate.sourceUrl.slice('upload://'.length)}</p>
+        <p className="adm-cand__m">מתוך קובץ שהועלה: {candidate.sourceUrl.slice('upload://'.length)}</p>
       ) : candidate.sourceUrl ? (
-        <a className="ad-link" href={candidate.sourceUrl} target="_blank" rel="noreferrer">
+        <a className="adm-link" href={candidate.sourceUrl} target="_blank" rel="noreferrer">
           פתיחת המקור לבדיקה
         </a>
       ) : null}
       {candidate.canReplaceSource ? (
-        <label className="ad-link-field">
+        <label className="adm-link-field">
           <span>קישור למקור באתר</span>
           <input
             type="url"
@@ -226,8 +226,8 @@ function CandidateReview({
           </small>
         </label>
       ) : null}
-      <div className="ad-review">
-        <label className="ad-sr" htmlFor={`v${candidate.id}`}>
+      <div className="adm-review">
+        <label className="adm-sr" htmlFor={`v${candidate.id}`}>
           ערך לפרסום
         </label>
         <input
@@ -237,13 +237,13 @@ function CandidateReview({
           onChange={(e) => setValue(e.target.value)}
           disabled={off}
         />
-        <button type="button" className="ad-btn ad-btn--blue" disabled={off} onClick={() => act('approve')}>
+        <button type="button" className="adm-btn adm-btn--blue" disabled={off} onClick={() => act('approve')}>
           {busy === 'approve' ? 'מפרסם…' : changed ? 'פרסום הערך המתוקן' : 'אישור ופרסום'}
         </button>
-        <button type="button" className="ad-btn" disabled={off} onClick={() => act('reject')}>
+        <button type="button" className="adm-btn" disabled={off} onClick={() => act('reject')}>
           {busy === 'reject' ? 'דוחה…' : 'דחייה'}
         </button>
-        {msg ? <span className={msg.ok ? 'ad-review__msg is-ok' : 'ad-review__msg is-bad'}>{msg.text}</span> : null}
+        {msg ? <span className={msg.ok ? 'adm-review__msg is-ok' : 'adm-review__msg is-bad'}>{msg.text}</span> : null}
       </div>
     </div>
   )
@@ -312,9 +312,9 @@ function ApproveAll({
 
   if (list.length < 2 && !busy && !error) return null
   return (
-    <div className="ad-bulk">
+    <div className="adm-bulk">
       {busy ? (
-        <button type="button" className="ad-btn ad-btn--blue" disabled>
+        <button type="button" className="adm-btn adm-btn--blue" disabled>
           <span role="status">{`מפרסם ${done} מתוך ${list.length}…`}</span>
         </button>
       ) : asking ? (
@@ -323,15 +323,15 @@ function ApproveAll({
             {`לפרסם באתר ${list.length} ערכים?`}
             {flagged > 0 ? ` ${flagged === 1 ? 'אחד מהם מסומן' : `${flagged} מהם מסומנים`} כחריג.` : ''}
           </p>
-          <button type="button" className="ad-btn ad-btn--blue" onClick={run}>
+          <button type="button" className="adm-btn adm-btn--blue" onClick={run}>
             כן, לפרסם הכול
           </button>
-          <button type="button" className="ad-btn" onClick={() => setAsking(false)}>
+          <button type="button" className="adm-btn" onClick={() => setAsking(false)}>
             ביטול
           </button>
         </>
       ) : list.length >= 2 ? (
-        <button type="button" className="ad-btn ad-btn--blue" onClick={() => setAsking(true)}>
+        <button type="button" className="adm-btn adm-btn--blue" onClick={() => setAsking(true)}>
           {`אישור הכול (${list.length})`}
         </button>
       ) : null}
@@ -377,21 +377,21 @@ export function IndexPanel({
 
   return (
     <>
-      <div className="ad-scrim" onClick={onClose} aria-hidden="true" />
-      <aside className="ad-panel" role="dialog" aria-modal="true" aria-labelledby="ad-panel-title">
-        <div className="ad-panel__in">
-          <div className="ad-panel__top">
+      <div className="adm-scrim" onClick={onClose} aria-hidden="true" />
+      <aside className="adm-panel" role="dialog" aria-modal="true" aria-labelledby="adm-panel-title">
+        <div className="adm-panel__in">
+          <div className="adm-panel__top">
             <div>
               <small>{row.officeName}</small>
-              <h2 id="ad-panel-title">{row.index.name}</h2>
+              <h2 id="adm-panel-title">{row.index.name}</h2>
             </div>
-            <button ref={closeRef} type="button" className="ad-x" aria-label="סגירה" onClick={onClose}>
+            <button ref={closeRef} type="button" className="adm-x" aria-label="סגירה" onClick={onClose}>
               ×
             </button>
           </div>
 
-          <p className="ad-verdict">
-            <span className={`ad-dot ad-dot--${row.health}`} aria-hidden="true" />
+          <p className="adm-verdict">
+            <span className={`adm-dot adm-dot--${row.health}`} aria-hidden="true" />
             <span>{verdict(row, today)}</span>
           </p>
 
@@ -430,7 +430,7 @@ export function IndexPanel({
           />
 
           <h3>בצינור</h3>
-          <dl className="ad-facts">
+          <dl className="adm-facts">
             <dt>מקור</dt>
             <dd>
               {reg ? `${ADAPTER_FAMILY_HE[reg.adapterFamily] ?? reg.adapterFamily} (${TIER_HE[reg.tier] ?? reg.tier})` : 'לא רשום'}
@@ -442,17 +442,17 @@ export function IndexPanel({
             <dt>תדירות</dt>
             <dd>{freq === 'monthly' ? 'חודשית' : 'שנתית'}</dd>
             <dt>נקודה אחרונה</dt>
-            <dd className="ad-num">
+            <dd className="adm-num">
               {row.latest ? `${periodWords(row.latest.d, freq)} · ${formatNumber(row.latest.v)}` : '—'}
             </dd>
             {check ? (
               <>
                 <dt>מחפש עכשיו</dt>
-                <dd className="ad-num">
+                <dd className="adm-num">
                   {periodWords(check.targetPeriod, freq)} · {CHECK_STATUS_HE[check.status] ?? check.status}
                 </dd>
                 <dt>חלון פרסום</dt>
-                <dd className="ad-num">
+                <dd className="adm-num">
                   {check.windowStart || check.windowEnd
                     ? `${formatDate(check.windowStart)} עד ${formatDate(check.windowEnd)}`
                     : '—'}
@@ -462,7 +462,7 @@ export function IndexPanel({
                   {check.lastCheckedAt ? `${timeAgo(check.lastCheckedAt)} (${formatDateTime(check.lastCheckedAt)})` : 'עוד לא נבדק'}
                 </dd>
                 <dt>ניסיונות</dt>
-                <dd className="ad-num">{check.attempts}</dd>
+                <dd className="adm-num">{check.attempts}</dd>
                 {check.lastError ? (
                   <>
                     <dt>שגיאה אחרונה</dt>
@@ -481,14 +481,14 @@ export function IndexPanel({
             {reg ? (
               <>
                 <dt>מפתח ברישום</dt>
-                <dd className="ad-num">{reg.key}</dd>
+                <dd className="adm-num">{reg.key}</dd>
               </>
             ) : null}
           </dl>
 
-          <div className="ad-review" style={{ marginTop: 20 }}>
+          <div className="adm-review" style={{ marginTop: 20 }}>
             <Link
-              className="ad-btn ad-btn--quiet"
+              className="adm-btn adm-btn--quiet"
               href={`/government/dashboard?office=${row.officeId}&index=${row.index.indexId}`}
               target="_blank"
             >

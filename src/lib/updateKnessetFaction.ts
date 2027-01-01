@@ -1,5 +1,3 @@
-import { knessetEditSecretHeaders } from './knessetEditSession'
-
 export type KnessetFactionEditInput = {
   factionId: number
   shortName: string | null
@@ -19,7 +17,6 @@ export async function updateKnessetFaction(
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      ...knessetEditSecretHeaders(),
     },
     body: JSON.stringify(input),
   })

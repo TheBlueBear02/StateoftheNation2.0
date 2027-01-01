@@ -1,8 +1,8 @@
-import { createHmac, timingSafeEqual } from 'node:crypto'
-import { knessetEditSecretsMatch } from './knessetEditAuth.ts'
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 
 /**
- * Server-side login for /admin, /piplines and the pipeline /edit pages.
+ * Server-side login for every /admin page, /piplines and all /edit pages: one password, one
+ * session. The Knesset and social APIs accept the same cookie.
  *
  * The password is compared here, never in the browser. A correct password gets an
  * httpOnly cookie holding a signed expiry time; the admin APIs accept that cookie.
@@ -133,8 +133,16 @@ export function hasValidPipelineSession(
   )
 }
 
+const MAX_PASSWORD_CHARS = 512
+
+/** SHA-256 digests have a fixed length, so timingSafeEqual does not throw on different lengths. */
 export function pipelinePasswordMatches(password: string, secret: string): boolean {
-  return knessetEditSecretsMatch(password.trim(), secret)
+  const provided = password.trim()
+  if (!secret || provided.length > MAX_PASSWORD_CHARS || secret.length > MAX_PASSWORD_CHARS) {
+    return false
+  }
+  const digest = (value: string) => createHash('sha256').update(value, 'utf8').digest()
+  return timingSafeEqual(digest(provided), digest(secret))
 }
 
 function cookieAttributes(env: Env, maxAge: number): string {

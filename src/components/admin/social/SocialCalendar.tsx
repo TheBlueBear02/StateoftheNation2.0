@@ -21,7 +21,6 @@ import {
   type DayKey,
 } from './calendarMath'
 import { PostEditor } from './PostEditor'
-import { SocialGate } from './SocialGate'
 import { cardForPlatform, useShareChartImage } from '@/components/share/useShareChartImage'
 import type { CommitteeCardModel } from '@/components/share/committeeCardModel'
 import type { ShareCardModel } from '@/components/share/shareCardModel'
@@ -76,7 +75,7 @@ function PostChip({
       title={`${STATUS_LABELS[post.status]} · ${PLATFORM_LABELS[post.platform]}`}
     >
       <span className="sc-chip__meta">
-        {post.scheduled_at ? <span className="sc-chip__t ad-num">{israelTime(post.scheduled_at)}</span> : null}
+        {post.scheduled_at ? <span className="sc-chip__t adm-num">{israelTime(post.scheduled_at)}</span> : null}
         <span className="sc-chip__p">{PLATFORM_LABELS[post.platform]}</span>
         {flagged ? <span className="sc-chip__flag" aria-label="יש דגלים אדומים">!</span> : null}
       </span>
@@ -339,20 +338,20 @@ function Calendar() {
 
   return (
     <div className="sc">
-      <div className="ad-title">
+      <div className="adm-title">
         <div>
           <h1>רשתות חברתיות</h1>
         </div>
-        <div className="ad-title__side">
-          <button type="button" className="ad-btn" disabled={busy} onClick={() => void removeAllDrafts()}>
+        <div className="adm-title__side">
+          <button type="button" className="adm-btn" disabled={busy} onClick={() => void removeAllDrafts()}>
             מחיקת כל הטיוטות
           </button>
-          <button type="button" className="ad-btn" disabled={drafting} onClick={() => void draftFromUpdates()}>
+          <button type="button" className="adm-btn" disabled={drafting} onClick={() => void draftFromUpdates()}>
             {drafting ? 'בודק עדכונים…' : 'טיוטות מעדכוני האתר'}
           </button>
           <button
             type="button"
-            className="ad-btn ad-btn--blue"
+            className="adm-btn adm-btn--blue"
             onClick={() => {
               setActionError(null)
               setSelection({ kind: 'new', when: '' })
@@ -393,18 +392,18 @@ function Calendar() {
         </div>
       ) : null}
       {loadError ? (
-        <p className="ad-alert sc-gap" role="alert">
+        <p className="adm-alert sc-gap" role="alert">
           {loadError}
         </p>
       ) : null}
       {actionError && !selection ? (
-        <p className="ad-alert sc-gap" role="alert">
+        <p className="adm-alert sc-gap" role="alert">
           {actionError}
         </p>
       ) : null}
 
       <div className="sc-bar">
-        <div className="ad-seg" role="group" aria-label="תצוגה">
+        <div className="adm-seg" role="group" aria-label="תצוגה">
           {(['month', 'week'] as const).map((v) => (
             <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>
               {v === 'month' ? 'חודש' : 'שבוע'}
@@ -430,7 +429,7 @@ function Calendar() {
             <i aria-hidden="true" />
           </button>
         </div>
-        <ul className="ad-legend sc-legend">
+        <ul className="adm-legend sc-legend">
           {LEGEND.map((s) => (
             <li key={s}>
               <span className={`sc-swatch sc-chip--${s}`} aria-hidden="true" />
@@ -463,7 +462,7 @@ function Calendar() {
                   <div key={day} className={classes.join(' ')} {...dropProps(day)}>
                     <button
                       type="button"
-                      className="sc-day__n ad-num"
+                      className="sc-day__n adm-num"
                       title="פוסט חדש ביום הזה"
                       onClick={() => {
                         setActionError(null)
@@ -494,10 +493,10 @@ function Calendar() {
 
         <aside className={`sc-tray${dropDay === 'tray' ? ' is-drop' : ''}`} {...dropProps('tray')} aria-label="טיוטות ללא מועד">
           <h3>
-            טיוטות ללא מועד <span className="ad-num">{tray.length}</span>
+            טיוטות ללא מועד <span className="adm-num">{tray.length}</span>
           </h3>
           <p className="sc-tray__hint">גררו טיוטה ליום בלוח כדי לקבוע לה מועד. היא תפורסם רק אחרי אישור ותזמון.</p>
-          {tray.length === 0 && !loading ? <p className="ad-empty">אין טיוטות ממתינות</p> : null}
+          {tray.length === 0 && !loading ? <p className="adm-empty">אין טיוטות ממתינות</p> : null}
           <div className="sc-tray__list">
             {tray.map((post) => (
               <PostChip
@@ -552,9 +551,5 @@ function Calendar() {
 
 /** /admin/social: posts calendar, drafts tray and post editor (Layer 3). */
 export function SocialCalendar() {
-  return (
-    <SocialGate>
-      <Calendar />
-    </SocialGate>
-  )
+  return <Calendar />
 }

@@ -140,15 +140,15 @@ export function PostEditor({
 
   return (
     <>
-      <div className="ad-scrim" onClick={onClose} aria-hidden="true" />
+      <div className="adm-scrim" onClick={onClose} aria-hidden="true" />
       <aside
-        className="ad-panel sc-editor"
+        className="adm-panel sc-editor"
         role="dialog"
         aria-modal="true"
         aria-labelledby="sc-editor-h"
       >
-        <div className="ad-panel__in">
-          <div className="ad-panel__top">
+        <div className="adm-panel__in">
+          <div className="adm-panel__top">
             <div>
               <small>
                 {post
@@ -159,7 +159,7 @@ export function PostEditor({
             </div>
             <button
               type="button"
-              className="ad-x"
+              className="adm-x"
               onClick={onClose}
               aria-label="סגירה"
             >
@@ -168,7 +168,7 @@ export function PostEditor({
           </div>
 
           {post?.status === "failed" && post.error ? (
-            <p className="ad-alert sc-gap">הפרסום נכשל: {post.error}</p>
+            <p className="adm-alert sc-gap">הפרסום נכשל: {post.error}</p>
           ) : null}
           {post?.status === "published" && post.published_at ? (
             <p className="sc-note">
@@ -225,7 +225,7 @@ export function PostEditor({
                 </section>
               ) : null}
               {error ? (
-                <p className="ad-alert sc-gap" role="alert">
+                <p className="adm-alert sc-gap" role="alert">
                   {error}
                 </p>
               ) : null}
@@ -274,7 +274,7 @@ export function PostEditor({
                 <p className="sc-note">
                   <button
                     type="button"
-                    className="ad-btn ad-btn--quiet"
+                    className="adm-btn adm-btn--quiet"
                     disabled={imageBusy}
                     onClick={onMakeImage}
                   >
@@ -302,7 +302,7 @@ export function PostEditor({
                   <label>
                     <span>פלטפורמה</span>
                     <select
-                      className="ad-select"
+                      className="adm-select"
                       value={platform}
                       disabled={readOnly}
                       onChange={(e) =>
@@ -396,7 +396,7 @@ export function PostEditor({
               ) : null}
 
               {error ? (
-                <p className="ad-alert sc-gap" role="alert">
+                <p className="adm-alert sc-gap" role="alert">
                   {error}
                 </p>
               ) : null}
@@ -405,7 +405,7 @@ export function PostEditor({
                 {post === null ? (
                   <button
                     type="button"
-                    className="ad-btn ad-btn--blue"
+                    className="adm-btn adm-btn--blue"
                     disabled={busy || !body.trim()}
                     onClick={() =>
                       onCreate({
@@ -425,10 +425,10 @@ export function PostEditor({
                       type="button"
                       className={
                         action === "schedule"
-                          ? "ad-btn ad-btn--blue"
+                          ? "adm-btn adm-btn--blue"
                           : action === "reject"
-                            ? "ad-btn ad-btn--quiet sc-reject"
-                            : "ad-btn ad-btn--quiet"
+                            ? "adm-btn adm-btn--quiet sc-reject"
+                            : "adm-btn adm-btn--quiet"
                       }
                       disabled={
                         busy || (action === "schedule" && (!flags.ok || !when))

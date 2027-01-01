@@ -67,29 +67,29 @@ export function FactionsTab({
   const missingCount = factions.filter((f) => missingFields(f, isActiveTerm).length > 0).length
 
   return (
-    <section className="ad-sec ad-kn" aria-label="סיעות">
-      <div className="ad-kn__summary">
+    <section className="adm-sec adm-kn" aria-label="סיעות">
+      <div className="adm-kn__summary">
         <span>
-          <b className="ad-num">{coalitionCount}</b> סיעות בקואליציה
+          <b className="adm-num">{coalitionCount}</b> סיעות בקואליציה
         </span>
         {isActiveTerm ? (
-          <span className={missingCount ? 'ad-kn__bad' : undefined}>
-            <b className="ad-num">{missingCount}</b> סיעות עם שדות חסרים
+          <span className={missingCount ? 'adm-kn__bad' : undefined}>
+            <b className="adm-num">{missingCount}</b> סיעות עם שדות חסרים
           </span>
         ) : null}
-        <span className="ad-kn__note">
+        <span className="adm-kn__note">
           שם רשמי ותאריכים מגיעים מהכנסת ולא ניתנים לעריכה כאן.
         </span>
       </div>
 
       {error ? (
-        <p className="ad-alert" role="alert">
+        <p className="adm-alert" role="alert">
           {error}
         </p>
       ) : null}
 
-      <div className="ad-matrix">
-        <table className="ad-ch ad-kn__table">
+      <div className="adm-matrix">
+        <table className="adm-ch adm-kn__table">
           <thead>
             <tr>
               <th>סיעה</th>
@@ -103,7 +103,7 @@ export function FactionsTab({
               ? Array.from({ length: 5 }, (_, i) => (
                   <tr key={i}>
                     <td colSpan={4}>
-                      <span className="ad-skel" style={{ height: 18, width: `${45 + i * 8}%` }} />
+                      <span className="adm-skel" style={{ height: 18, width: `${45 + i * 8}%` }} />
                     </td>
                   </tr>
                 ))
@@ -118,14 +118,14 @@ export function FactionsTab({
                       <td>
                         <button
                           type="button"
-                          className="ad-kn__who"
+                          className="adm-kn__who"
                           onClick={(event) => {
                             event.stopPropagation()
                             setOpenId(faction.id)
                           }}
                         >
                           <span
-                            className="ad-kn__swatch"
+                            className="adm-kn__swatch"
                             style={{ background: faction.color || 'transparent' }}
                             aria-hidden="true"
                           />
@@ -137,21 +137,21 @@ export function FactionsTab({
                           </span>
                         </button>
                       </td>
-                      <td className="ad-ch__at">
+                      <td className="adm-ch__at">
                         {formatDate(faction.startDate)} – {formatDate(faction.endDate)}
                       </td>
                       <td>
                         {faction.isCoalition === true ? (
-                          <span className="ad-tag ad-tag--on">קואליציה</span>
+                          <span className="adm-tag adm-tag--on">קואליציה</span>
                         ) : faction.isCoalition === false ? (
-                          <span className="ad-tag">אופוזיציה</span>
+                          <span className="adm-tag">אופוזיציה</span>
                         ) : (
                           <small>לא סומן</small>
                         )}
                       </td>
                       <td>
                         {missing.length ? (
-                          <small className="ad-kn__miss">{missing.join(' · ')}</small>
+                          <small className="adm-kn__miss">{missing.join(' · ')}</small>
                         ) : (
                           <small>—</small>
                         )}
@@ -162,7 +162,7 @@ export function FactionsTab({
           </tbody>
         </table>
         {!loading && factions.length === 0 ? (
-          <p className="ad-empty">אין סיעות לכנסת הזו.</p>
+          <p className="adm-empty">אין סיעות לכנסת הזו.</p>
         ) : null}
       </div>
 
@@ -231,18 +231,18 @@ function FactionPanel({
       title={faction.shortName || faction.name || `סיעה ${faction.id}`}
       onClose={requestClose}
     >
-      <dl className="ad-facts ad-kn__facts">
+      <dl className="adm-facts adm-kn__facts">
         <dt>שם רשמי</dt>
         <dd>{faction.name ?? '—'}</dd>
         <dt>תקופה</dt>
-        <dd className="ad-num">
+        <dd className="adm-num">
           {formatDate(faction.startDate)} – {formatDate(faction.endDate)}
         </dd>
         <dt>מזהה בכנסת</dt>
-        <dd className="ad-num">{faction.knessetFactionId ?? '—'}</dd>
+        <dd className="adm-num">{faction.knessetFactionId ?? '—'}</dd>
       </dl>
 
-      <form className="ad-form" onSubmit={(event) => void submit(event)}>
+      <form className="adm-form" onSubmit={(event) => void submit(event)}>
         <h3>תצוגה באתר</h3>
         <label>
           <span>שם קצר</span>
@@ -250,7 +250,7 @@ function FactionPanel({
         </label>
         <label>
           <span>צבע</span>
-          <span className="ad-form__color">
+          <span className="adm-form__color">
             <input
               type="color"
               value={HEX.test(draft.color.trim()) ? draft.color.trim() : FALLBACK_COLOR}
@@ -265,18 +265,18 @@ function FactionPanel({
               onChange={(e) => set('color', e.target.value)}
             />
           </span>
-          {colorInvalid ? <small className="ad-kn__bad">צבע בפורמט ‎#rrggbb</small> : null}
+          {colorInvalid ? <small className="adm-kn__bad">צבע בפורמט ‎#rrggbb</small> : null}
         </label>
-        <div className="ad-form__switch">
+        <div className="adm-form__switch">
           <button
             type="button"
             role="switch"
-            className="ad-switch"
+            className="adm-switch"
             aria-checked={draft.isCoalition}
-            aria-labelledby="ad-kn-coal"
+            aria-labelledby="adm-kn-coal"
             onClick={() => set('isCoalition', !draft.isCoalition)}
           />
-          <span id="ad-kn-coal">חלק מהקואליציה</span>
+          <span id="adm-kn-coal">חלק מהקואליציה</span>
           {faction.isCoalition == null ? <small>(עדיין לא סומן)</small> : null}
         </div>
         <label>
@@ -289,22 +289,22 @@ function FactionPanel({
           />
         </label>
         {logo && !logoBroken ? (
-          <img className="ad-kn__logo" src={logo} alt="" onError={() => setBrokenLogo(logo)} />
+          <img className="adm-kn__logo" src={logo} alt="" onError={() => setBrokenLogo(logo)} />
         ) : logo ? (
-          <p className="ad-up__note ad-kn__bad">לא ניתן לטעון את הלוגו מהקישור.</p>
+          <p className="adm-up__note adm-kn__bad">לא ניתן לטעון את הלוגו מהקישור.</p>
         ) : null}
 
-        <div className="ad-form__actions">
+        <div className="adm-form__actions">
           <button
             type="submit"
-            className="ad-btn ad-btn--blue"
+            className="adm-btn adm-btn--blue"
             disabled={save.status === 'saving' || !dirty || colorInvalid}
           >
             {save.status === 'saving' ? 'שומר…' : 'שמירה'}
           </button>
           <button
             type="button"
-            className="ad-btn ad-btn--quiet"
+            className="adm-btn adm-btn--quiet"
             disabled={!dirty || save.status === 'saving'}
             onClick={() => {
               setDraft(baseline)
@@ -315,7 +315,7 @@ function FactionPanel({
           </button>
           {save.message ? (
             <span
-              className={`ad-review__msg ${save.status === 'error' ? 'is-bad' : 'is-ok'}`}
+              className={`adm-review__msg ${save.status === 'error' ? 'is-bad' : 'is-ok'}`}
               role={save.status === 'error' ? 'alert' : 'status'}
             >
               {save.message}

@@ -72,9 +72,9 @@ function Upload({
   }
 
   return (
-    <div className="ad-up">
-      <div className="ad-up__row">
-        <label className="ad-up__file">
+    <div className="adm-up">
+      <div className="adm-up__row">
+        <label className="adm-up__file">
           <input
             ref={fileRef}
             type="file"
@@ -87,7 +87,7 @@ function Upload({
           />
           <span>{file ? file.name : 'בחירת קובץ'}</span>
         </label>
-        <label className="ad-up__ed">
+        <label className="adm-up__ed">
           <span>{monthly ? 'חודש' : 'שנה'}</span>
           <input
             value={edition}
@@ -98,11 +98,11 @@ function Upload({
             aria-invalid={!editionOk}
           />
         </label>
-        <button type="button" className="ad-btn ad-btn--blue" disabled={!file || !editionOk || !linkOk || busy} onClick={send}>
+        <button type="button" className="adm-btn adm-btn--blue" disabled={!file || !editionOk || !linkOk || busy} onClick={send}>
           {busy ? 'מעלה…' : 'העלאה'}
         </button>
       </div>
-      <label className="ad-link-field">
+      <label className="adm-link-field">
         <span>קישור ציבורי למקור</span>
         <input
           type="url"
@@ -114,13 +114,13 @@ function Upload({
         />
         <small>יוצג באתר אחרי שתאשר ערך חדש מהקובץ. הקובץ עצמו לא ציבורי.</small>
       </label>
-      <p className="ad-up__note">
+      <p className="adm-up__note">
         PDF, Excel או CSV.{' '}
         {PIPELINE_READS_UPLOADS
           ? 'בריצה הלילית הבאה הצינור יקרא את הקובץ האחרון שהועלה, לפני שיחפש באתר.'
           : 'הקובץ נשמר ומופיע ברשימה. הצינור עוד לא קורא קבצים שהועלו.'}
       </p>
-      {msg ? <p className={msg.ok ? 'ad-review__msg is-ok' : 'ad-review__msg is-bad'}>{msg.text}</p> : null}
+      {msg ? <p className={msg.ok ? 'adm-review__msg is-ok' : 'adm-review__msg is-bad'}>{msg.text}</p> : null}
     </div>
   )
 }
@@ -152,32 +152,32 @@ function Files({ docKey, frequency }: { docKey: string; frequency: string | null
   return (
     <>
       <Upload docKey={docKey} frequency={frequency} onUploaded={load} />
-      {error ? <p className="ad-review__msg is-bad">{error}</p> : null}
-      {docs === null && !error ? <p className="ad-empty">טוען קבצים…</p> : null}
-      {docs && docs.length === 0 ? <p className="ad-empty">עוד אין קבצים. הצינור שומר כאן כל מהדורה שהוא מוריד.</p> : null}
+      {error ? <p className="adm-review__msg is-bad">{error}</p> : null}
+      {docs === null && !error ? <p className="adm-empty">טוען קבצים…</p> : null}
+      {docs && docs.length === 0 ? <p className="adm-empty">עוד אין קבצים. הצינור שומר כאן כל מהדורה שהוא מוריד.</p> : null}
       {shown.length > 0 ? (
-        <ol className="ad-files">
+        <ol className="adm-files">
           {shown.map((d) => {
             const name = d.uploaded ? d.filename : d.url ? hostOf(d.url) : d.sha256.slice(0, 10)
             const href = d.fileUrl ?? d.url
             return (
               <li key={d.id} className={d.id === inUse ? 'is-on' : undefined}>
-                <div className="ad-files__h">
-                  <b className="ad-num">{d.edition ?? 'מהדורה לא ידועה'}</b>
-                  {d.id === inUse ? <span className="ad-tag ad-tag--on">{PIPELINE_READS_UPLOADS ? 'בשימוש' : 'האחרון'}</span> : null}
-                  <span className="ad-files__m">
+                <div className="adm-files__h">
+                  <b className="adm-num">{d.edition ?? 'מהדורה לא ידועה'}</b>
+                  {d.id === inUse ? <span className="adm-tag adm-tag--on">{PIPELINE_READS_UPLOADS ? 'בשימוש' : 'האחרון'}</span> : null}
+                  <span className="adm-files__m">
                     {d.uploaded ? 'הועלה' : 'הורד ע״י הצינור'} {timeAgo(d.fetchedAt)} · {DOC_STATUS_HE[d.parseStatus] ?? d.parseStatus}
                   </span>
                 </div>
                 {href ? (
-                  <a className="ad-files__n" href={href} target="_blank" rel="noreferrer" title={formatDate(d.fetchedAt)}>
+                  <a className="adm-files__n" href={href} target="_blank" rel="noreferrer" title={formatDate(d.fetchedAt)}>
                     {name}
                   </a>
                 ) : (
-                  <span className="ad-files__n">{name}</span>
+                  <span className="adm-files__n">{name}</span>
                 )}
                 {d.publicUrl ? (
-                  <a className="ad-files__n" href={d.publicUrl} target="_blank" rel="noreferrer">
+                  <a className="adm-files__n" href={d.publicUrl} target="_blank" rel="noreferrer">
                     קישור ציבורי: {hostOf(d.publicUrl)}
                   </a>
                 ) : null}
@@ -187,7 +187,7 @@ function Files({ docKey, frequency }: { docKey: string; frequency: string | null
         </ol>
       ) : null}
       {docs && docs.length > 5 ? (
-        <button type="button" className="ad-more" onClick={() => setAll((v) => !v)}>
+        <button type="button" className="adm-more" onClick={() => setAll((v) => !v)}>
           {all ? 'פחות' : `כל ${docs.length} הקבצים`}
         </button>
       ) : null}
@@ -219,21 +219,21 @@ export function SourcesSection({
     <>
       <h3>מקורות</h3>
       {items.length === 0 ? (
-        <p className="ad-empty">אין מקור רשום למדד הזה.</p>
+        <p className="adm-empty">אין מקור רשום למדד הזה.</p>
       ) : (
-        <ul className="ad-src">
+        <ul className="adm-src">
           {items.map((it, i) => (
             <li key={`${it.kind}-${it.url ?? i}`} className={it.active ? 'is-on' : undefined}>
-              <span className={`ad-tag${it.active ? ' ad-tag--on' : ''}`}>{it.active ? 'פעיל' : KIND_HE[it.kind]}</span>
+              <span className={`adm-tag${it.active ? ' adm-tag--on' : ''}`}>{it.active ? 'פעיל' : KIND_HE[it.kind]}</span>
               <div>
                 {it.url ? (
-                  <a href={it.url} target="_blank" rel="noreferrer" className="ad-src__t">
+                  <a href={it.url} target="_blank" rel="noreferrer" className="adm-src__t">
                     {it.title}
                   </a>
                 ) : (
-                  <span className="ad-src__t">{it.title}</span>
+                  <span className="adm-src__t">{it.title}</span>
                 )}
-                {it.active ? <span className="ad-src__k"> · {KIND_HE[it.kind]}</span> : null}
+                {it.active ? <span className="adm-src__k"> · {KIND_HE[it.kind]}</span> : null}
                 {it.detail ? <p>{it.detail}</p> : null}
               </div>
             </li>
@@ -244,13 +244,13 @@ export function SourcesSection({
       {document ? (
         <>
           <h3>
-            קבצים <span className="ad-h3__s">{document.title}</span>
+            קבצים <span className="adm-h3__s">{document.title}</span>
           </h3>
-          {siblings.length > 0 ? <p className="ad-up__note">אותו מסמך מזין גם את: {siblings.join(', ')}.</p> : null}
+          {siblings.length > 0 ? <p className="adm-up__note">אותו מסמך מזין גם את: {siblings.join(', ')}.</p> : null}
           <Files docKey={document.docKey} frequency={frequency} />
         </>
       ) : source && source.family !== 'document' ? (
-        <p className="ad-up__note">העלאת קבצים זמינה למדדים שהצינור קורא ממסמך. המדד הזה נקרא ממקור אחר.</p>
+        <p className="adm-up__note">העלאת קבצים זמינה למדדים שהצינור קורא ממסמך. המדד הזה נקרא ממקור אחר.</p>
       ) : null}
     </>
   )

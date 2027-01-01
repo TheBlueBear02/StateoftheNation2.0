@@ -43,8 +43,8 @@ function RunStrip({ runs }: { runs: OfficeKpiPipelineRun[] }) {
   const run = runs[0]
   if (!run) {
     return (
-      <div className="ad-run">
-        <p className="ad-empty">
+      <div className="adm-run">
+        <p className="adm-empty">
           אין עדיין ריצות רשומות. הצינור רושם ריצה רק כשהמשתנה OFFICE_KPI_LIVE פעיל, אז ריצות ניסיון לא מופיעות כאן.
         </p>
       </div>
@@ -62,27 +62,27 @@ function RunStrip({ runs }: { runs: OfficeKpiPipelineRun[] }) {
   const history = [...runs].slice(0, 20).reverse()
 
   return (
-    <div className="ad-run">
+    <div className="adm-run">
       <div>
-        <div className="ad-flow" aria-label="הריצה האחרונה">
+        <div className="adm-flow" aria-label="הריצה האחרונה">
           {steps.map((step) => (
             <div
               key={step.label}
-              className={step.tone === 'warn' ? 'ad-flow__s is-warn' : step.tone === 'bad' ? 'ad-flow__s is-bad' : 'ad-flow__s'}
+              className={step.tone === 'warn' ? 'adm-flow__s is-warn' : step.tone === 'bad' ? 'adm-flow__s is-bad' : 'adm-flow__s'}
             >
-              <span className="ad-flow__v">{step.value}</span>
-              <span className="ad-flow__l">{step.label}</span>
+              <span className="adm-flow__v">{step.value}</span>
+              <span className="adm-flow__l">{step.label}</span>
             </div>
           ))}
         </div>
-        <p className="ad-run__meta" style={{ margin: '12px 0 0' }}>
+        <p className="adm-run__meta" style={{ margin: '12px 0 0' }}>
           <b>הריצה האחרונה {RUN_STATUS_HE[run.status] ?? run.status}</b> · {formatDateTime(run.finished_at)} ({timeAgo(run.finished_at)}) · נמשכה{' '}
           {minutesBetween(run.started_at, run.finished_at)} · {SOURCE_HE[run.source] ?? run.source}
           {s.overdue ? ` · ${s.overdue} מדדים באיחור בתכנון` : ''}
         </p>
       </div>
-      <div className="ad-history-wrap">
-        <div className="ad-history" role="img" aria-label={`${history.length} הריצות האחרונות`}>
+      <div className="adm-history-wrap">
+        <div className="adm-history" role="img" aria-label={`${history.length} הריצות האחרונות`}>
           {history.map((r) => (
             <span
               key={r.id}
@@ -94,7 +94,7 @@ function RunStrip({ runs }: { runs: OfficeKpiPipelineRun[] }) {
         <span>{history.length} הריצות האחרונות, החדשה מימין</span>
       </div>
       {errors.length > 0 ? (
-        <ul className="ad-errors">
+        <ul className="adm-errors">
           {errors.map(([family, message]) => (
             <li key={family}>
               <b>{ADAPTER_FAMILY_HE[family] ?? family}</b>
@@ -207,7 +207,7 @@ export function OfficeKpisDashboard() {
   const selectedRow = rows.find((r) => r.index.indexId === selected) ?? null
 
   const tile = (key: MatrixFilter, className: string) => ({
-    className: `ad-tile${filter === key ? ' is-on' : ''}${className ? ` ${className}` : ''}`,
+    className: `adm-tile${filter === key ? ' is-on' : ''}${className ? ` ${className}` : ''}`,
     onClick: () => setFilter(filter === key ? 'all' : key),
     'aria-pressed': filter === key,
   })
@@ -222,12 +222,12 @@ export function OfficeKpisDashboard() {
 
   return (
     <>
-      <nav className="ad-crumbs" aria-label="פירורי לחם">
+      <nav className="adm-crumbs" aria-label="פירורי לחם">
         <Link href="/admin/pipelines">צינורות נתונים</Link>
         <span aria-hidden="true">/</span>
         <span>מדדי משרדים</span>
       </nav>
-      <div className="ad-title">
+      <div className="adm-title">
         <div>
           <h1>מדדי משרדים</h1>
           <p>
@@ -235,36 +235,36 @@ export function OfficeKpisDashboard() {
             הפרטים שלו.
           </p>
         </div>
-        <div className="ad-title__side">
+        <div className="adm-title__side">
           {loadedAt ? <span>נטען {formatDateTime(loadedAt)}</span> : null}
-          <button type="button" className="ad-btn" onClick={() => void load()} disabled={loading}>
+          <button type="button" className="adm-btn" onClick={() => void load()} disabled={loading}>
             {loading ? 'טוען…' : 'רענון'}
           </button>
         </div>
       </div>
 
       {error ? (
-        <p className="ad-alert ad-sec" role="alert">
+        <p className="adm-alert adm-sec" role="alert">
           {error}
         </p>
       ) : null}
 
-      <section className="ad-sec" aria-label="מה דורש טיפול">
-        <div className="ad-ledger">
+      <section className="adm-sec" aria-label="מה דורש טיפול">
+        <div className="adm-ledger">
           <button type="button" {...tile('pending', counts.pendingValues ? 'is-warn' : '')}>
-            <span className="ad-tile__l">ממתינים לאישור</span>
-            <span className="ad-tile__v">{offices ? counts.pendingValues : '–'}</span>
-            <span className="ad-tile__s">{counts.pending ? `ב־${counts.pending} מדדים` : 'אין ערכים בתור'}</span>
+            <span className="adm-tile__l">ממתינים לאישור</span>
+            <span className="adm-tile__v">{offices ? counts.pendingValues : '–'}</span>
+            <span className="adm-tile__s">{counts.pending ? `ב־${counts.pending} מדדים` : 'אין ערכים בתור'}</span>
           </button>
           <button type="button" {...tile('overdue', counts.overdue ? 'is-alert' : '')}>
-            <span className="ad-tile__l">מדדים באיחור</span>
-            <span className="ad-tile__v">{offices ? counts.overdue : '–'}</span>
-            <span className="ad-tile__s">חלון הפרסום נגמר בלי נתון</span>
+            <span className="adm-tile__l">מדדים באיחור</span>
+            <span className="adm-tile__v">{offices ? counts.overdue : '–'}</span>
+            <span className="adm-tile__s">חלון הפרסום נגמר בלי נתון</span>
           </button>
           <button type="button" {...tile('error', failing ? 'is-alert' : '')}>
-            <span className="ad-tile__l">מקורות שנכשלו</span>
-            <span className="ad-tile__v">{offices ? failing : '–'}</span>
-            <span className="ad-tile__s">
+            <span className="adm-tile__l">מקורות שנכשלו</span>
+            <span className="adm-tile__v">{offices ? failing : '–'}</span>
+            <span className="adm-tile__s">
               {lastErrors.length
                 ? lastErrors.map((f) => ADAPTER_FAMILY_HE[f] ?? f).join(', ')
                 : counts.error
@@ -272,13 +272,13 @@ export function OfficeKpisDashboard() {
                   : 'בריצה האחרונה'}
             </span>
           </button>
-          <div className="ad-tile ad-tile--static">
-            <span className="ad-tile__l">מעודכנים</span>
-            <span className="ad-tile__v">
+          <div className="adm-tile adm-tile--static">
+            <span className="adm-tile__l">מעודכנים</span>
+            <span className="adm-tile__v">
               {offices ? counts.ok : '–'}
               <small>/ {counts.all}</small>
             </span>
-            <span className="ad-tile__s">לפי חלון הפרסום של כל מדד</span>
+            <span className="adm-tile__s">לפי חלון הפרסום של כל מדד</span>
           </div>
         </div>
         <RunStrip runs={runs} />
@@ -286,15 +286,15 @@ export function OfficeKpisDashboard() {
 
       <RecentChanges runs={runs} onSelect={setSelected} />
 
-      <section className="ad-sec" aria-labelledby="ad-cov-h">
-        <div className="ad-sec__h">
-          <h2 id="ad-cov-h">כיסוי לפי שנה</h2>
+      <section className="adm-sec" aria-labelledby="adm-cov-h">
+        <div className="adm-sec__h">
+          <h2 id="adm-cov-h">כיסוי לפי שנה</h2>
           <span>
             הזמן זורם משמאל לימין · Shift וגלגלת על מדד מגלגלים אותו אחורה עד הנקודה הראשונה
           </span>
         </div>
-        <div className="ad-filters">
-          <div className="ad-seg" role="group" aria-label="סינון לפי מצב">
+        <div className="adm-filters">
+          <div className="adm-seg" role="group" aria-label="סינון לפי מצב">
             {segs.map((s) => (
               <button key={s.key} type="button" aria-pressed={filter === s.key} onClick={() => setFilter(s.key)}>
                 {s.label}
@@ -302,7 +302,7 @@ export function OfficeKpisDashboard() {
               </button>
             ))}
           </div>
-          <select className="ad-select" value={tier} onChange={(e) => setTier(e.target.value)} aria-label="סוג מקור">
+          <select className="adm-select" value={tier} onChange={(e) => setTier(e.target.value)} aria-label="סוג מקור">
             <option value="all">כל סוגי המקורות</option>
             {Object.entries(TIER_HE).map(([k, label]) => (
               <option key={k} value={k}>
@@ -311,7 +311,7 @@ export function OfficeKpisDashboard() {
             ))}
           </select>
           <select
-            className="ad-select"
+            className="adm-select"
             value={automation}
             onChange={(e) => setAutomation(e.target.value as 'all' | Automation)}
             aria-label="אופן העדכון"
@@ -324,7 +324,7 @@ export function OfficeKpisDashboard() {
             ))}
           </select>
           <input
-            className="ad-search"
+            className="adm-search"
             type="search"
             placeholder="חיפוש מדד או משרד"
             value={query}
@@ -334,7 +334,7 @@ export function OfficeKpisDashboard() {
           <MatrixLegend />
         </div>
         {toggleError ? (
-          <p className="ad-alert" role="alert">
+          <p className="adm-alert" role="alert">
             {toggleError}
           </p>
         ) : null}
@@ -350,7 +350,7 @@ export function OfficeKpisDashboard() {
         ) : loading ? (
           <div aria-busy="true">
             {Array.from({ length: 8 }, (_, i) => (
-              <span key={i} className="ad-skel" style={{ height: 22, margin: '18px 0' }} />
+              <span key={i} className="adm-skel" style={{ height: 22, margin: '18px 0' }} />
             ))}
           </div>
         ) : null}

@@ -186,13 +186,12 @@ The same MK and faction edits in the admin design, linked in the admin navbar as
 |------|------|
 | `src/app/admin/knesset/page.tsx` | App Router page + noindex metadata |
 | `src/components/admin/knesset/KnessetDataEditor.tsx` | Term picker (defaults to the active Knesset), tabs **חברי כנסת** / **סיעות** with counts |
-| `src/components/admin/knesset/KnessetServerGate.tsx` | Second password prompt, admin styled. Verifies through `POST /api/knesset/verify-edit-access` and stores the password under `knesset-edit-secret`, the same key `/knesset/edit` uses |
 | `src/components/admin/knesset/MembersTab.tsx` | Table of the term's memberships: search, filters **הכול** / **ללא סיעה** / **חסרים פרטים** (no photo, gender or Wikipedia). A row opens a side panel with the person fields, photo URL or upload, and the membership faction. Shows `manual_fields` |
 | `src/components/admin/knesset/FactionsTab.tsx` | Table of the term's factions: period, coalition tag, missing fields (active term, open factions: colour, coalition, short name). Side panel edits `short_name`, `color`, `is_coalition`, `logo_url`, with a logo preview |
 | `src/components/admin/knesset/EditPanel.tsx` | Side panel (Escape / scrim closes; asks before discarding unsaved edits) |
-| `src/components/admin/knesset/knesset-admin.css` | `ad-kn*` and `ad-form` styles on top of `admin.css` |
+| `src/components/admin/knesset/knesset-admin.css` | `adm-kn*` and `adm-form` styles on top of `admin.css` |
 
-Data comes from `useKnessetMembershipEdits` and `useKnessetFactions`. Saves call the existing `updateKnessetMember`, `uploadKnessetMemberImage` and `updateKnessetFaction`, so the server rules below (secret check, `manual_fields`, `faction_id_manual`, official `FactionID` wins) apply unchanged. The admin shell's own gate (`pipeline-unlocked`) runs first. The Knesset password is asked for separately because writes are checked on the server.
+Data comes from `useKnessetMembershipEdits` and `useKnessetFactions`. Saves call the existing `updateKnessetMember`, `uploadKnessetMemberImage` and `updateKnessetFaction`, so the server rules below (secret check, `manual_fields`, `faction_id_manual`, official `FactionID` wins) apply unchanged. The admin login covers this page too; there is no second password.
 
 ## Edit Page (`/knesset/edit`)
 
@@ -205,16 +204,15 @@ Password-gated private tool for running the Knesset OData sync pipeline, editing
 | `/knesset/edit` | `src/views/KnessetPipelineEditPage.tsx` | Password gate, status panel, pipeline runner, MK editor, faction editor |
 | | `src/views/KnessetPipelineEditPage.css` | Status grid, pipeline stage rows, faction edit styles |
 | | `src/app/knesset/edit/page.tsx` | App Router wrapper + metadata |
-| | `src/components/knesset/KnessetEditGate.tsx` | Password form; checks the typed password on the server |
+| | `src/components/pipelines/PipelineUnlockGate.tsx` | The shared admin login form; a browser already signed in to `/admin` passes straight through |
 | | `src/components/knesset/KnessetPipelinePanel.tsx` | Dev-only sync stages 1–6 + post-sync scripts |
 | | `src/hooks/useKnessetFactions.ts` | Faction list for selected Knesset term |
 | | `src/lib/runKnessetPipeline.ts` | Dev API client for status, stages, faction links, images |
-| | `src/lib/knessetEditSession.ts` | Stores the typed password in `sessionStorage` and sends it as a header. Does not read env |
 | | `src/components/knesset/KnessetMemberEditor.tsx` | MK list, search, no-faction filter, person + faction form |
 | | `src/hooks/useKnessetMembershipEdits.ts` | Memberships + person fields for the selected term |
 | | `src/lib/updateKnessetMember.ts` | API client for MK saves and photo upload (dev and production) |
 | | `src/lib/updateKnessetFaction.ts` | API client for faction metadata saves (dev and production) |
-| | `src/server/knessetEditAuth.ts` | Server-only secret check (`timingSafeEqual` on SHA-256 digests, delay on failure) |
+| | `src/server/pipelineSession.ts` | The shared admin session: password check and signed cookie |
 | | `src/app/api/knesset/[...path]/route.ts` | Data edits in every environment; Python handlers in `Layer 1 - Gathering Data/knesset/` stay behind `assertPipelineEnabled` |
 | | `src/server/apiCommon.ts` | Shared pipeline API helpers (Python spawn, JSON responses) |
 | | `Layer 1 - Gathering Data/knesset/run_knesset_pipeline_api.py` | JSON API for pipeline subcommands |
@@ -223,12 +221,10 @@ Password-gated private tool for running the Knesset OData sync pipeline, editing
 
 Writes from this page are allowed in production. The password is not compared in the browser and is not read from `NEXT_PUBLIC_*`.
 
-- Server env, first non-empty wins: `KNESSET_EDIT_SECRET`, then `PIPELINE_EDIT_SECRET`, then `ELECTIONS_EDIT_SECRET`, then legacy `VITE_KNESSET_EDIT_SECRET`. Set `KNESSET_EDIT_SECRET` in Vercel Production to the password Amir types. Do not set `NEXT_PUBLIC_KNESSET_EDIT_SECRET` — `next.config.ts` no longer copies the knesset password into the client bundle, and the write check ignores `NEXT_PUBLIC_*`.
-- If none of those server-only names are set, every write returns 503 `חסר KNESSET_EDIT_SECRET בשרת`.
-- The form posts `POST /api/knesset/verify-edit-access` with header `x-knesset-edit-secret`. A match stores the typed password in `sessionStorage` under `knesset-edit-secret` (not the shared `pipeline-unlocked` flag). Later saves send that same header.
-- Comparison hashes both strings with SHA-256 and uses `crypto.timingSafeEqual`. A wrong password waits 500ms before 401 `אין הרשאה לערוך`.
+- One login for the whole admin: the same password and session cookie as `/admin` and `/piplines` (`PIPELINE_EDIT_SECRET`, see [PiplinesPage.md](./PiplinesPage.md#shared-password)). There is no separate Knesset password.
+- Every `/api/knesset/*` edit route calls `authorizePipelineRequest`: no valid cookie waits 500ms and returns 401 `אין הרשאה לערוך`; a missing or too short secret returns 503.
 - `SUPABASE_SERVICE_KEY` is read only on the server (`getServiceEnv`). The browser bundle does not receive it.
-- Person, photo, and faction-metadata routes (`verify-edit-access`, `update-member`, `upload-member-image`, `update-faction`) skip `assertPipelineEnabled`. Python routes (status, sync stages, site-update, faction link preview/apply, static image sync) still require `pipelineApisEnabled()` (`NODE_ENV=development` or `ENABLE_PIPELINE_API=1`).
+- Person, photo, and faction-metadata routes (`update-member`, `upload-member-image`, `update-faction`) skip `assertPipelineEnabled`. Python routes (status, sync stages, site-update, faction link preview/apply, static image sync) still require `pipelineApisEnabled()` (`NODE_ENV=development` or `ENABLE_PIPELINE_API=1`).
 
 ### Status panel
 
@@ -260,7 +256,7 @@ When `isDev` is true, the **צינור נתונים** panel runs OData sync:
 - Post-sync: **בדוק קישורי סיעות** / **החל קישורי סיעות** (`fix_faction_links_all` logic)
 - **עדכן תמונות** runs `km_images` logic for the active Knesset folder `public/images/KM Images/הכנסת ה{n}` (also accepts `הכנסת ה-{n}`). Files match `people.full_name`, and only people with a membership in that Knesset are updated, because names repeat across terms (two different אלי כהן, two ישראל כץ)
 
-Requires `npm run dev` (or `ENABLE_PIPELINE_API=1`), `SUPABASE_SERVICE_KEY`, and a server-only edit secret (`KNESSET_EDIT_SECRET`, or one of the fallbacks above). The pipeline panel is not rendered when `isDev` is false, and its routes stay closed in production.
+Requires `npm run dev` (or `ENABLE_PIPELINE_API=1`), `SUPABASE_SERVICE_KEY`, and `PIPELINE_EDIT_SECRET`. The pipeline panel is not rendered when `isDev` is false, and its routes stay closed in production.
 
 ### MK editor
 
@@ -274,7 +270,7 @@ Saving a faction sets `faction_id`, `faction_id_provisional=false`, and `faction
 
 Apply `schema_knesset_member_edits.sql` before the first save or photo upload. Without it the list still loads and the save returns that instruction.
 
-Saves use the same gate as faction edits: password in `KnessetEditGate`, header `x-knesset-edit-secret`, and `POST /api/knesset/update-member` / `upload-member-image` with the service key. These routes run in production as well as `npm run dev`. The client does not refuse them based on `NODE_ENV`. An official OData `FactionID` still overwrites a faction chosen here and clears `faction_id_manual`. `manual_fields` still lists only the person columns this form changed.
+Saves use the same gate as faction edits: the admin session cookie, and `POST /api/knesset/update-member` / `upload-member-image` with the service key. These routes run in production as well as `npm run dev`. The client does not refuse them based on `NODE_ENV`. An official OData `FactionID` still overwrites a faction chosen here and clears `faction_id_manual`. `manual_fields` still lists only the person columns this form changed.
 
 ### Faction editor
 
@@ -292,8 +288,8 @@ npm run build
 npm run dev   # visit /knesset — switch Knesset terms in the header dropdown
 npm run dev   # visit /knesset/edit — pipeline (dev) + MK and faction editing
 npm run build && npm run start
-# production server: POST /api/knesset/update-member without x-knesset-edit-secret → 401
+# production server: POST /api/knesset/update-member without the session cookie → 401
 # with the secret and a bad body → 400 (or 503 if SUPABASE_SERVICE_KEY is unset), not the dev-only error
 ```
 
-Ensure `NEXT_PUBLIC_SUPABASE_ANON_KEY` is set in `.env` before testing live data (legacy `VITE_SUPABASE_ANON_KEY` still mapped in `next.config`). For `/knesset/edit`, set server-only `KNESSET_EDIT_SECRET` and `SUPABASE_SERVICE_KEY`. Do not set `NEXT_PUBLIC_KNESSET_EDIT_SECRET`. `SUPABASE_URL` or `NEXT_PUBLIC_SUPABASE_URL` must be set for writes.
+Ensure `NEXT_PUBLIC_SUPABASE_ANON_KEY` is set in `.env` before testing live data (legacy `VITE_SUPABASE_ANON_KEY` still mapped in `next.config`). For `/knesset/edit`, set server-only `PIPELINE_EDIT_SECRET` and `SUPABASE_SERVICE_KEY`. `SUPABASE_URL` or `NEXT_PUBLIC_SUPABASE_URL` must be set for writes.

@@ -12,7 +12,7 @@ import {
 } from 'react'
 import Link from 'next/link'
 import { SiteLayout } from '../components/SiteLayout'
-import { KnessetEditGate } from '../components/knesset/KnessetEditGate'
+import { PipelineUnlockGate } from '../components/pipelines/PipelineUnlockGate'
 import { KnessetPipelinePanel } from '../components/knesset/KnessetPipelinePanel'
 import { KnessetRunSummary } from '../components/knesset/KnessetRunSummary'
 import {
@@ -407,7 +407,7 @@ export function KnessetPipelineEditPage() {
 
         <section className="election-edit-page__content">
           <div className="election-edit-page__inner container">
-            <KnessetEditGate>
+            <PipelineUnlockGate>
               <>
                 <RefreshKnessetStatus onReady={loadStatus} />
                 <section
@@ -552,7 +552,7 @@ export function KnessetPipelineEditPage() {
                   </ul>
                 </section>
               </>
-            </KnessetEditGate>
+            </PipelineUnlockGate>
           </div>
         </section>
       </main>

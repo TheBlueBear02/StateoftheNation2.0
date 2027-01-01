@@ -71,6 +71,7 @@ describe('pipeline secret config', () => {
     assert.equal(pipelinePasswordMatches(` ${SECRET} `, SECRET), true)
     assert.equal(pipelinePasswordMatches('wrong', SECRET), false)
     assert.equal(pipelinePasswordMatches('', ''), false)
+    assert.equal(pipelinePasswordMatches('x'.repeat(513), 'x'.repeat(513)), false)
   })
 })
 
@@ -155,7 +156,11 @@ describe('authorizePipelineRequest', () => {
 
   it('returns 401 without a cookie, even with the old password header', async () => {
     const request = new Request('http://localhost/api/office-kpis/status', {
-      headers: { 'x-pipeline-edit-secret': SECRET },
+      headers: {
+        'x-pipeline-edit-secret': SECRET,
+        'x-knesset-edit-secret': SECRET,
+        'x-social-admin-secret': SECRET,
+      },
     })
     const result = await authorizePipelineRequest(request, { env: prodEnv, now: NOW, delayMs: 0 })
     assert.equal(result.ok, false)

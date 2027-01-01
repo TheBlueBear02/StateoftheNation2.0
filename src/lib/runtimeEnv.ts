@@ -21,7 +21,7 @@ export function getSupabaseAnonKey(): string | undefined {
 }
 
 // Edit passwords are not read here: this file is bundled for the browser.
-// The server checks them in src/server/pipelineSession.ts and knessetEditAuth.ts.
+// The server checks the admin password in src/server/pipelineSession.ts.
 
 /** Ensure an absolute origin URL (bare domains get https://). */
 function normalizeSiteUrl(raw: string): string {

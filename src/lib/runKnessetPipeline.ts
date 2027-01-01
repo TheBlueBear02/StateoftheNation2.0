@@ -1,4 +1,3 @@
-import { knessetEditSecretHeaders } from './knessetEditSession'
 import { isDev } from './runtimeEnv'
 
 type PipelineError = { ok: false; error: string }
@@ -125,7 +124,6 @@ export type KmImagesResult =
 function getEditHeaders(): Record<string, string> {
   return {
     'Content-Type': 'application/json',
-    ...knessetEditSecretHeaders(),
   }
 }
 

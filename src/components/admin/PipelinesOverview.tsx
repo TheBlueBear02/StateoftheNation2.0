@@ -26,10 +26,10 @@ const RUN_STATUS_HE: Record<string, string> = {
 }
 
 function dotFor(run: PipelineRunRow | undefined) {
-  if (!run) return 'ad-dot ad-dot--unknown'
-  if (run.status === 'error') return 'ad-dot ad-dot--error'
-  if (run.status === 'warning') return 'ad-dot ad-dot--pending'
-  return 'ad-dot ad-dot--ok'
+  if (!run) return 'adm-dot adm-dot--unknown'
+  if (run.status === 'error') return 'adm-dot adm-dot--error'
+  if (run.status === 'warning') return 'adm-dot adm-dot--pending'
+  return 'adm-dot adm-dot--ok'
 }
 
 /** /admin/pipelines: one row per pipeline with its schedule and last run. */
@@ -48,7 +48,7 @@ export function PipelinesOverview() {
 
   return (
     <>
-      <div className="ad-title">
+      <div className="adm-title">
         <div>
           <h1>צינורות נתונים</h1>
           <p>כל הצינורות שמעדכנים את האתר, מתי הם רצים ואיך עברה הריצה האחרונה.</p>
@@ -56,18 +56,18 @@ export function PipelinesOverview() {
       </div>
 
       {error ? (
-        <p className="ad-alert ad-sec" role="alert">
+        <p className="adm-alert adm-sec" role="alert">
           טעינת היסטוריית הריצות נכשלה: {error}
         </p>
       ) : null}
 
-      <div className="ad-pipes ad-sec">
+      <div className="adm-pipes adm-sec">
         {PIPELINES.map((pipeline) => {
           const run = lastRun.get(pipeline.id)
           const dashboard = DASHBOARDS[pipeline.id]
           const hasRuns = (RUN_KEYS[pipeline.id] ?? []).length > 0
           return (
-            <article key={pipeline.id} className="ad-pipe">
+            <article key={pipeline.id} className="adm-pipe">
               <div>
                 <h2>
                   <span className={dotFor(run)} aria-hidden="true" />
@@ -76,14 +76,14 @@ export function PipelinesOverview() {
                 <p>{pipeline.subtitle}</p>
               </div>
               <div>
-                <span className="ad-pipe__k">תזמון</span>
-                <span className="ad-pipe__v">{pipeline.schedule?.label ?? 'ידני'}</span>
+                <span className="adm-pipe__k">תזמון</span>
+                <span className="adm-pipe__v">{pipeline.schedule?.label ?? 'ידני'}</span>
               </div>
               <div>
-                <span className="ad-pipe__k">ריצה אחרונה</span>
-                <span className="ad-pipe__v">
+                <span className="adm-pipe__k">ריצה אחרונה</span>
+                <span className="adm-pipe__v">
                   {loading ? (
-                    <span className="ad-skel" style={{ width: 120, height: 14 }} />
+                    <span className="adm-skel" style={{ width: 120, height: 14 }} />
                   ) : run ? (
                     <span title={formatDateTime(run.finished_at)}>
                       {timeAgo(run.finished_at)} · {RUN_STATUS_HE[run.status] ?? run.status}
@@ -95,17 +95,17 @@ export function PipelinesOverview() {
                   )}
                 </span>
               </div>
-              <div className="ad-pipe__go">
+              <div className="adm-pipe__go">
                 {dashboard ? (
-                  <Link className="ad-btn ad-btn--blue" href={dashboard}>
+                  <Link className="adm-btn adm-btn--blue" href={dashboard}>
                     לוח הבקרה
                   </Link>
                 ) : pipeline.editPath ? (
-                  <Link className="ad-btn" href={pipeline.editPath}>
+                  <Link className="adm-btn" href={pipeline.editPath}>
                     מסך הפעלה
                   </Link>
                 ) : null}
-                <Link className="ad-btn ad-btn--quiet" href={pipeline.docsPath}>
+                <Link className="adm-btn adm-btn--quiet" href={pipeline.docsPath}>
                   תיעוד
                 </Link>
               </div>

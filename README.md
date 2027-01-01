@@ -29,7 +29,6 @@ For local pipeline / edit APIs also set:
 ```
 SUPABASE_SERVICE_KEY=...
 PIPELINE_EDIT_SECRET=...         # server-only admin / pipeline password (16+ chars outside dev)
-KNESSET_EDIT_SECRET=...          # server-only; do not prefix with NEXT_PUBLIC_
 OPENAI_API_KEY=...               # elections enrichment
 ```
 
@@ -51,4 +50,4 @@ Start at [`Agents Instructions/ProjectOverview.md`](./Agents%20Instructions/Proj
 
 ## Note on edit APIs
 
-`/api/elections/*`, `/api/knesset/*`, and `/api/polls/*` spawn local Python and are enabled in development (or with `ENABLE_PIPELINE_API=1`). Production data updates for those Python routes should use Layer 1 scripts / GitHub Actions, not serverless Python spawn. `/api/knesset/update-member`, `/api/knesset/upload-member-image`, and `/api/knesset/update-faction` are the exception: they write with the service key in production after `KNESSET_EDIT_SECRET` matches `x-knesset-edit-secret`.
+`/api/elections/*`, `/api/knesset/*`, and `/api/polls/*` spawn local Python and are enabled in development (or with `ENABLE_PIPELINE_API=1`). Production data updates for those Python routes should use Layer 1 scripts / GitHub Actions, not serverless Python spawn. `/api/knesset/update-member`, `/api/knesset/upload-member-image`, and `/api/knesset/update-faction` are the exception: they write with the service key in production after the admin login (session cookie).

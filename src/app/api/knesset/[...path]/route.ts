@@ -9,7 +9,7 @@ import {
   jsonOk,
   runPythonScript,
 } from '@/server/apiCommon'
-import { authorizeKnessetEdit } from '@/server/knessetEditAuth'
+import { authorizePipelineRequest } from '@/server/pipelineSession'
 import {
   updateKnessetMemberWithClient,
   uploadMemberImageWithClient,
@@ -97,7 +97,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
   const gated = assertPipelineEnabled()
   if (gated) return gated
 
-  const auth = await authorizeKnessetEdit(request)
+  const auth = await authorizePipelineRequest(request)
   if (!auth.ok) return jsonError(auth.error, auth.status)
 
   const { path: segments } = await context.params
@@ -122,7 +122,6 @@ export async function GET(request: NextRequest, context: RouteContext) {
 /** Person, photo, and faction-metadata edits run in every environment.
  *  Python pipeline routes stay behind assertPipelineEnabled (dev / opt-in). */
 const DATA_EDIT_ROUTES = new Set([
-  'verify-edit-access',
   'update-faction',
   'update-member',
   'upload-member-image',
@@ -137,14 +136,10 @@ export async function POST(request: NextRequest, context: RouteContext) {
     if (gated) return gated
   }
 
-  const auth = await authorizeKnessetEdit(request)
+  const auth = await authorizePipelineRequest(request)
   if (!auth.ok) return jsonError(auth.error, auth.status)
 
   try {
-    if (route === 'verify-edit-access') {
-      return jsonOk({ ok: true })
-    }
-
     if (route === 'pipeline/stage') {
       const body = (await request.json()) as { stage?: number }
       const stage = Number(body?.stage)
