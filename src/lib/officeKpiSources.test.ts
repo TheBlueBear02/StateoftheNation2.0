@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { OFFICE_KPI_DOCUMENTS } from '../content/officeKpiSources.ts'
 import { sourcesFor } from './officeKpiSources.ts'
 
 test('API KPI: the CBS series is the active source', () => {
@@ -19,9 +20,17 @@ test('document KPI: the configured document is active and seed editions are list
 })
 
 test('document key missing from documents.yaml is not active', () => {
-  const { items, document } = sourcesFor(35)
-  assert.equal(document, null)
-  assert.equal(items[0]!.active, false)
+  // Every registered document exists today, so take one out for the check.
+  const docs = OFFICE_KPI_DOCUMENTS
+  const saved = docs.cbs_bagrut!
+  delete docs.cbs_bagrut
+  try {
+    const { items, document } = sourcesFor(35)
+    assert.equal(document, null)
+    assert.equal(items[0]!.active, false)
+  } finally {
+    docs.cbs_bagrut = saved
+  }
 })
 
 test('manual watch has no active source but keeps the reference link', () => {

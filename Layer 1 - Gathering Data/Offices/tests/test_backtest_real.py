@@ -63,6 +63,12 @@ def test_round2_office_indexes_match_history_exactly(backtest, key, points):
     assert backtest[key]["revision"] == 0
 
 
+def test_defence_spending_matches_history_exactly(backtest):
+    # add_defense_indexes.sql; World Bank fixture captured 2027-01-01.
+    assert backtest[123]["same"] == 17
+    assert backtest[123]["revision"] == 0
+
+
 def test_inflation_mostly_matches(backtest):
     # 2017 / 2019 differ from CBS in the hand-entered data; those go to review.
     k = backtest[53]

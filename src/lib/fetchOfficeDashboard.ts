@@ -111,7 +111,8 @@ async function fetchAllIndexData(
     const to = from + INDEX_DATA_PAGE_SIZE - 1
     const { data, error } = await supabase
       .from('index_data')
-      .select('id, index_id, label, value, recorded_at')
+      // `*` so source_url is read once it exists, and nothing breaks before.
+      .select('*')
       .in('index_id', indexIds)
       .order('recorded_at', { ascending: true })
       .order('id', { ascending: true })
@@ -179,6 +180,8 @@ export type OfficeDashboardPoint = {
   label: string
   value: number
   recordedAt: string
+  /** Public link of this value; null or missing when only the index has one. */
+  sourceUrl?: string | null
 }
 
 export type OfficeDashboardIndex = {
@@ -302,6 +305,7 @@ function buildIndex(
     label: point.label,
     value: toNumber(point.value),
     recordedAt: point.recorded_at,
+    sourceUrl: point.source_url ?? null,
   }))
 
   const latest = points.length > 0 ? points[points.length - 1] : null

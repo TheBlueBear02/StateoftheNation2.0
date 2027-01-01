@@ -926,6 +926,17 @@ async function handleReview(request: NextRequest, client: SupabaseClient) {
     console.warn('office-kpis review: source link update failed', err)
   }
 
+  // The database fills the value's own link from the candidate; a link typed on the card wins.
+  const pointLink = typedLink ? publicLink(typedLink) : null
+  if (pointLink) {
+    const { error: pointError } = await client
+      .from('index_data')
+      .update({ source_url: pointLink })
+      .eq('index_id', candidate.index_id)
+      .eq('recorded_at', candidate.recorded_at)
+    if (pointError) console.warn('office-kpis review: point link update failed', pointError.message)
+  }
+
   if (body.announce === false) {
     return jsonOk({ ok: true, status: 'published', value: nextValue, source })
   }

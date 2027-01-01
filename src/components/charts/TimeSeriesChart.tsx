@@ -7,7 +7,9 @@ import {
   formatNumber,
   thinLabels,
   tickDecimals,
+  tooltipBox,
 } from './chartMath'
+import { publicLink } from '../../lib/officeKpiSourceLink'
 import { useChartScrub } from './useChartScrub'
 import { useElementSize } from './useElementSize'
 
@@ -18,6 +20,10 @@ export type TimeSeriesPoint = {
   /** Short x-axis label (null = no tick at this point). */
   axisLabel: string | null
   value: number
+  /** Full period for the tooltip, e.g. `2025` or `ספטמבר 2025`. */
+  period?: string
+  /** Page this value was taken from; the chart's `source` is used when it has none. */
+  sourceUrl?: string | null
 }
 
 export type TimeSeriesChartProps = {
@@ -45,6 +51,8 @@ export type TimeSeriesChartProps = {
   /** Fill under the line. */
   area?: boolean
   onInteract?: () => void
+  /** The index's main source: opened for points without a link of their own. */
+  source?: string | null
   className?: string
 }
 
@@ -85,6 +93,7 @@ export function TimeSeriesChart({
   band = null,
   area = false,
   onInteract,
+  source = null,
   className,
 }: TimeSeriesChartProps) {
   const hostRef = useRef<HTMLDivElement | null>(null)
@@ -115,7 +124,14 @@ export function TimeSeriesChart({
     [insets.left, isBar, n, plotW, slot, start],
   )
 
-  const scrub = useChartScrub({ start, end, selected, onSelect, indexAtX, onInteract })
+  const hrefAt = (i: number) => publicLink(points[i]?.sourceUrl) ?? publicLink(source)
+  const open = (i: number) => {
+    const href = hrefAt(i)
+    if (href) window.open(href, '_blank', 'noopener,noreferrer')
+  }
+  const scrub = useChartScrub({ start, end, selected, onSelect, indexAtX, onInteract, onOpen: open })
+  const opens = selected != null && hrefAt(selected) != null
+  const hasLinks = publicLink(source) != null || points.some((p) => publicLink(p.sourceUrl) != null)
 
   const visible = useMemo(() => points.slice(start, end).map((p) => p.value), [end, points, start])
   const tickBudget =
@@ -170,10 +186,10 @@ export function TimeSeriesChart({
       const tops = vis.map((p) => Math.min(yAt(p.value), base))
       // Label baseline: clear of every bar under the label's width, not only its own,
       // so a taller neighbour never covers it.
-      const labelY = (i: number, labelX: number, text: string) => {
+      const labelY = (i: number, x: number, text: string) => {
         const half = (text.length * fontPx * 0.56) / 2 + 2
-        const from = Math.max(start, indexAtX(labelX - half))
-        const to = Math.min(end - 1, indexAtX(labelX + half))
+        const from = Math.max(start, indexAtX(x - half))
+        const to = Math.min(end - 1, indexAtX(x + half))
         let top = tops[i - start]!
         for (let j = from; j <= to; j++) top = Math.min(top, tops[j - start]!)
         return Math.max(fontPx, top - 5)
@@ -185,17 +201,15 @@ export function TimeSeriesChart({
         const x = xAt(i)
         const y = yAt(p.value)
         const on = i === sel
-        const labelled = on || showAll || spaced(i)
+        // The selected bar's value is in the tooltip.
+        const labelled = !on && (showAll || spaced(i))
         bars.push(<path key={i} d={barPath(x - bw / 2, bw, y, base)} className={on ? 'tsc-bar is-on' : 'tsc-bar'} />)
         if (!labelled) return
-        // Beside the newest bar, the selected label moves left so both stay readable.
-        const labelX =
-          valueLabels === 'spaced' && !showAll && on && i !== newest ? Math.min(x, xAt(newest) - 30) : x
         const text = formatNumber(p.value, decimals)
         // Spaced labels can be lifted above taller neighbours; every-bar labels have their own slot.
-        const ly = showAll ? Math.min(y, base) - 5 : labelY(i, labelX, text)
+        const ly = showAll ? Math.min(y, base) - 5 : labelY(i, x, text)
         labels.push(
-          <text key={i} x={labelX} y={ly} textAnchor="middle" className={on ? 'tsc-sv' : 'tsc-vl'} style={labelStyle}>
+          <text key={i} x={x} y={ly} textAnchor="middle" className="tsc-vl" style={labelStyle}>
             {text}
           </text>,
         )
@@ -248,6 +262,7 @@ export function TimeSeriesChart({
             <circle cx={xAt(sel)} cy={yAt(points[sel]!.value)} r={5.5} fill={INK} stroke="#fff" strokeWidth={2} />
           ) : null}
           {pointLabels.map((i) => {
+            if (i === sel) return null // its value is in the tooltip
             const py = yAt(points[i]!.value)
             const below = py - 12 < insets.top
             const x = Math.min(Math.max(xAt(i), insets.left + 16), W - insets.right - 16)
@@ -257,7 +272,7 @@ export function TimeSeriesChart({
                 x={x}
                 y={below ? py + 18 : py - 10}
                 textAnchor="middle"
-                className={i === sel ? 'tsc-sv' : 'tsc-vl'}
+                className="tsc-vl"
               >
                 {formatNumber(points[i]!.value, decimals)}
               </text>
@@ -283,6 +298,36 @@ export function TimeSeriesChart({
       )
     })
 
+    let tooltip: ReactNode = null
+    if (sel != null) {
+      const point = points[sel]!
+      const value = formatNumber(point.value, decimals)
+      const lines = point.period ? [point.period, value] : [value]
+      const px = xAt(sel)
+      const box = tooltipBox(px, yAt(point.value), lines, {
+        left: 0,
+        right: W,
+        bottom: H - insets.bottom,
+      })
+      const cx = box.x + box.width / 2
+      tooltip = (
+        <g className="tsc-tip">
+          <rect x={box.x} y={box.y} width={box.width} height={box.height} rx={4} />
+          {lines.map((line, k) => (
+            <text
+              key={k}
+              x={cx}
+              y={box.y + 17 + k * 16}
+              textAnchor="middle"
+              className={k === lines.length - 1 ? 'tsc-tip-v' : 'tsc-tip-p'}
+            >
+              {line}
+            </text>
+          ))}
+        </g>
+      )
+    }
+
     svgBody = (
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
         {isBar && band ? (
@@ -306,6 +351,8 @@ export function TimeSeriesChart({
           strokeWidth={1}
         />
         {axis}
+        {/* Last, so nothing is drawn over it */}
+        {tooltip}
       </svg>
     )
   }
@@ -313,10 +360,10 @@ export function TimeSeriesChart({
   return (
     <div
       ref={hostRef}
-      className={className ? `tsc ${className}` : 'tsc'}
+      className={['tsc', opens ? 'is-link' : '', className].filter(Boolean).join(' ')}
       tabIndex={0}
       role="group"
-      aria-label={`${label}. חיצי המקלדת מזיזים את הנקודה הנבחרת`}
+      aria-label={`${label}. חיצי המקלדת מזיזים את הנקודה הנבחרת${hasLinks ? ', Enter פותח את המקור שלה' : ''}`}
       {...scrub}
     >
       {svgBody}

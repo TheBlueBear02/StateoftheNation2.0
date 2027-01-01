@@ -5,6 +5,7 @@
 # Updated 2026-12-25: keys 90–95 register the six police-yearbook indexes from add_police_indexes.sql.
 # Updated 2026-12-25: keys 96–100 add housing indexes from the CBS APIs (add_housing_indexes.sql).
 # Updated 2026-12-25: keys 101–119 add tourism, health, energy, environment and agriculture indexes (add_office_indexes_2.sql).
+# Updated 2027-01-01: keys 120–125 add defence indexes (add_defense_indexes.sql).
 # tier: A=official API · A'=unofficial JSON · B=structured file · C=PDF+LLM · D=assisted manual
 # label_rule: yearly_jan1 (YYYY → YYYY-01-01) · month_start (01.MM.YYYY) · month_end (last day)
 # key: stable id from office_dashboard_source.db. The live Supabase index is resolved at runtime by office + name.
@@ -1417,3 +1418,88 @@
   release: {window: "09-15..10-31", check_every_days: 7}
   current_source: "https://www.cbs.gov.il/he/subjects/Pages/%D7%97%D7%A7%D7%9C%D7%90%D7%95%D7%AA.aspx"
   notes: "Native yearly series 190680, path חקלאות > יצוא חקלאי > סיכומים כלליים > סך כולל > ערך, original data, current prices. API unit label says 'אלפי דולרים' but magnitudes (715..1679) are clearly MILLIONS of USD — display as million $. Last updated 2026-10-11 (so 2025 arrived ~October; 2026 value expected ~Oct 2027). 23 obs 2003-2025, no gaps; two fetches returned identical counts. CAUTION: 2025 jumps +26% (1330 -> 1679), unusual after a decade at 1.1-1.4bn; could be a genuine rise or a revision/coverage change — worth watching. Sub-item export series under [12,3,2..5] are internally inconsistent (avocado alone > total), so only use the total."
+
+# ── משרד הביטחון (add_defense_indexes.sql) ──
+- key: 120
+  name: "חללי צה\"ל"
+  office: "משרד הביטחון"
+  kind: kpi
+  frequency: yearly
+  coverage: "2016 → 2026 (11 pts)"
+  tier: "D"
+  adapter: manual_watch:idf_annual_casualties
+  params: {"expected_month": 1}
+  label_rule: yearly_jan1
+  release: {window: "12-28..01-31", year_offset: 0, check_every_days: 7}
+  current_source: "https://www.mako.co.il/news-military/2027_q1/Article-e211b993f6ec2a1034.htm"
+  notes: "IDF year-end casualty summary (Manpower Directorate), released to the press around Jan 1, not as a file. All causes of death in service. The IDF revises earlier years (2023: 558 at first, 562 in the 2026 summary), so check the previous years too. Israel Police (Border Police) deaths are not counted."
+
+- key: 121
+  name: "אובדנות בצה\"ל"
+  office: "משרד הביטחון"
+  kind: kpi
+  frequency: yearly
+  coverage: "2016 → 2026 (11 pts)"
+  tier: "D"
+  adapter: manual_watch:idf_annual_casualties
+  params: {"expected_month": 1}
+  label_rule: yearly_jan1
+  release: {window: "12-28..01-31", year_offset: 0, check_every_days: 7}
+  current_source: "https://www.ha-makom.co.il/idf-suicides-2026/"
+  notes: "Same IDF year-end summary as key 120. Suspected suicides in active service only. 2017-2019 from the Knesset Research Center (chart 1, Oct 2025), which gives 20 for 2024 where the IDF publishes 21."
+
+- key: 122
+  name: "אמון בצה\"ל"
+  office: "משרד הביטחון"
+  kind: kpi
+  frequency: yearly
+  coverage: "2009 → 2026 (18 pts)"
+  tier: "D"
+  adapter: manual_watch:idi_democracy_index
+  params: {"expected_month": 12}
+  label_rule: yearly_jan1
+  release: {window: "11-15..01-31", year_offset: 0, check_every_days: 7}
+  current_source: "https://www.idi.org.il/media/33724/the-israeli-democracy-index-2026-full-hebrew-version.pdf"
+  notes: "Israel Democracy Index, Jewish respondents, fairly or very high trust in the IDF. Full table in the 2024 edition appendix (question 25, p. 222); 2024-2026 from the 2026 edition (chart 2.5, p. 62). 2023 = June survey. The PDF address changes every year."
+
+- key: 123
+  name: "הוצאה ביטחונית מהתוצר"
+  office: "משרד הביטחון"
+  kind: policy
+  frequency: yearly
+  coverage: "2009 → 2025 (17 pts)"
+  tier: "A"
+  adapter: worldbank
+  params: {"indicator": "MS.MIL.XPND.GD.ZS", "country": "IL", "round": 2}
+  label_rule: yearly_jan1
+  release: {window: "04-15..10-31", check_every_days: 7}
+  current_source: "https://data.worldbank.org/indicator/MS.MIL.XPND.GD.ZS?locations=IL"
+  notes: "World Bank WDI, military expenditure as % of GDP (SIPRI data; SIPRI publishes in late April). SIPRI revises recent years. higher_is_better is debatable (spending, not outcome), hence kind=policy."
+
+- key: 124
+  name: "יצוא ביטחוני"
+  office: "משרד הביטחון"
+  kind: kpi
+  frequency: yearly
+  coverage: "2015 → 2025 (11 pts)"
+  tier: "D"
+  adapter: manual_watch:sibat_exports
+  params: {"expected_month": 6}
+  label_rule: yearly_jan1
+  release: {window: "06-01..07-31", check_every_days: 7}
+  current_source: "https://www.enikos.gr/wp-content/uploads/2026/06/Israel-MOD-Defense-Exports-Update-2025.pdf"
+  notes: "Defence Ministry (SIBAT) annual export summary, millions of USD, signed deals. Published in June. The ministry revises earlier years, so take the whole series from the newest summary. The copy used is the ministry PDF hosted on a third-party site (enikos.gr)."
+
+- key: 125
+  name: "קבילות חיילים"
+  office: "משרד הביטחון"
+  kind: kpi
+  frequency: yearly
+  coverage: "2014 → 2025 (12 pts)"
+  tier: "D"
+  adapter: manual_watch:soldiers_ombudsman
+  params: {"expected_month": 3}
+  label_rule: yearly_jan1
+  release: {window: "02-01..06-30", check_every_days: 7}
+  current_source: "https://mod.gov.il/media/n2npnvbw/%D7%93%D7%95%D7%97-%D7%A0%D7%A6%D7%99%D7%91-%D7%A7%D7%91%D7%99%D7%9C%D7%95%D7%AA-%D7%94%D7%97%D7%99%D7%99%D7%9C%D7%99%D7%9D-53.pdf"
+  notes: "Soldiers' Complaints Commissioner annual report (mod.gov.il PDF). 2014-2024 from report 53, p. 18. 2025 = 6,621 from press coverage of the report; replace with the PDF when it is on mod.gov.il."

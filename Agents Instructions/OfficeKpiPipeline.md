@@ -5,7 +5,7 @@
 > Code: `Layer 1 - Gathering Data/Offices/` (registry `kpi_sources.yaml`, one entry per index). Short version + to-do: [OfficeKpiPlan.md](./OfficeKpiPlan.md).
 > Registry entries use `key` = the index id in `office_dashboard_source.db`; the live Supabase index is resolved at runtime by office + name.
 
-**Scope of v1:** refresh data for the shown office indexes (69 registry keys, including **נרצחים** and the ministry **תקציב** series). The design is built so that a new index is added with a registry entry and no new code, as long as its source type already has an adapter. Live Supabase matching prefers the shown office that already owns an index with that name, then the matching office with the most indexes, so a newer duplicate government row does not hide the curated series.
+**Scope of v1:** refresh data for the shown office indexes (105 registry keys, including **נרצחים** and the ministry **תקציב** series). The design is built so that a new index is added with a registry entry and no new code, as long as its source type already has an adapter. Live Supabase matching prefers the shown office that already owns an index with that name, then the matching office with the most indexes, so a newer duplicate government row does not hide the curated series.
 
 ---
 
@@ -66,7 +66,7 @@ Each was checked against the site's history before it was wired (backtest), and 
 | 32 | fuel price (January) | Energy Ministry monthly gov.il notice PDF, read by regex (`fuel_price_notice`) | table | 2026 (6.85) |
 | 28 | vehicles per 1,000 | CBS series 71338 (or its parts) ÷ series 3700 (`cbs_series` `use: ratio`) | api | 2011–2022; 2023–2025 CBS population revision |
 
-Still manual (`manual_watch`, no regular public source): 2 (Abraham Initiatives web post), 3 (firearm licences, FOI answers only), 38 (IDI survey article, chart id changes yearly), 47 (teacher pay, Knesset research), 63 (homicide victims; the police yearbook counts events, not victims). `curated_series.yaml` is no longer used by any index; the adapter stays as a fallback.
+Still manual (`manual_watch`, no regular public source): 2 (Abraham Initiatives web post), 3 (firearm licences, FOI answers only), 38 (IDI survey article, chart id changes yearly), 47 (teacher pay, Knesset research), 63 (homicide victims; the police yearbook counts events, not victims), 120 121 (IDF year-end casualty summary), 122 (IDI Democracy Index), 124 (SIBAT export summary), 125 (soldiers' ombudsman report). Keys 120–125 are the משרד הביטחון indexes from `add_defense_indexes.sql`; 123 (defence spending, % of GDP) is automated through `worldbank`. `curated_series.yaml` is no longer used by any index; the adapter stays as a fallback.
 
 ## 4. Architecture
 
@@ -243,6 +243,8 @@ otherwise → pending review
 Table layouts (`method == "table"`) count as approved once a person has approved one value of that index on the edit page; before that, every value waits for review (`store.approved_tables`).
 
 LLM-extracted values are **never** auto-published in v1. After ~6 months of review history, look at the per-document approval rate and consider auto-publishing a document key that has been ≥ 98% approved.
+
+**Each value has its own link.** `index_data.source_url` is filled by a database trigger when a value is published, from its candidate (`add_index_data_source_url.sql`). A link typed on the review card wins. A SQL file that inserts `index_data` before its candidates must set `source_url` itself.
 
 **Source link follows the approval.** Approving a value in the dashboard also sets `indexes.source` (the מקור link on the site) to that value's source, when the value is the newest point of the index. Approving an older year leaves the link alone. The link is, in order: what the reviewer typed on the review card, `kpi_documents.public_url` (entered with an upload), the address the pipeline downloaded from. Values from APIs never change it, and neither do values that publish automatically or come from `pdf_table` reports, whose link stays on the page that lists every month. Rules: `src/lib/officeKpiSourceLink.ts`; write: `updateIndexSource` in the office-kpis API route.
 

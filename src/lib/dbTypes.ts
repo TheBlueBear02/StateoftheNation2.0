@@ -256,6 +256,8 @@ export type IndexDataRow = {
   label: string
   value: number | string
   recorded_at: string
+  /** Public link of this value; missing until add_index_data_source_url.sql is run. */
+  source_url?: string | null
 }
 
 export type MinisterAppointmentRow = {

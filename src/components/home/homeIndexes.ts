@@ -118,7 +118,12 @@ export function buildHomeSeries(slide: HotOfficeIndexSlide, maxBars = 60): HomeS
       const isYearStart = i === 0 || yearOf(labels[i - 1]!) !== yearOf(label)
       axisLabel = isYearStart || i === n - 1 ? yearOf(label) : null
     }
-    return { axisLabel, value: values[i]! }
+    return {
+      axisLabel,
+      value: values[i]!,
+      period: monthly ? periodLabel(label) : label,
+      sourceUrl: index.points[i]!.sourceUrl ?? null,
+    }
   })
   // Bars cannot be drawn for 1000+ points; very long series read better as lines.
   const kind: 'bar' | 'line' =

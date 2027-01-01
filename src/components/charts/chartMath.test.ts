@@ -8,6 +8,7 @@ import {
   periodLabel,
   thinLabels,
   tickDecimals,
+  tooltipBox,
   windowFor,
 } from './chartMath.ts'
 
@@ -62,5 +63,26 @@ describe('chartMath', () => {
     const picked = thinLabels(xs, ['2021', '2022', '2023', '2024', '2025'])
     assert.equal(picked[0], 4)
     assert.ok(picked.length < 5)
+  })
+})
+
+describe('tooltipBox', () => {
+  const bounds = { left: 0, right: 400, bottom: 200 }
+  const lines = ['ספטמבר 2025', '1,234']
+
+  it('sits above the point and is centred on it', () => {
+    const box = tooltipBox(200, 120, lines, bounds)
+    assert.equal(box.x + box.width / 2, 200)
+    assert.equal(box.y + box.height, 110)
+  })
+
+  it('goes below a point near the top', () => {
+    assert.equal(tooltipBox(200, 20, lines, bounds).y, 32)
+  })
+
+  it('stays inside the chart at both ends', () => {
+    assert.equal(tooltipBox(2, 120, lines, bounds).x, 0)
+    const end = tooltipBox(398, 120, lines, bounds)
+    assert.equal(end.x + end.width, 400)
   })
 })

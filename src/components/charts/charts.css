@@ -21,10 +21,14 @@
   font-variant-numeric: tabular-nums;
 }
 .tsc text.tsc-vl { fill: #4a4f58; font-size: 12px; }
-.tsc text.tsc-sv { fill: #14171c; font-size: 12px; font-weight: 600; }
 /* White halo so a value label stays readable where it meets a bar or the grid. */
-.tsc text.tsc-vl,
-.tsc text.tsc-sv { paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }
+.tsc text.tsc-vl { paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }
+/* The selected point's period and value. */
+.tsc-tip { pointer-events: none; }
+.tsc-tip rect { fill: #14171c; }
+.tsc text.tsc-tip-p { fill: #d5d8de; font-size: 12px; }
+.tsc text.tsc-tip-v { fill: #fff; font-size: 13px; font-weight: 600; }
+.tsc.is-link { cursor: pointer; }
 /* Bars share one colour; only the pointed-at bar (or the picked table row's bar) is lighter. */
 .tsc-bar { fill: #6ca5fd; transition: fill 0.12s; }
 .tsc-bar.is-on { fill: #90bbfe; }

@@ -78,7 +78,7 @@ export function OfficeBudgetChart({ budget, term, governmentNumber, ministers }:
   const years = useMemo(() => budget.years.filter((item) => item.value > 0), [budget.years])
   const scale = useMemo(() => budgetScale(years.map((item) => item.value)), [years])
   const points = useMemo(
-    () => years.map((item) => ({ year: item.year, value: item.value / scale.divisor })),
+    () => years.map((item) => ({ year: item.year, value: item.value / scale.divisor, sourceUrl: item.sourceUrl })),
     [scale.divisor, years],
   )
   if (points.length < 2) return null
@@ -119,7 +119,13 @@ export function OfficeBudgetChart({ budget, term, governmentNumber, ministers }:
           <TimeSeriesChart
             key={mode}
             kind="bar"
-            points={points.map((point) => ({ axisLabel: String(point.year), value: point.value }))}
+            points={points.map((point) => ({
+              axisLabel: String(point.year),
+              value: point.value,
+              period: String(point.year),
+              sourceUrl: point.sourceUrl,
+            }))}
+            source={budget.source}
             decimals={1}
             selected={selected}
             onSelect={select}

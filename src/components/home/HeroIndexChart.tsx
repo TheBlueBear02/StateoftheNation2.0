@@ -144,6 +144,7 @@ export function HeroIndexChart({
       selected={sel}
       onSelect={select}
       onInteract={interact}
+      source={series.source}
       decimals={series.display.decimals}
       label={series.title}
       maxTicks={mode === 'inline' ? 3 : undefined}

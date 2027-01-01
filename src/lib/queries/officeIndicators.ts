@@ -27,6 +27,8 @@ export const UNIT_BY_INDEX: Record<number, Pick<IndexDisplay, 'unit' | 'decimals
   94: { unit: '%', decimals: 1 },
   97: { unit: '%', decimals: 1 },
   98: { unit: '%', decimals: 1 },
+  102: { unit: '%', decimals: 1 },
+  103: { unit: '%', decimals: 1 },
   44: { unit: '₪', decimals: 0 },
   47: { unit: 'דולר', decimals: 0 },
   79: { unit: 'חודשים', decimals: 1 },
@@ -37,6 +39,7 @@ export const UNIT_BY_INDEX: Record<number, Pick<IndexDisplay, 'unit' | 'decimals
   95: { unit: 'ק"ג', decimals: 2 },
   96: { unit: 'ק"ג', decimals: 2 },
   99: { unit: 'מיליון דולר', decimals: 0 },
+  104: { unit: 'מיליון דולר', decimals: 0 },
 }
 
 export type OfficeIndicator = { series: HomeSeries; info: string | null }
@@ -60,7 +63,8 @@ async function fetchPoints(indexIds: number[]): Promise<IndexDataRow[]> {
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await db()
       .from('index_data')
-      .select('id, index_id, label, value, recorded_at')
+      // `*` so source_url is read once it exists, and nothing breaks before.
+      .select('*')
       .in('index_id', indexIds)
       .order('recorded_at', { ascending: true })
       .order('id', { ascending: true })
@@ -115,7 +119,7 @@ export async function fetchOfficeIndicators(
       chartType: row.chart_type === 'bar' ? 'bar' : 'line',
       source: row.source,
       frequency: normalizeFrequency(row.frequency),
-      points: own.map((p) => ({ label: p.label, value: Number(p.value), recordedAt: p.recorded_at })),
+      points: own.map((p) => ({ label: p.label, value: Number(p.value), recordedAt: p.recorded_at, sourceUrl: p.source_url ?? null })),
       latestValue: null,
       previousValue: null,
       percentChange: null,

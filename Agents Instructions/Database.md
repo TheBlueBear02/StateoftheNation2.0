@@ -446,6 +446,7 @@ Time-series data points for each index.
 | `label` | text | Display label for this data point (often original `DD.MM.YYYY` / `YYYY`) |
 | `value` | numeric | The metric value (supports rates/decimals) |
 | `recorded_at` | date | Sortable date — seed parses old labels (`DD.MM.YYYY` → that day; `YYYY` → `YYYY-01-01`) |
+| `source_url` | text | Public link of this value, opened by clicking it on a chart. Null → the site opens `indexes.source`. Filled by the `index_data_source_url` trigger from the published `index_data_candidates` row (raw API addresses and uploads are skipped); `Offices/add_index_data_source_url.sql` |
 | `created_at` | timestamptz | Row creation timestamp |
 
 **Constraints:** `UNIQUE (index_id, recorded_at)` — required for seed upserts (`schema_office_dashboard.sql`).

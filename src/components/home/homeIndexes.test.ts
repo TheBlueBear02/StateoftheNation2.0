@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { buildHomeSeries, latestFact } from './homeIndexes.ts'
 
-function series(indexId: number, points: { label: string; value: number }[]) {
+function series(indexId: number, points: { label: string; value: number; sourceUrl?: string }[]) {
   return buildHomeSeries({
     office: { id: 1, name: 'משרד' },
     index: {
@@ -44,5 +44,26 @@ describe('latestFact', () => {
 
   it('returns null for an index whose fact is turned off', () => {
     assert.equal(latestFact(series(42, [{ label: '2024', value: 3.5 }])), null)
+  })
+})
+
+describe('chart points', () => {
+  it('carry the year and their own source link', () => {
+    const s = series(999, [
+      { label: '2023', value: 1 },
+      { label: '2024', value: 2, sourceUrl: 'https://example.org/2024' },
+    ])
+    assert.deepEqual(s.points.map((p) => p.period), ['2023', '2024'])
+    assert.deepEqual(s.points.map((p) => p.sourceUrl), [null, 'https://example.org/2024'])
+  })
+
+  it('carry the month for monthly series, also where the axis has no label', () => {
+    const s = series(999, [
+      { label: '01.08.2025', value: 1 },
+      { label: '01.09.2025', value: 2 },
+      { label: '01.10.2025', value: 3 },
+    ])
+    assert.equal(s.points[1]!.period, 'ספטמבר 2025')
+    assert.equal(s.points[1]!.axisLabel, null)
   })
 })

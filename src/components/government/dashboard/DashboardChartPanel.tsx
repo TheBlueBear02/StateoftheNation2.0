@@ -128,6 +128,7 @@ export function DashboardChartPanel({
       start={win.start}
       selected={sel}
       onSelect={select}
+      source={series.source}
       decimals={series.display.decimals}
       label={series.title}
       maxTicks={mode === 'inline' && phone ? 3 : undefined}

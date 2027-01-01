@@ -18,7 +18,8 @@ async function fetchIndexData(indexIds: number[]): Promise<{ rows: IndexDataRow[
     const to = from + INDEX_DATA_PAGE - 1
     const { data, error } = await supabase
       .from('index_data')
-      .select('id, index_id, label, value, recorded_at')
+      // `*` so source_url is read once it exists, and nothing breaks before.
+      .select('*')
       .in('index_id', indexIds)
       .order('recorded_at', { ascending: true })
       .order('id', { ascending: true })
@@ -175,6 +176,7 @@ export async function fetchOfficeBudgetSnapshots(): Promise<{
         year: Number(yearOf(p.label)) || Number(p.recorded_at.slice(0, 4)),
         value: toNumber(p.value),
         label: p.label,
+        sourceUrl: p.source_url ?? null,
       })),
     }
     byOfficeId.set(row.office_id, snap)

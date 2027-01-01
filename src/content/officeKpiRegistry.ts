@@ -1527,5 +1527,98 @@ export const OFFICE_KPI_REGISTRY: OfficeKpiRegistryEntry[] = [
     },
     "labelRule": "yearly_jan1",
     "tier": "A"
+  },
+  {
+    "key": 120,
+    "name": "חללי צה\"ל",
+    "office": "משרד הביטחון",
+    "kind": "kpi",
+    "frequency": "yearly",
+    "adapterFamily": "manual_watch",
+    "automated": false,
+    "release": {
+      "window": "12-28..01-31",
+      "year_offset": 0,
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "D"
+  },
+  {
+    "key": 121,
+    "name": "אובדנות בצה\"ל",
+    "office": "משרד הביטחון",
+    "kind": "kpi",
+    "frequency": "yearly",
+    "adapterFamily": "manual_watch",
+    "automated": false,
+    "release": {
+      "window": "12-28..01-31",
+      "year_offset": 0,
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "D"
+  },
+  {
+    "key": 122,
+    "name": "אמון בצה\"ל",
+    "office": "משרד הביטחון",
+    "kind": "kpi",
+    "frequency": "yearly",
+    "adapterFamily": "manual_watch",
+    "automated": false,
+    "release": {
+      "window": "11-15..01-31",
+      "year_offset": 0,
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "D"
+  },
+  {
+    "key": 123,
+    "name": "הוצאה ביטחונית מהתוצר",
+    "office": "משרד הביטחון",
+    "kind": "policy",
+    "frequency": "yearly",
+    "adapterFamily": "worldbank",
+    "automated": true,
+    "release": {
+      "window": "04-15..10-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "A"
+  },
+  {
+    "key": 124,
+    "name": "יצוא ביטחוני",
+    "office": "משרד הביטחון",
+    "kind": "kpi",
+    "frequency": "yearly",
+    "adapterFamily": "manual_watch",
+    "automated": false,
+    "release": {
+      "window": "06-01..07-31",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "D"
+  },
+  {
+    "key": 125,
+    "name": "קבילות חיילים",
+    "office": "משרד הביטחון",
+    "kind": "kpi",
+    "frequency": "yearly",
+    "adapterFamily": "manual_watch",
+    "automated": false,
+    "release": {
+      "window": "02-01..06-30",
+      "check_every_days": 7
+    },
+    "labelRule": "yearly_jan1",
+    "tier": "D"
   }
 ]

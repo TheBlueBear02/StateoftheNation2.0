@@ -5,6 +5,7 @@ import {
   useEffect,
   useRef,
   type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
 import { clamp } from './chartMath'
@@ -20,13 +21,20 @@ export type UseChartScrubOptions = {
   indexAtX: (x: number) => number
   /** Called when the user starts interacting (pointer or keyboard). */
   onInteract?: () => void
+  /** Called when the reader clicks a point (or presses Enter on the selected one). */
+  onOpen?: (index: number) => void
 }
+
+/** A press that moves further than this (px) is a drag, not a click. */
+const CLICK_SLOP = 6
 
 /**
  * Pointer + keyboard selection for mechanic-C charts.
  * - touch/pen: press and drag horizontally (host has `touch-action: pan-y`,
  *   so vertical drags still scroll the page)
  * - mouse: hover selects without pressing
+ * - click: opens the point (`onOpen`). On touch the first tap only selects, so the value
+ *   can be read; a second tap on the same point opens it. Enter opens the selected point
  * - keys: ←/→ and ↑/↓ step, Home/End jump (the time axis is left-to-right);
  *   the first arrow press starts at the newest point
  * The selection clears when the mouse leaves, focus leaves, or the reader presses
@@ -39,8 +47,11 @@ export function useChartScrub({
   onSelect,
   indexAtX,
   onInteract,
+  onOpen,
 }: UseChartScrubOptions) {
   const down = useRef(false)
+  /** Where the current press began, and what was selected before it. */
+  const press = useRef<{ x: number; y: number; before: number | null; mouse: boolean } | null>(null)
   const hostRef = useRef<HTMLElement | null>(null)
 
   // Capture phase: this runs before a press on another view of the same chart selects.
@@ -67,6 +78,12 @@ export function useChartScrub({
     (event: ReactPointerEvent<HTMLElement>) => {
       if (event.button !== 0 && event.pointerType === 'mouse') return
       down.current = true
+      press.current = {
+        x: event.clientX,
+        y: event.clientY,
+        before: selected,
+        mouse: event.pointerType === 'mouse',
+      }
       try {
         event.currentTarget.setPointerCapture(event.pointerId)
       } catch {
@@ -75,7 +92,7 @@ export function useChartScrub({
       onInteract?.()
       pick(event)
     },
-    [onInteract, pick],
+    [onInteract, pick, selected],
   )
 
   const onPointerMove = useCallback(
@@ -89,6 +106,26 @@ export function useChartScrub({
     down.current = false
   }, [])
 
+  const onPointerCancel = useCallback(() => {
+    down.current = false
+    press.current = null
+  }, [])
+
+  const onClick = useCallback(
+    (event: ReactMouseEvent<HTMLElement>) => {
+      const from = press.current
+      press.current = null
+      if (!from || !onOpen) return
+      if (Math.hypot(event.clientX - from.x, event.clientY - from.y) > CLICK_SLOP) return
+      const index = indexAtX(event.clientX - event.currentTarget.getBoundingClientRect().left)
+      // Not clamped: a click on the value axis is not a click on the first point.
+      if (index < start || index >= end) return
+      if (!from.mouse && from.before !== index) return
+      onOpen(index)
+    },
+    [end, indexAtX, onOpen, start],
+  )
+
   const onPointerLeave = useCallback(
     (event: ReactPointerEvent<HTMLElement>) => {
       if (event.pointerType === 'mouse') onSelect(null)
@@ -100,6 +137,11 @@ export function useChartScrub({
 
   const onKeyDown = useCallback(
     (event: ReactKeyboardEvent<HTMLElement>) => {
+      if (event.key === 'Enter' && selected != null && onOpen) {
+        event.preventDefault()
+        onOpen(selected)
+        return
+      }
       const steps: Record<string, number> = {
         ArrowRight: 1,
         ArrowUp: 1,
@@ -117,14 +159,15 @@ export function useChartScrub({
       const clamped = clamp(next, start, end - 1)
       if (clamped !== selected) onSelect(clamped)
     },
-    [end, onInteract, onSelect, selected, start],
+    [end, onInteract, onOpen, onSelect, selected, start],
   )
 
   return {
     onPointerDown,
     onPointerMove,
     onPointerUp: onPointerEnd,
-    onPointerCancel: onPointerEnd,
+    onPointerCancel,
+    onClick,
     onPointerLeave,
     onBlur,
     onKeyDown,

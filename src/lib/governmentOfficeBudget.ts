@@ -4,6 +4,8 @@ export type OfficeBudgetYear = {
   year: number
   value: number
   label: string
+  /** Public link of this year's value; null or missing when only the index has one. */
+  sourceUrl?: string | null
 }
 
 export type OfficeBudgetSnapshot = {

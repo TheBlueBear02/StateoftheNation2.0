@@ -158,6 +158,27 @@ export function isSubYearly(labels: string[]): boolean {
   return years.size < labels.length
 }
 
+export type TooltipBox = { x: number; y: number; width: number; height: number }
+
+/**
+ * Box for the selected point's tooltip: above the point, or below it when there is no room,
+ * and never past the chart's sides. `lines` are the texts inside (about 6.8px per character).
+ */
+export function tooltipBox(
+  px: number,
+  py: number,
+  lines: readonly string[],
+  bounds: { left: number; right: number; bottom: number },
+): TooltipBox {
+  const longest = lines.reduce((max, line) => Math.max(max, line.length), 0)
+  const width = Math.ceil(longest * 6.8 + 18)
+  const height = lines.length * 16 + 10
+  const x = Math.max(bounds.left, Math.min(px - width / 2, bounds.right - width))
+  const above = py - 10 - height
+  const y = above >= 0 ? above : Math.min(py + 12, bounds.bottom - height)
+  return { x, y, width, height }
+}
+
 export type TimeSeriesKind = 'bar' | 'line'
 
 export type ChartInsets = { left: number; right: number; top: number; bottom: number }
